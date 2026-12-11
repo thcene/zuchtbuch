@@ -445,6 +445,10 @@ a.btn{text-decoration:none;color:var(--ink)}
 .amp.rot{background:var(--bad-bg);color:var(--bad)}.amp.gelb{background:var(--warn-bg);color:var(--warn)}.amp.gruen{background:var(--ok-bg);color:var(--ok)}
 .seg.s4{grid-template-columns:repeat(2,1fr)}
 .seg button[aria-pressed="true"].stb{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+.tab.tab-elt{padding-left:14px!important;border-style:dashed;color:var(--muted)}
+.tabg.elt .tab{opacity:.8;font-size:.92em}
+.tabg.elt .tab[aria-pressed="true"]{opacity:1}
 </style>
 
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
@@ -812,6 +816,20 @@ function duftBest(r){const l=duftPlants(r).map(pSum);return l.length?Math.max(..
 function duftAvg(r){const v=duftVals(r);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 /* Gesamt-Ø: die 8 Pflanzen-Merkmale (ohne Stretch) plus der Duft-Ø des Endprodukts aus der Duftkarte als neunte Note. */
 function mean(r){const da=duftAvg(r);const v=Object.entries(r.ratings||{}).filter(e=>e[0]!=='stretch').map(e=>e[1]).filter(x=>typeof x==='number');if(da!=null)v.push(da);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+/* Elternpflanzen: Sorten, die nur als Eltern dienen (z. B. gekaufte Fem-Samen), bekommen keinen eigenen Tab.
+   Sie bleiben normale Einträge: Eltern-Auswahl, Stammbaum und Inzucht rechnen weiter mit ihnen. */
+function isElt(list){return !!(list&&list.some(r=>r.eltern))}
+let eltOpen=false;try{eltOpen=localStorage.getItem('zb-elt')==='1'}catch(e){}
+function setEltOpen(v){eltOpen=v;try{localStorage.setItem('zb-elt',v?'1':'0')}catch(e){}}
+function shideAct(n){
+  if(!db||!canWrite)return;
+  const l=sorten().get(n)||[]; if(!l.length)return;
+  const v=!isElt(l);
+  l.forEach(r=>save(r.id,{eltern:v}));
+  if(v)setEltOpen(true);
+  renderTabs();renderMain();
+  flash(v?'«'+n+'» liegt jetzt unter «Eltern». Stammbaum und Inzucht rechnen weiter mit.':'«'+n+'» ist wieder eine normale Sorte mit eigenem Tab.');
+}
 function sorten(){const m=new Map();[...runs.values()].sort((a,b)=>(a.order||0)-(b.order||0)).forEach(r=>{if(!m.has(r.sorte))m.set(r.sorte,[]);m.get(r.sorte).push(r)});return m}
 const role=r=>role0(r)+(r.fem?' · Fem':'');
 function role0(r){
@@ -970,7 +988,12 @@ function femHtml(r,parts,dis){
 }
 function femAdd(f){
   if(f.mutter||f.vater)return '';
-  return `<div class="fld"><label for="a-fem">Gekaufte Samen</label>${seedSel('a-fem','data-a="fem"',f.fem||'','')}</div>`;
+  let h=`<div class="fld"><label for="a-fem">Gekaufte Samen</label>${seedSel('a-fem','data-a="fem"',f.fem||'','')}</div>`;
+  if(f.fem&&seedPatch(f.fem).fem&&!sorten().has((f.sorte||'').trim())){
+    const on=f.elt!==false;
+    h+=`<div class="fld"><button type="button" class="chip tg" data-aelt="1" aria-pressed="${on}">Als Elternpflanze ausblenden</button><div class="hint" style="margin-top:4px">${on?'An: Diese Sorte bekommt keinen eigenen Tab und liegt unter «Eltern». Stammbaum und Inzucht rechnen trotzdem mit.':'Aus: Die Sorte bekommt einen eigenen Tab wie jede andere.'}</div></div>`;
+  }
+  return h;
 }
 
 /* ---------- Erwartung: Schätzung aus den Noten der Eltern ---------- */
@@ -1381,12 +1404,17 @@ function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#
 function render(force){renderTabs();renderMain();if(sel||mode==='add')renderLayer(force);if(treeSorte)renderTree();if(duftId)renderDuft()}
 window.__zbRerender=()=>{render(false);if(lb)lbRender()};
 function renderTabs(){
-  const s=sorten(); const names=[...s.keys()];
-  if(!cur||!s.has(cur))cur=names[0]||null;
-  $('#tabs').innerHTML=names.map(n=>{const l=s.get(n);return `<span class="tabg"><button class="lgbtn" type="button" data-tree="${esc(n)}" aria-label="Stammbaum ${esc(n)} anzeigen" title="Stammbaum anzeigen">${logoHtml(n,26)}</button><button class="tab" type="button" data-sorte="${esc(n)}" aria-pressed="${n===cur}">${esc(n)} <small>${l.length}</small></button></span>`}).join('');
+  const s=sorten(); const allN=[...s.keys()];
+  const names=allN.filter(n=>!isElt(s.get(n))), hidN=allN.filter(n=>isElt(s.get(n)));
+  if(!cur||!s.has(cur))cur=names[0]||hidN[0]||null;
+  if(cur&&hidN.includes(cur)&&!eltOpen)setEltOpen(true);
+  const tabH=(n,cls)=>{const l=s.get(n);return `<span class="tabg${cls}"><button class="lgbtn" type="button" data-tree="${esc(n)}" aria-label="Stammbaum ${esc(n)} anzeigen" title="Stammbaum anzeigen">${logoHtml(n,26)}</button><button class="tab" type="button" data-sorte="${esc(n)}" aria-pressed="${n===cur}">${esc(n)} <small>${l.length}</small></button></span>`};
+  $('#tabs').innerHTML=names.map(n=>tabH(n,'')).join('')
+    +(hidN.length?`<span class="tabg"><button class="tab tab-elt" type="button" data-elt="1" aria-expanded="${eltOpen}" title="Sorten, die nur als Elternpflanzen dienen (z. B. gekaufte Fem-Samen)">${eltOpen?'▾':'▸'} Eltern <small>${hidN.length}</small></button></span>`
+      +(eltOpen?hidN.map(n=>tabH(n,' elt')).join(''):''):'');
   const list=cur?s.get(cur):[];
   const c={weiter:0,beobachten:0,beenden:0,offen:0};list.forEach(r=>{c[r.entscheid||'offen']=(c[r.entscheid||'offen']||0)+1});
-  $('#summary').innerHTML=cur?`<span class="sg-inline">${logoHtml(cur,36,true,true)}</span><span><b>${list.length}</b> Einträge</span><span><b>${list.filter(r=>r.typ==='batch').length}</b> Batches</span><span>weiterzüchten <b>${c.weiter}</b></span><span>beobachten <b>${c.beobachten}</b></span><span>Linie beenden <b>${c.beenden}</b></span><span>noch offen <b>${c.offen}</b></span>${inzSummary(list)}`:'';
+  $('#summary').innerHTML=cur?`<span class="sg-inline">${logoHtml(cur,36,true,true)}</span><span><b>${list.length}</b> Einträge</span><span><b>${list.filter(r=>r.typ==='batch').length}</b> Batches</span><span>weiterzüchten <b>${c.weiter}</b></span><span>beobachten <b>${c.beobachten}</b></span><span>Linie beenden <b>${c.beenden}</b></span><span>noch offen <b>${c.offen}</b></span>${inzSummary(list)}<button class="chip tg" type="button" data-shide="${esc(cur)}" aria-pressed="${isElt(list)}"${canWrite?'':' disabled'} title="${isElt(list)?'Wieder einen eigenen Tab geben':'Kein eigener Tab mehr, liegt dann unter «Eltern». Wird weiter ausgewertet.'}">${isElt(list)?'Nur Elternpflanze: an':'Nur als Elternpflanze (ausblenden)'}</button>`:'';
   {const sb=$('#sdelbox');if(sb)sb.innerHTML=cur?`<div style="margin:28px 0 40px;padding-top:16px;border-top:1px dashed var(--line);text-align:center"><div class="hint" style="margin-bottom:8px">Gefahrenzone: löscht die ganze Sorte mit allen Einträgen. Vorher legt die App eine Kopie an.</div><button class="btn" type="button" data-sdel="${esc(cur)}"${canWrite?'':' disabled'} style="color:var(--bad);border-color:var(--bad)">Sorte löschen</button></div>`:''}
   $('#notice').innerHTML=(!db||!canWrite)&&loaded?'<div class="notice">Nur Ansicht: In dieser Ansicht kann nichts gespeichert werden.</div>':'';
   $('#btnAdd').disabled=!(db&&canWrite);
@@ -1669,9 +1697,11 @@ async function create(){
   const order=Math.max(-1,...[...runs.values()].map(r=>r.order||0))+1;
   const pn=pid=>{const p=runs.get(pid);return p?[p.sorte,'F'+p.gen,p.pheno].filter(Boolean).join(' '):''};
   let gtk=f.genetik.trim(); if(!gtk&&f.mutter&&f.vater)gtk=pn(f.mutter)+' x '+pn(f.vater);
-  const doc={id,order,sorte,linie,gen:f.gen,typ:f.typ,bnr,status:'',pheno:f.pheno.trim(),mutter:f.mutter,vater:f.vater,muetter2:(f.muetter2||[]).filter(x=>x&&x!==f.mutter),vaeter2:(f.vaeter2||[]).filter(x=>x&&x!==f.vater),...((f.mutter||f.vater||!f.fem)?{}:seedPatch(f.fem)),genetik:gtk,prod:'',jahr:'',methode:'',wochen:null,aromen:'',farbe:'',notiz:'',ratings:{vital:null,zwitter:null,uniform:null,wuchs:null,bluete:null,harz:null,aroma:null,stretch:null},startGrow:'',endeBloom:'',entscheid:''};
-  try{await db.doc('runs/'+id).set(doc);cur=sorte;try{localStorage.setItem('zb-sorte',cur)}catch(e){}
-    runs.set(id,doc);mode='view';sel=id;form=null;$('#layer').innerHTML='';render(true);flash(id+' ist eingetragen.'+(doc.typ==='batch'?' Der Batch steht als «geplant» in Spalte F'+doc.gen+'. Zum Starten antippen und den Status setzen.':''))}
+  const exS=sorten().get(sorte);
+  const elt=exS?isElt(exS):(!f.mutter&&!f.vater&&!!f.fem&&!!seedPatch(f.fem).fem&&f.elt!==false);
+  const doc={id,order,sorte,linie,gen:f.gen,typ:f.typ,bnr,status:'',pheno:f.pheno.trim(),mutter:f.mutter,vater:f.vater,muetter2:(f.muetter2||[]).filter(x=>x&&x!==f.mutter),vaeter2:(f.vaeter2||[]).filter(x=>x&&x!==f.vater),...((f.mutter||f.vater||!f.fem)?{}:seedPatch(f.fem)),genetik:gtk,prod:'',jahr:'',methode:'',wochen:null,aromen:'',farbe:'',notiz:'',ratings:{vital:null,zwitter:null,uniform:null,wuchs:null,bluete:null,harz:null,aroma:null,stretch:null},startGrow:'',endeBloom:'',entscheid:'',...(elt?{eltern:true}:{})};
+  try{await db.doc('runs/'+id).set(doc);cur=sorte;if(elt)setEltOpen(true);try{localStorage.setItem('zb-sorte',cur)}catch(e){}
+    runs.set(id,doc);mode='view';sel=id;form=null;$('#layer').innerHTML='';render(true);flash(id+' ist eingetragen.'+(elt&&!exS?' Die Sorte liegt unter «Eltern».':'')+(doc.typ==='batch'?' Der Batch steht als «geplant» in Spalte F'+doc.gen+'. Zum Starten antippen und den Status setzen.':''))}
   catch(e){err.textContent='Speichern hat nicht geklappt ('+((e&&e.code)||'Fehler')+').'}
 }
 
@@ -1787,6 +1817,9 @@ document.addEventListener('click',ev=>{
   if(t.hasAttribute('data-trclose')){closeTree();return}
   if(t.dataset.trid){treeGo(t.dataset.trid);return}
   if(t.dataset.sdel){sdelAct(t.dataset.sdel);return}
+  if(t.dataset.elt){setEltOpen(!eltOpen);renderTabs();return}
+  if(t.dataset.shide){shideAct(t.dataset.shide);return}
+  if(t.dataset.aelt!==undefined&&form){form.elt=(form.elt===false);renderLayer(true);return}
   if(t.dataset.logo){logoAct(t.dataset.logo);return}
   if(t.dataset.sorte){cur=t.dataset.sorte;try{localStorage.setItem('zb-sorte',cur)}catch(e){}renderTabs();renderMain();return}
   if(t.id==='btnDet'){detOn=!detOn;try{localStorage.setItem('zb-det',detOn?'1':'0')}catch(e){}renderMain();return}
@@ -1896,7 +1929,7 @@ document.addEventListener('change',ev=>{
   if(t.dataset.f&&sel){let v=t.value;if(t.dataset.f==='wochen')v=v===''?null:+v;save(sel,{[t.dataset.f]:v})}
   if(t.dataset.a&&form){
     const k=t.dataset.a; form[k]=k==='gen'?+t.value:t.value;
-    if(k==='gen'||k==='sorte'||k==='mutter'||k==='vater'){renderLayer(true)}
+    if(k==='gen'||k==='sorte'||k==='mutter'||k==='vater'||k==='fem'){renderLayer(true)}
   }
 });
 document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t.tagName==='INPUT')form[t.dataset.a]=t.value});
