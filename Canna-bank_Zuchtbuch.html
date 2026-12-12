@@ -1500,12 +1500,14 @@ const plTs=x=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(x||'');return m?Date.UTC(+
 const plIso=t=>new Date(t).toISOString().slice(0,10);
 const plCap=()=>Object.assign({},SCH_DEF,(planDoc&&planDoc.schrank)||{});
 function plSeedAuto(r){
-  const mine=x=>{if(!x)return false;if(x===r.id)return true;const q=runs.get(x);return !!q&&q.id!==r.id&&r.typ==='batch'&&q.sorte===r.sorte&&q.gen===r.gen&&(q.linie||'')===(r.linie||'')};
+  /* Batch: Samenlauf, wenn eine Pflanze daraus Elternteil ist und keinen eigenen Grow hat (sonst ist es der Steckling-Lauf dieser Pflanze). */
+  const mine=x=>{if(!x)return false;if(x===r.id)return true;const q=runs.get(x);return !!q&&q.id!==r.id&&r.typ==='batch'&&q.sorte===r.sorte&&q.gen===r.gen&&(q.linie||'')===(r.linie||'')&&(!q.startGrow||q.startGrow===r.startGrow)};
   return [...runs.values()].some(k=>k!==r&&[k.mutter,k.vater,...(k.muetter2||[]),...(k.vaeter2||[])].some(mine));
 }
 function plGrows(){
   const all=[...runs.values()];
-  const inBatch=r=>all.some(b=>b.typ==='batch'&&b.sorte===r.sorte&&b.gen===r.gen&&(b.linie||'')===(r.linie||'')&&plTs(b.startGrow)!=null);
+  /* Eine Pflanze mit eigenem Start Grow (z. B. Steckling einer ausgewählten Mutter) ist ein eigener Grow; mit gleichem Datum gehört sie zum Batch. */
+  const inBatch=r=>all.some(b=>b.typ==='batch'&&b.sorte===r.sorte&&b.gen===r.gen&&(b.linie||'')===(r.linie||'')&&plTs(b.startGrow)!=null&&b.startGrow===r.startGrow);
   return all.filter(r=>plTs(r.startGrow)!=null&&(r.typ==='batch'||(r.typ==='pflanze'&&!inBatch(r)))).map(r=>{
     const a=plTs(r.startGrow), aw=r.anzWo>0?+r.anzWo:3, bw=r.wochen>0?+r.wochen:9.5, bd=Math.round(bw*7)*DAYMS;
     let e=plTs(r.endeBloom), est=false, f=e!=null?e-bd:null;
@@ -1530,7 +1532,7 @@ function plZ(g,q){if(q.c==='a'||q.c==='w')return g.seed?'c-zw':'c-mw';return q.c
 /* Ansicht: oben Belegung pro Schrank (Streifen nach Füllstand), darunter jeder Grow als Zeile mit seinem Weg durch die Schränke,
    ganz unten die Agenda (was wann zu tun ist). Eltern einer Kreuzung stehen gruppiert mit ♀ / ♂. */
 function plKids(g){
-  const r=g.r, mine=x=>{if(!x)return false;if(x===r.id)return true;const q=runs.get(x);return !!q&&q.id!==r.id&&r.typ==='batch'&&q.sorte===r.sorte&&q.gen===r.gen&&(q.linie||'')===(r.linie||'')};
+  const r=g.r, mine=x=>{if(!x)return false;if(x===r.id)return true;const q=runs.get(x);return !!q&&q.id!==r.id&&r.typ==='batch'&&q.sorte===r.sorte&&q.gen===r.gen&&(q.linie||'')===(r.linie||'')&&(!q.startGrow||q.startGrow===r.startGrow)};
   const K=[];[...runs.values()].forEach(k=>{if(k===r)return;const f=[k.mutter,...(k.muetter2||[])].some(mine),m=[k.vater,...(k.vaeter2||[])].some(mine);if(f||m)K.push({k,f,m})});return K;
 }
 function renderPlan(){
