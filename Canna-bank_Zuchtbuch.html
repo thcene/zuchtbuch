@@ -494,6 +494,15 @@ a.btn{text-decoration:none;color:var(--ink)}
 .sb-cfg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px;margin-top:6px}
 .chkl{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px}
 .chkl input{width:20px;height:20px;margin:1px 0 0;flex:none}
+/* Kopfzeile mit Menü bleibt am PC oben stehen und wird beim Scrollen kompakt */
+@media (min-width:761px){
+ .wrap>header.top{position:sticky;top:0;z-index:12;background:var(--bg);padding:10px 0;margin-bottom:12px}
+ body.hdr-small .wrap>header.top{padding:6px 0;box-shadow:0 8px 12px -10px rgba(0,0,0,.35)}
+ body.hdr-small .applogo{height:44px}
+ body.hdr-small .brand .tag{display:none}
+ body.hdr-small .brand h1{font-size:22px}
+ .wrap>.tabs{top:calc(var(--hdrH,0px) + 12px)}
+}
 /* Planung A + C */
 .sb-leg{margin-left:160px}
 @media (max-width:520px){.sb-leg{margin-left:0}}
@@ -1613,6 +1622,14 @@ function renderPlan(){
   const nb=box.querySelector('.dk-body'); if(old)nb.scrollTop=sy; else{const h=document.getElementById('plh');if(h)h.focus()}
   if(fid){const e=document.getElementById(fid);if(e)e.focus()}
 }
+/* Kopfzeile: kompakt ab 120 px Scrollweg, wieder gross unter 20 px (kein Flackern). Höhe als --hdrH für die Sortenliste. */
+(function(){
+  const h=document.querySelector('.wrap>header.top'); if(!h)return;
+  const set=()=>document.documentElement.style.setProperty('--hdrH',h.offsetHeight+'px');
+  const on=()=>{const y=window.scrollY, b=document.body, c=b.classList.contains('hdr-small');if(!c&&y>120)b.classList.add('hdr-small');else if(c&&y<20)b.classList.remove('hdr-small');else return;requestAnimationFrame(set)};
+  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',set);
+  if(window.ResizeObserver)new ResizeObserver(set).observe(h);set();on();
+})();
 function closePlan(){plOpen=false;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
 function render(force){renderTabs();renderMain();if(sel||mode==='add')renderLayer(force);if(treeSorte)renderTree();if(duftId)renderDuft();if(plOpen)renderPlan()}
 window.__zbRerender=()=>{render(false);if(lb)lbRender()};
