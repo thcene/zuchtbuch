@@ -507,6 +507,8 @@ a.btn{text-decoration:none;color:var(--ink)}
  #zbnav button.main{color:var(--accent-ink);background:var(--accent);margin:0 4px}
  body:has(.drawer) #zbnav,body:has(.dk-box) #zbnav{display:none}
 }
+.eltbox{margin:28px 0 0;padding-top:16px;border-top:1px dashed var(--line);text-align:center}
+@media (max-width:760px){.flash{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));z-index:100}}
 </style></head><body>
 <div class="side l" aria-hidden="true"><span class="np">Erhaltungszucht · Linienzucht</span></div>
 <div class="side r" aria-hidden="true"><span class="np">Die Pflanzen lügen nicht</span></div>
@@ -832,9 +834,10 @@ function shideAct(n){
   const l=sorten().get(n)||[]; if(!l.length)return;
   const v=!isElt(l);
   l.forEach(r=>save(r.id,{eltern:v}));
-  if(v)setEltOpen(true);
+  if(v){const nx=[...sorten().entries()].find(([k,ll])=>k!==n&&!isElt(ll));if(nx){cur=nx[0];try{localStorage.setItem('zb-sorte',cur)}catch(e){}}else setEltOpen(true)}
   renderTabs();renderMain();
-  flash(v?'«'+n+'» liegt jetzt unter «Eltern». Stammbaum und Inzucht rechnen weiter mit.':'«'+n+'» ist wieder eine normale Sorte mit eigenem Tab.');
+  try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){window.scrollTo(0,0)}
+  flash(v?'«'+n+'» liegt jetzt unter «Eltern» (Tab-Leiste ganz rechts). Stammbaum und Inzucht rechnen weiter mit.':'«'+n+'» ist wieder eine normale Sorte mit eigenem Tab.');
 }
 function sorten(){const m=new Map();[...runs.values()].sort((a,b)=>(a.order||0)-(b.order||0)).forEach(r=>{if(!m.has(r.sorte))m.set(r.sorte,[]);m.get(r.sorte).push(r)});return m}
 const role=r=>role0(r)+(r.fem?' · Fem':'');
@@ -1420,8 +1423,8 @@ function renderTabs(){
       +(eltOpen?hidN.map(n=>tabH(n,' elt')).join(''):''):'');
   const list=cur?s.get(cur):[];
   const c={weiter:0,beobachten:0,beenden:0,offen:0};list.forEach(r=>{c[r.entscheid||'offen']=(c[r.entscheid||'offen']||0)+1});
-  $('#summary').innerHTML=cur?`<span class="sg-inline">${logoHtml(cur,36,true,true)}</span><span><b>${list.length}</b> Einträge</span><span><b>${list.filter(r=>r.typ==='batch').length}</b> Batches</span><span>weiterzüchten <b>${c.weiter}</b></span><span>beobachten <b>${c.beobachten}</b></span><span>Linie beenden <b>${c.beenden}</b></span><span>noch offen <b>${c.offen}</b></span>${inzSummary(list)}<button class="chip tg" type="button" data-shide="${esc(cur)}" aria-pressed="${isElt(list)}"${canWrite?'':' disabled'} title="${isElt(list)?'Wieder einen eigenen Tab geben':'Kein eigener Tab mehr, liegt dann unter «Eltern». Wird weiter ausgewertet.'}">${isElt(list)?'Nur Elternpflanze: an':'Nur als Elternpflanze (ausblenden)'}</button>`:'';
-  {const sb=$('#sdelbox');if(sb)sb.innerHTML=cur?`<div style="margin:28px 0 40px;padding-top:16px;border-top:1px dashed var(--line);text-align:center"><div class="hint" style="margin-bottom:8px">Gefahrenzone: löscht die ganze Sorte mit allen Einträgen. Vorher legt die App eine Kopie an.</div><button class="btn" type="button" data-sdel="${esc(cur)}"${canWrite?'':' disabled'} style="color:var(--bad);border-color:var(--bad)">Sorte löschen</button></div>`:''}
+  $('#summary').innerHTML=cur?`<span class="sg-inline">${logoHtml(cur,36,true,true)}</span><span><b>${list.length}</b> Einträge</span><span><b>${list.filter(r=>r.typ==='batch').length}</b> Batches</span><span>weiterzüchten <b>${c.weiter}</b></span><span>beobachten <b>${c.beobachten}</b></span><span>Linie beenden <b>${c.beenden}</b></span><span>noch offen <b>${c.offen}</b></span>${inzSummary(list)}`:'';
+  {const sb=$('#sdelbox');const eon=isElt(list);if(sb)sb.innerHTML=cur?`<div class="eltbox"><button class="btn" type="button" data-shide="${esc(cur)}" aria-pressed="${eon}"${canWrite?'':' disabled'}>${eon?'Wieder als normale Sorte zeigen':'Nur als Elternpflanze ablegen'}</button><div class="hint" style="margin-top:6px">${eon?'«'+esc(cur)+'» liegt unter «Eltern». Antippen, dann bekommt die Sorte wieder einen eigenen Tab.':'Die Sorte verschwindet aus der Tab-Leiste und liegt unter «Eltern». Stammbaum und Inzucht rechnen weiter mit.'}</div></div><div style="margin:20px 0 40px;padding-top:16px;border-top:1px dashed var(--line);text-align:center"><div class="hint" style="margin-bottom:8px">Gefahrenzone: löscht die ganze Sorte mit allen Einträgen. Vorher legt die App eine Kopie an.</div><button class="btn" type="button" data-sdel="${esc(cur)}"${canWrite?'':' disabled'} style="color:var(--bad);border-color:var(--bad)">Sorte löschen</button></div>`:''}
   $('#notice').innerHTML=(!db||!canWrite)&&loaded?'<div class="notice">Nur Ansicht: In dieser Ansicht kann nichts gespeichert werden.</div>':'';
   $('#btnAdd').disabled=!(db&&canWrite);
   renderExtras();
