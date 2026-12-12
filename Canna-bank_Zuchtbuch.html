@@ -441,7 +441,7 @@ a.btn{text-decoration:none;color:var(--ink)}
 .pl-now{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--bad);opacity:.6}
 .pl-ticks{position:relative;height:14px;font-size:11px;color:var(--muted)}
 .pl-ticks span{position:absolute;white-space:nowrap}
-.k-grow{background:var(--off)}.k-fem{background:var(--lo)}.k-pollen{background:var(--warn)}.k-termin{background:var(--ok)}
+.k-grow{background:var(--off)}.k-fem{background:var(--lo)}.k-pollen{background:var(--warn)}.k-termin{background:var(--ok)}.k-seed{background:var(--mid)}.k-femx{background:var(--hi)}
 .pl-done{opacity:.4}
 .pl-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-bottom:6px}
 .pl-leg span{display:inline-flex;align-items:center;gap:6px;position:relative}
@@ -1419,7 +1419,7 @@ let plan=null, plOpen=false, plTab='zeit', plDel=null, plHtml='';
 const plEd=new Set();
 const PSTEPS=['geplant','Keimtest','Samen machen','Familien-Cross','stabilisieren','fertig'];
 const PL={
- zeit:{add:'Termin hinzufügen',title:'was',pill:'status',cols:[['was','Was','text'],['art','Art','sel',['Grow','Fem-Lauf','Pollen','Termin']],['start','Start','date'],['ende','Ende (leer = ein Tag)','date'],['status','Status','sel',['geplant','läuft','erledigt']]]},
+ zeit:{add:'Termin hinzufügen',title:'was',pill:'status',cols:[['was','Was','text'],['art','Art','sel',['Grow','Samenlauf','Fem-Lauf','Fems machen','Pollen','Termin']],['start','Start','date'],['ende','Ende (leer = ein Tag)','date'],['status','Status','sel',['geplant','läuft','erledigt']]]},
  proj:{add:'Projekt hinzufügen',title:'name',pill:'status',lines:[['l1','Linie 1'],['l2','Linie 2'],['ziel','Ziel']],cols:[['name','Name','text'],['status','Stand','sel',PSTEPS],['l1','Linie 1','text'],['l2','Linie 2','text'],['ziel','Ziel','text'],['notiz','Notiz','area']]},
  vaeter:{add:'Vater hinzufügen',title:'vater',pill:'status',lines:[['bringt','Bringt mit'],['aus','Pollen aus'],['bereit','Bereit ab'],['einsatz','Einsatz']],cols:[['vater','Vater','text'],['status','Pollen','sel',['offen','gesammelt','eingefroren','aufgebraucht','nicht verwenden']],['bringt','Bringt mit','text'],['aus','Pollen aus Grow','text'],['bereit','Bereit ab','date'],['einsatz','Einsatz','text']]},
  fems:{add:'Sorte hinzufügen',title:'sorte',pill:'keimtest',lines:[['familie','Familie'],['rolle','Rolle'],['notiz','Notiz']],cols:[['sorte','Sorte','text'],['keimtest','Keimtest','sel',['offen','gut','schlecht']],['familie','Familie','text'],['rolle','Rolle','sel',['Plan','Reserve','Test']],['notiz','Notiz','text']]}};
@@ -1463,12 +1463,12 @@ function plTimeline(rows){
   let ticks='';for(let i=0;i<nM;i+=step){const t=Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+i,1),d=new Date(t);ticks+=`<span style="left:${pc(t)}%">${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}</span>`}
   const now=Date.now(), nowL=now>lo&&now<hi?`<em class="pl-now" style="left:${pc(now)}%" title="heute"></em>`:'';
   const nx=R.find(r=>r.status==='geplant')||R.find(r=>r.status!=='erledigt');
-  const K={'Grow':'k-grow','Fem-Lauf':'k-fem','Pollen':'k-pollen','Termin':'k-termin'};
+  const K={'Grow':'k-grow','Samenlauf':'k-seed','Fem-Lauf':'k-fem','Fems machen':'k-femx','Pollen':'k-pollen','Termin':'k-termin'};
   const bars=R.map(r=>{const s0=plTs(r.start),e=e0(r),k=K[r.art]||'k-grow';
     return `<div class="pl-tr${r===nx?' next':''}${r.status==='erledigt'?' pl-done':''}"><span class="n" title="${esc(r.was)}">${esc(r.was||'–')}</span><div class="pl-bar">${nowL}${e===s0?`<b class="${k}" style="left:${pc(s0)}%" title="${esc(plWhen(r))}"></b>`:`<i class="${k}" style="left:${pc(s0)}%;width:${Math.max(1.5,pc(e)-pc(s0))}%" title="${esc(plWhen(r))}"></i>`}</div></div>`}).join('');
   return `${nx?`<div class="pl-next">Als Nächstes: <b>${esc(nx.was)}</b> · ${esc(plWhen(nx))}</div>`:''}
    <div class="pl-tl"><div class="pl-tr"><span></span><div class="pl-ticks">${ticks}</div></div>${bars}</div>
-   <div class="pl-leg"><span><i class="k-grow"></i>Grow</span><span><i class="k-fem"></i>Fem-Lauf</span><span><b class="k-pollen"></b>Pollen</span><span><b class="k-termin"></b>Termin</span><span><em></em>heute</span></div>`;
+   <div class="pl-leg"><span><i class="k-grow"></i>Grow</span><span><i class="k-seed"></i>Samenlauf</span><span><i class="k-fem"></i>Fem-Lauf</span><span><i class="k-femx"></i>Fems machen</span><span><b class="k-pollen"></b>Pollen</span><span><b class="k-termin"></b>Termin</span><span><em></em>heute</span></div>`;
 }
 function renderPlan(){
   const box=$('#plan'); if(!plOpen){box.innerHTML='';plHtml='';return}
@@ -1478,7 +1478,8 @@ function renderPlan(){
   if(!p)body=`<div class="dk-empty"><b>Noch keine Planung.</b><br>Hast du eine Planungs-Datei, lade sie mit «Sicherung laden». Sie wird mit dem Zuchtbuch zusammengeführt.<div style="margin-top:10px"><button class="btn" type="button" data-plnew="1"${dis}>Leere Planung anlegen</button></div></div>`;
   else if(plTab==='regeln')body=`<div class="fld" style="margin-top:12px"><label for="pl-regeln">Regeln, Risiken und offene Fragen</label><textarea id="pl-regeln" class="pl-txt" data-pltxt="1"${dis}>${esc(p.regeln||'')}</textarea><div class="hint">Wird gespeichert, sobald du das Feld verlässt.</div></div>`;
   else{
-    const rows=p[plTab]||[], list=plTab==='zeit'?rows.slice().sort((x,y)=>(plTs(x.start)||9e15)-(plTs(y.start)||9e15)):rows;
+    /* Karten in gespeicherter Reihenfolge: eine Karte springt nicht weg, während man ihr Datum ändert. Der Zeitstrahl oben ist nach Datum sortiert. */
+    const rows=p[plTab]||[], list=rows;
     body=(plTab==='zeit'?plTimeline(rows):'')+list.map(r=>plCard(plTab,r,dis)).join('')+`<button class="add" type="button" data-pladd="${plTab}" style="margin-top:12px"${dis}>+ ${PL[plTab].add}</button>`;
   }
   const html=`<div class="dk-scrim" data-plclose></div><div class="dk-box" role="dialog" aria-modal="true" aria-labelledby="plh">
