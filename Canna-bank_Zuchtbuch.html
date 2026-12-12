@@ -1560,8 +1560,11 @@ function plGrows(ov){
     const P=[{k:'anz',a,b:isB?u1:az,n:nG,ph:isB?'Anzucht, gesät':'Anzucht',c:'a',f:'gesaet',est:isB&&!g0}];
     if(isB)P.push({k:'anz',a:u1,b:az,n:nU1,ph:'Anzucht, nach 1. Umtopfen',c:'a',f:'nachU1',est:!u10});
     P.push({k:'sam',a:az,b:f,n:nW2,ph:isB?'Samenzelt, nach 2. Umtopfen':'Wuchs',c:'w',f:'nachU2',est:isB&&!u20&&n==null});
-    if(nB>0)P.push({k:'bl',a:f,b:e,n:nB,ph:isB?'Blüte, nach Outing':'Blüte',c:'b',f:'pflanzen',est:isB&&n==null});
+    const bS=r.bluteIn==='sam';
+    if(nB>0)P.push({k:bS?'sam':'bl',a:f,b:e,n:nB,ph:(isB?'Blüte, nach Outing':'Blüte')+(bS?' (im Samenzelt)':''),c:bS?'x':'b',f:'pflanzen',est:isB&&n==null});
     if(seed)P.push({k:'sam',a:f,b:e+14*DAYMS,n:nS,ph:'Samen reifen',c:'s',f:'samenPfl'});
+    /* Mehrere Pflanzen pro Topf: im Samenzelt und Blühzelt zählt der Platz nach Töpfen */
+    const tp=num(r.toepfe);P.forEach(q=>{q.pf=q.n;if(tp&&q.k!=='anz'&&q.n>tp)q.n=tp});
     const name=isB?[r.sorte,r.linie&&r.linie!==r.sorte?r.linie:'','F'+r.gen,'B'+bnrOf(r)].filter(Boolean).join(' '):[r.sorte,'F'+r.gen,r.pheno||r.id].filter(Boolean).join(' ');
     return {r,id:r.id,name,sorte:r.sorte,nEst:P.some(q=>q.est&&q.b>q.a),u1:isB&&u1<az?u1:null,nG,nU1,nS,seed,seedSet,seedAuto,est,n,isB,start:a,flip:f,end:e,P:P.filter(q=>q.b>q.a)};
   }).sort((x,y)=>x.start-y.start);
@@ -1609,10 +1612,10 @@ function renderPlan(){
     let h=slA.filter(z=>z.t>lo&&z.s<hi&&z.tot>0).map(z=>{const lv=z.tot>mx?'bad':(id&&z.tot>id?'warn':'ok'), w=pc(z.t)-pc(z.s), sp=over.find(o=>o.s<=z.s&&o.t>=z.t)||z, on=plSel&&plSel.k===k&&z.s<plSel.t&&z.t>plSel.s;
       return `<i class="sb-f ${lv}${on?' sel':''}" data-plsel="${k}|${sp.s}|${sp.t}" style="left:${pc(z.s)}%;width:${w}%" title="${esc(nm+' '+dd(z.s)+' bis '+dd(z.t)+': '+z.tot+' von '+mx+' · '+z.act.map(x=>x.g.name+' '+x.q.n).join(', '))}">${z.act.map(x=>`<b style="flex:${x.q.n};background:${x.g.col}"></b>`).join('')}${w>4?`<span>${z.tot}</span>`:''}</i>`}).join('');
     if(k==='sam'){
-      const pol=I.filter(x=>x.q.c==='s').map(x=>({a:x.q.a+14*DAYMS,b:x.q.b,g:x.g})).filter(x=>x.b>x.a);
+      const pol=I.filter(x=>x.q.c==='s'||x.q.c==='x').map(x=>({a:x.q.a+14*DAYMS,b:x.q.b,g:x.g,z:x.q.c==='x'})).filter(x=>x.b>x.a);
       I.filter(x=>x.q.c==='w'&&!x.g.seed).forEach(w=>pol.forEach(pp=>{const a=Math.max(w.q.a,pp.a),b=Math.min(w.q.b,pp.b);if(b<=a||b<=lo||a>=hi)return;
         h+=`<i class="sb-w pol" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%" title="Pollen-Gefahr"></i>`;
-        msgs.push(['pol',a,`<b>Pollen-Gefahr im Samenzelt</b> ${dd(a)} bis ${dd(b)}: ${esc(w.g.name)} steht im Wuchs, während ${esc(pp.g.name)} bestäubt wird. Wuchs ins Reserve-Zelt oder direkt ins Blühzelt.`])}));
+        msgs.push(['pol',a,`<b>Pollen-Gefahr im Samenzelt</b> ${dd(a)} bis ${dd(b)}: ${esc(w.g.name)} steht im Wuchs, während ${esc(pp.g.name)} ${pp.z?'blüht (Zwitter-Pollen möglich)':'bestäubt wird'}. Wuchs ins Reserve-Zelt oder direkt ins Blühzelt.`])}));
     }
     strips+=`<div class="sb-sn">${nm}<small>${id?id+'–'+mx:mx}</small></div><div class="sb-st" role="img" aria-label="Belegung ${nm}">${h}${yl()}</div>`;
     const o=occ(k,today), ts=[...new Set(G.flatMap(g=>g.P.filter(q=>q.k===k&&q.b>today).map(q=>q.b)))].sort((a,b)=>a-b), fr=o?ts.find(t=>occ(k,t)===0):null;
@@ -1622,7 +1625,7 @@ function renderPlan(){
   const ml=t=>{const x=new Date(t);return MON[x.getUTCMonth()]+' '+x.getUTCFullYear()}, rng=ml(lo)+' – '+ml(hi-DAYMS);
   const inY=G.filter(g=>g.P.some(q=>q.a<hi&&q.b>lo));
   /* Grow-Zeilen, Eltern einer Kreuzung gruppiert */
-  const SC={'a':'s-a','w':'s-w','b':'s-b','s':'s-s'}, SN={'a':'Anzucht','w':'Samenzelt (Wuchs)','b':'Blühzelt','s':'Samenzelt (Samen)'};
+  const SC={'a':'s-a','w':'s-w','b':'s-b','s':'s-s','x':'s-b'}, SN={'a':'Anzucht','w':'Samenzelt (Wuchs)','b':'Blühzelt','s':'Samenzelt (Samen)','x':'Samenzelt (Blüte)'};
   const rowOf=(g,role)=>{const segs=g.P.filter(q=>q.b>lo&&q.a<hi).map(q=>{const w=pc(q.b)-pc(q.a);return `<i class="${SC[q.c]}" style="left:${pc(q.a)}%;width:${w}%" title="${esc(g.name+' · '+SN[q.c]+' · '+q.n+' Pfl. · '+dd(q.a)+' bis '+dd(q.b))}">${w>7?`<span>${q.n}</span>`:''}</i>`}).join('');
     return `<button type="button" class="sb-rn" data-plcard="${esc(g.id)}" title="Im Zuchtbuch öffnen"><b class="sb-gc" style="background:${g.col}"></b>${role?`<em>${role}</em>`:''}<span>${esc(g.name)}</span><i class="${g.seed?'z':'m'}" title="${g.seed?'Zucht':'Medizin'}"></i></button><div class="sb-rt">${segs}${yl()}</div>`};
   const grp=new Map(), solo=[];
@@ -1634,11 +1637,11 @@ function renderPlan(){
     else{used.add(g.id);rows+=rowOf(g,'')}});
   /* Agenda */
   const E=[];
-  G.forEach(g=>{const ca=g.est?'ca. ':'', q=c=>g.P.find(x=>x.c===c), w=q('w'), b=q('b'), s=q('s');
+  G.forEach(g=>{const ca=g.est?'ca. ':'', q=c=>g.P.find(x=>x.c===c), w=q('w'), b=q('b')||q('x'), s=q('s'), bS=!!b&&b.c==='x', pp=x=>x.pf!=null&&x.pf!==x.n?`${x.pf} Pflanzen in ${x.n} Töpfen`:`${x.n} Pflanzen`;
     E.push({t:g.start,i:'🌱',c:'a',x:`${g.name}: Start`,s:g.isB?`${g.nG} in Easyplugs säen`:'Anzucht'});
     if(g.u1)E.push({t:g.u1,i:'🪴',c:'a',x:`${g.name}: 1. Umtopfen`,s:g.nU1<g.nG?`auf ${g.nU1} ausdünnen (${g.nG-g.nU1} raus)`:`${g.nU1} Pflanzen`});
-    if(w)E.push({t:w.a,i:'➡',c:'w',x:g.isB?`${g.name}: 2. Umtopfen, ins Samenzelt`:`${g.name} → Samenzelt`,s:`${w.n} Pflanzen${g.isB&&w.n<g.nU1?` (${g.nU1-w.n} raus)`:''}`});
-    if(b)E.push({t:b.a,i:'🌙',c:'b',x:`${g.name} → Blühzelt, 12/12`,s:`${ca}${g.isB&&w&&b.n<w.n?`Outing: ${b.n} behalten · `:''}${b.n} Pflanzen${g.isB&&!g.r.fem&&!g.r.seed?' · Männchen sofort raus, sobald sichtbar':''}`});
+    if(w)E.push({t:w.a,i:'➡',c:'w',x:g.isB?`${g.name}: 2. Umtopfen, ins Samenzelt`:`${g.name} → Samenzelt`,s:`${pp(w)}${g.isB&&w.pf<g.nU1?` (${g.nU1-w.pf} raus)`:''}`});
+    if(b)E.push({t:b.a,i:'🌙',c:'b',x:bS?`${g.name}: 12/12 im Samenzelt`:`${g.name} → Blühzelt, 12/12`,s:`${ca}${g.isB&&w&&b.pf<w.pf?`Outing: ${b.pf} behalten · `:''}${pp(b)}${g.isB&&!g.r.fem&&!g.r.seed?' · Männchen sofort raus, sobald sichtbar':''}`});
     if(s){E.push({t:s.a,i:'🌙',c:'s',x:`${g.name}: 12/12 im Samenzelt`,s:`${ca}${s.n} Samenpflanzen`});
       E.push({t:s.a+14*DAYMS,i:'✿',c:'s',x:`Pollen fliegt: ${g.name}`,s:'ab jetzt kein Medizin-Wuchs im Samenzelt'});
       E.push({t:s.b,i:'🫘',c:'s',x:`${g.name}: Samen ernten`,s:ca?'Datum geschätzt':''})}
@@ -1654,7 +1657,7 @@ function renderPlan(){
     const L=[];G.forEach(g=>g.P.forEach(q=>{if(q.k===k&&q.a<t&&q.b>s)L.push({g,q})}));
     const est=L.some(x=>x.q.est);
     const bar=L.map(x=>`<b style="flex:${x.q.n};background:${x.g.col}"></b>`).join('');
-    const li=L.map(x=>`<div class="sh-li"><b class="sb-gc" style="background:${x.g.col}"></b><button type="button" class="lk" data-plcard="${esc(x.g.id)}">${esc(x.g.name)}</button><small>${esc(x.q.ph)} · ${dk(x.q.a)} bis ${dk(x.q.b)}${x.q.est?' · geschätzt*':''}</small><span class="n">${x.q.n}</span></div>`).join('');
+    const li=L.map(x=>`<div class="sh-li"><b class="sb-gc" style="background:${x.g.col}"></b><button type="button" class="lk" data-plcard="${esc(x.g.id)}">${esc(x.g.name)}</button><small>${esc(x.q.ph)} · ${dk(x.q.a)} bis ${dk(x.q.b)}${x.q.est?' · geschätzt*':''}${x.q.pf!=null&&x.q.pf!==x.q.n?` · ${x.q.pf} Pflanzen in ${x.q.n} Töpfen`:''}</small><span class="n">${x.q.n}</span></div>`).join('');
     const diff=tot-lim, dl=tot>mx?`<div class="sh-li sh-tot bad"><span>Zu viel</span><span class="n">+${tot-mx}</span></div>`:(id&&tot>id?`<div class="sh-li sh-tot warn"><span>Über ideal</span><span class="n">+${tot-id}</span></div>`:`<div class="sh-li sh-tot ok"><span>Passt</span><span class="n">${tot} / ${mx}</span></div>`);
     let sg='';
     if(plPrev){sg=`<div class="sh-prev"><b>Vorschau:</b> ${esc(plPrev.txt)}<small>${esc(plPrev.sub)}</small><div class="sh-btns">${canWrite?'<button type="button" class="btn primary" data-plok="1">Übernehmen</button>':''}<button type="button" class="btn" data-plno="1">Verwerfen</button></div></div>`}
@@ -1663,13 +1666,15 @@ function renderPlan(){
       L.forEach(({g,q})=>{if(seen.has(g.id))return;seen.add(g.id);
         if(g.start>=today)for(let w=1;w<=16;w++){const d=w*7*DAYMS,G2=plShift(G,g.id,d);if(plMax(G2,k,s,t)<=lim){const s2=plScore(G2,LIM,from);if(s2>=s0)continue;const eb=plTs(g.r.endeBloom);
           plSugs.push({id:g.id,txt:`${g.name} ${w} ${w===1?'Woche':'Wochen'} später starten`,sub:`Start ${dd(g.start+d)} statt ${dd(g.start)}${s2===0?' · dann nirgends mehr ein Engpass':' · anderswo bleibt noch etwas eng'}`,patch:Object.assign({startGrow:plIso(g.start+d)},eb!=null?{endeBloom:plIso(eb+d)}:{})});break}}
-        if(g.isB&&q.f&&q.c!=='s'){const v=q.n-diff;if(v>=1){const G2=plGrows({id:g.id,patch:{[q.f]:v}});G2.forEach(x=>{const y=G.find(z=>z.id===x.id);x.col=y?y.col:'#999'});const s2=plScore(G2,LIM,from);
+        if(g.isB&&q.f&&q.c!=='s'&&!(q.pf!=null&&q.pf!==q.n)){const v=q.n-diff;if(v>=1){const G2=plGrows({id:g.id,patch:{[q.f]:v}});G2.forEach(x=>{const y=G.find(z=>z.id===x.id);x.col=y?y.col:'#999'});const s2=plScore(G2,LIM,from);
           if(plMax(G2,k,s,t)<=lim&&s2<s0)plSugs.push({id:g.id,txt:`${g.name} mit ${v} statt ${q.n} Pflanzen`,sub:`Feld «${PL_FLD[q.f]}» auf ${v}${s2===0?' · dann nirgends mehr ein Engpass':' · anderswo bleibt noch etwas eng'}`,patch:{[q.f]:v}})}}
       });
       sg=`<div class="sh-h">Was hilft</div>${plSugs.map((x,i)=>`<button type="button" class="sh-sug" data-plprev="${i}"><span>${esc(x.txt)}<small>${esc(x.sub)}</small></span><span class="go">Vorschau ›</span></button>`).join('')||'<div class="hint">Kein Vorschlag passt ohne neuen Engpass (Grows, die schon laufen, lassen sich nicht verschieben).</div>'}<div class="hint" style="margin-top:6px">Oder ein Reserve-Zelt für diese Zeit einplanen.</div>`}
     sheet=`<div class="sb-sheet sb-np" role="region" aria-label="Aufschlüsselung"><div class="sh-top"><div><b>${esc(nm)}</b> · ${dk(s)} bis ${dd(t)}<small>${tot} von ${mx} Plätzen${id?` (ideal ${id})`:''}</small></div><button type="button" class="btn" data-plshut="1" aria-label="Schliessen">✕</button></div>
       <div class="sh-bar">${bar}<i style="left:${Math.min(100,mx/Math.max(tot,mx)*100)}%"></i></div>${li}${dl}
       ${est?'<div class="hint" style="margin-top:4px">* Feld leer, Standard: 24 gesät, beim 1. Umtopfen 8 weniger, danach 6. Im Eintrag unter «Zeitraum» eintragen.</div>':''}${sg}</div>`}
+  const noStart=[...runs.values()].filter(r=>r.typ==='batch'&&!plTs(r.startGrow)&&statOf(r)!=='abgeschlossen').map(r=>[r.sorte,r.linie&&r.linie!==r.sorte?r.linie:'','F'+r.gen,'B'+bnrOf(r)].filter(Boolean).join(' '));
+  if(noStart.length)msgs.push(['',-2,`<details><summary><b>${noStart.length} ${noStart.length===1?'Batch':'Batches'} ohne «Start Grow»</b> stehen nicht in der Planung</summary><div class="hint" style="margin-top:4px">${esc(noStart.join(', '))}. Läuft einer davon schon, im Eintrag unter «Zeitraum» das Datum eintragen.</div></details>`]);
   const nEst=inY.filter(g=>g.nEst);
   if(nEst.length)msgs.push(['warn',-1,`<b>Bei ${nEst.length} ${nEst.length===1?'Grow':'Grows'} fehlen Pflanzenzahlen.</b> Standard: 24 gesät, beim 1. Umtopfen 8 weniger, danach 6. <span class="hint">${esc(nEst.map(g=>g.name).join(', '))}</span>`]);
   const leg=`<span><i class="s-a"></i>Anzucht</span><span><i class="s-w"></i>Samenzelt Wuchs</span><span><i class="s-b"></i>Blühzelt</span><span><i class="s-s"></i>Samenzelt Samen</span><span><i class="lgm"></i>Medizin</span><span><i class="lgz"></i>Zucht</span>`;
@@ -1924,6 +1929,8 @@ function viewHtml0(r){
     <div class="two"><div class="fld"><label for="f-nu2">Nach 2. Umtopfen (Samenzelt)</label><input id="f-nu2" data-f="nachU2" type="number" step="1" min="1" placeholder="${r.pflanzen>0?+r.pflanzen:6}" value="${esc(r.nachU2)}"${dis}></div>
     <div class="fld"><label for="f-pfl">Nach Outing (Blühzelt)</label><input id="f-pfl" data-f="pflanzen" type="number" step="1" min="0" placeholder="6" value="${esc(r.pflanzen)}"${dis}></div></div>`:''}
     ${r.typ==='batch'?`<div class="fld" style="margin-top:8px"><label for="f-spfl">Samenpflanzen (bleiben im Samenzelt)</label><input id="f-spfl" data-f="samenPfl" type="number" step="1" min="1" placeholder="3" value="${esc(r.samenPfl)}"${dis}></div>`:''}
+    <div class="two" style="margin-top:8px">${r.typ==='batch'?`<div class="fld"><label for="f-tpf">Töpfe (mehrere Pflanzen pro Topf)</label><input id="f-tpf" data-f="toepfe" type="number" step="1" min="1" placeholder="1 Pflanze pro Topf" value="${esc(r.toepfe)}"${dis}></div>`:''}
+    <div class="fld"><label for="f-blin">Blüte im</label><select id="f-blin" data-f="bluteIn"${dis}><option value=""${r.bluteIn==='sam'?'':' selected'}>Blühzelt</option><option value="sam"${r.bluteIn==='sam'?' selected':''}>Samenzelt (z. B. Zwittertest)</option></select></div></div>
     <label class="chkl"><input type="checkbox" data-f="samenlauf"${r.samenlauf?' checked':''}${dis}><span>Samenlauf<br><span class="hint">Samenpflanzen und Bestäuber bleiben im Samenzelt.${!r.samenlauf&&plSeedAuto(r)?' Wird schon über Nachkommen als Samenlauf erkannt.':''}</span></span></label>
     <div class="hint" style="margin-top:6px">Für die Schrankbelegung unter «📋 Planung».</div></div>
   <div class="sec"><h4>Duftkarte</h4><div class="dk-link"><button class="btn" type="button" data-duft="${esc(r.id)}">Duftkarte öffnen →</button><span class="dk-val">${duftAvg(r)==null?'Noch nicht bewertet.':'Duft-Ø <b>'+duftAvg(r).toFixed(1)+'</b> · '+duftPlants(r).length+' Pflanze'+(duftPlants(r).length===1?'':'n')+' · beste Summe <b>'+duftBest(r)+'</b> von '+DUFT_MAX}</span></div>${duftList(r)}<div class="hint" style="margin-top:6px">Der Batch wird pro Pflanze bewertet, dazu gibt es eine Zusammenfassung. Das ist die Bewertung des Endprodukts. Die Pflanze (Woche 5 bis 6) bewertest du oben bei den Merkmalen. Sobald dort Noten stehen, zählt der Duft-Ø als neunte Note im Gesamt-Ø.</div></div>
@@ -2248,7 +2255,7 @@ document.addEventListener('change',ev=>{
   if(t.dataset.df&&duftId){if(t.dataset.df==='run'){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{run:t.value})}else duftPatchPlant(duftTab,{[t.dataset.df]:t.value});return}
   if(t.dataset.dl&&duftId){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{['l'+t.dataset.dl]:t.value.trim()});return}
   if(t.dataset.f==='seed'&&sel){const r0=runs.get(sel);if(r0){const pt=seedPatch(t.value);[...runs.values()].filter(x=>x.sorte===r0.sorte&&x.genetik===r0.genetik&&!runs.has(x.mutter)&&!runs.has(x.vater)).forEach(x=>save(x.id,pt))}return}
-  if(t.dataset.f&&sel){let v=t.type==='checkbox'?t.checked:t.value;if(['wochen','anzWo','pflanzen','samenPfl','gesaet','nachU1','nachU2','umtopf1Wo'].includes(t.dataset.f))v=v===''?null:+v;save(sel,{[t.dataset.f]:v})}
+  if(t.dataset.f&&sel){let v=t.type==='checkbox'?t.checked:t.value;if(['wochen','anzWo','pflanzen','samenPfl','gesaet','nachU1','nachU2','umtopf1Wo','toepfe'].includes(t.dataset.f))v=v===''?null:+v;save(sel,{[t.dataset.f]:v})}
   if(t.dataset.a&&form){
     const k=t.dataset.a; form[k]=k==='gen'?+t.value:t.value;
     if(k==='gen'||k==='sorte'||k==='mutter'||k==='vater'||k==='fem'){renderLayer(true)}
