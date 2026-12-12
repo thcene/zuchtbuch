@@ -1482,7 +1482,7 @@ function renderPlan(){
     body=(plTab==='zeit'?plTimeline(rows):'')+list.map(r=>plCard(plTab,r,dis)).join('')+`<button class="add" type="button" data-pladd="${plTab}" style="margin-top:12px"${dis}>+ ${PL[plTab].add}</button>`;
   }
   const html=`<div class="dk-scrim" data-plclose></div><div class="dk-box" role="dialog" aria-modal="true" aria-labelledby="plh">
-   <div class="dk-head"><div><h2 id="plh" tabindex="-1">Planung</h2><div class="tr-sub">Zeitplan, Kreuzungsprojekte, Väter und Fem-Bestand</div></div><button class="btn" type="button" data-plclose>Schliessen</button></div>
+   <div class="dk-head"><div><h2 id="plh" tabindex="-1">Planung</h2><div class="tr-sub">Zeitplan, Kreuzungsprojekte, Väter und Fem-Bestand</div></div><button class="btn" type="button" data-plclose style="margin-left:auto">Schliessen</button></div>
    <div class="dk-body">${tabs}${body}</div></div>`;
   if(html===plHtml&&box.firstChild)return;
   const old=box.querySelector('.dk-body'), sy=old?old.scrollTop:0, ae=document.activeElement, fid=(ae&&box.contains(ae)&&ae.id)?ae.id:null;
