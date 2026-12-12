@@ -457,6 +457,11 @@ a.btn{text-decoration:none;color:var(--ink)}
 .pl-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:8px}
 .pl-steps i{height:6px;border-radius:3px;background:var(--surface2);border:1px solid var(--line)}
 .pl-steps i.on{background:var(--accent);border-color:var(--accent)}
+.pl-hr{display:flex;align-items:center;gap:6px;flex:none}
+.pl-x{width:34px;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:22px;line-height:1;padding:0}
+.pl-x:hover{background:var(--bad-bg);color:var(--bad)}
+.pl-undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);width:max-content;max-width:92vw}
+.pl-undo .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 .pl-ed summary{cursor:pointer;color:var(--accent);font-size:12.5px;font-weight:600;margin-top:8px}
 .pl-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-top:8px}
 .pl-grid .pl-wide{grid-column:1/-1}
@@ -1415,7 +1420,7 @@ function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#
 
 /* ---------- Planung: Zeitplan, Projekte, Väter, Fem-Bestand, Regeln ----------
    Ein Eintrag «_plan» im Speicher: {zeit:[], proj:[], vaeter:[], fems:[], regeln:''}. Jede Zeile hat eine feste id. */
-let plan=null, plOpen=false, plTab='zeit', plDel=null, plHtml='';
+let plan=null, plOpen=false, plTab='zeit', plHtml='';
 const plEd=new Set();
 const PSTEPS=['geplant','Keimtest','Samen machen','Familien-Cross','stabilisieren','fertig'];
 const PL={
@@ -1446,9 +1451,8 @@ function plCard(sec,row,dis){
   const L=sec==='zeit'?[['Wann',(row.art?row.art+' · ':'')+plWhen(row)]]
     :S.lines.map(([k,l])=>[l,(S.cols.find(c=>c[0]===k)||[])[2]==='date'?fmtDat(row[k]):row[k]]).filter(x=>x[1]);
   const steps=sec==='proj'?`<div class="pl-steps" title="Stand: ${esc(pv)}">${PSTEPS.slice(1).map((x,i)=>`<i class="${PSTEPS.indexOf(pv)>i?'on':''}" title="${esc(x)}"></i>`).join('')}</div>`:'';
-  const del=plDel===row.id?`<button class="btn danger" type="button" data-pldel="${sec}|${esc(row.id)}"${dis}>Ja, entfernen</button> <button class="btn" type="button" data-pldel="no">Abbrechen</button>`
-    :`<button class="btn" type="button" data-pldel="ask|${esc(row.id)}"${dis}>Entfernen</button>`;
-  return `<div class="pl-card${row.status==='erledigt'?' pl-done':''}"><div class="pl-ch"><b>${esc(row[S.title]||'(ohne Namen)')}</b>${pv?`<span class="pill ${plPill(pv)}">${esc(pv)}</span>`:''}</div>
+  const x=`data-plx="${sec}|${esc(row.id)}"${dis}`, del=`<button class="btn" type="button" ${x}>Entfernen</button>`;
+  return `<div class="pl-card${row.status==='erledigt'?' pl-done':''}"><div class="pl-ch"><b>${esc(row[S.title]||'(ohne Namen)')}</b><span class="pl-hr">${pv?`<span class="pill ${plPill(pv)}">${esc(pv)}</span>`:''}<button class="pl-x" type="button" ${x} aria-label="Entfernen" title="Entfernen">×</button></span></div>
     ${L.map(([l,v])=>`<div class="pl-ln"><span>${esc(l)}</span><span>${esc(v)}</span></div>`).join('')}${sec==='proj'&&row.notiz?`<div class="hint" style="margin-top:4px">${esc(row.notiz)}</div>`:''}${steps}
     <details class="pl-ed" data-pled="${esc(row.id)}"${plEd.has(row.id)?' open':''}><summary>Bearbeiten</summary><div class="pl-grid">${S.cols.map(c=>plField(sec,row,c,dis)).join('')}</div><div style="margin-top:4px">${del}</div></details></div>`;
 }
@@ -1491,7 +1495,16 @@ function renderPlan(){
   const nb=box.querySelector('.dk-body'); if(old)nb.scrollTop=sy; else{const h=document.getElementById('plh');if(h)h.focus()}
   if(fid){const e=document.getElementById(fid);if(e)e.focus()}
 }
-function closePlan(){plOpen=false;plDel=null;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
+/* Entfernen geht sofort. Ein paar Sekunden lang lässt es sich rückgängig machen. */
+let plUndo=null,plUndoT=null;
+function plUndoHide(){plUndo=null;clearTimeout(plUndoT);const e=document.getElementById('plundo');if(e)e.remove()}
+function plUndoShow(u){
+  plUndoHide();plUndo=u;
+  const e=document.createElement('div');e.id='plundo';e.className='pl-undo';e.setAttribute('role','status');
+  e.innerHTML=`<span>«${esc(u.row[PL[u.k].title]||'Eintrag')}» entfernt</span><button class="btn" type="button" data-plundo="1">Rückgängig</button>`;
+  document.body.appendChild(e);plUndoT=setTimeout(plUndoHide,7000);
+}
+function closePlan(){plUndoHide();plOpen=false;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
 function render(force){renderTabs();renderMain();if(sel||mode==='add')renderLayer(force);if(treeSorte)renderTree();if(duftId)renderDuft();if(plOpen)renderPlan()}
 window.__zbRerender=()=>{render(false);if(lb)lbRender()};
 function renderTabs(){
@@ -1885,13 +1898,13 @@ document.addEventListener('pointercancel',ptrEnd);
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('button,[data-close],[data-dkclose],[data-plclose]'); if(!t)return;
   if(t.hasAttribute('data-plclose')){closePlan();return}
-  if(t.dataset.planopen){plOpen=true;plDel=null;renderPlan();return}
-  if(t.dataset.pltab){plTab=t.dataset.pltab;plDel=null;renderPlan();const b=document.querySelector('#plan .dk-body');if(b)b.scrollTop=0;return}
+  if(t.dataset.planopen){plOpen=true;renderPlan();return}
+  if(t.dataset.pltab){plTab=t.dataset.pltab;renderPlan();const b=document.querySelector('#plan .dk-body');if(b)b.scrollTop=0;return}
   if(t.dataset.plnew){plWrite({zeit:[],proj:[],vaeter:[],fems:[],regeln:''});return}
   if(t.dataset.pladd){const k=t.dataset.pladd,p=plClone(),row={id:plId()};PL[k].cols.forEach(c=>{row[c[0]]=c[2]==='sel'?c[3][0]:''});(p[k]=p[k]||[]).push(row);plEd.add(row.id);plWrite(p);return}
-  if(t.dataset.pldel){const v=t.dataset.pldel;if(v==='no'){plDel=null;renderPlan();return}
-    const [a,id]=v.split('|');if(a==='ask'){plDel=id;renderPlan();return}
-    const p=plClone();p[a]=(p[a]||[]).filter(r=>r.id!==id);plDel=null;plEd.delete(id);plWrite(p);return}
+  if(t.dataset.plx){const [k,id]=t.dataset.plx.split('|'),p=plClone(),L=p[k]||[],i=L.findIndex(r=>r.id===id);if(i<0)return;
+    const row=L.splice(i,1)[0];plEd.delete(id);plWrite(p);plUndoShow({k,row,i});return}
+  if(t.dataset.plundo){const u=plUndo;plUndoHide();if(!u)return;const p=plClone(),L=(p[u.k]=p[u.k]||[]);if(!L.some(r=>r.id===u.row.id))L.splice(Math.min(u.i,L.length),0,u.row);plWrite(p);return}
   if(t.hasAttribute('data-dkclose')){closeDuft();return}
   if(t.dataset.duft){openDuft(t.dataset.duft);if(t.dataset.dp!==undefined){duftTab=t.dataset.dp==='sum'?'sum':+t.dataset.dp;duftHtml='';renderDuft()}return}
   if(t.dataset.dtab!==undefined){duftTab=t.dataset.dtab==='sum'?'sum':+t.dataset.dtab;duftConf=false;duftHtml='';renderDuft();return}
