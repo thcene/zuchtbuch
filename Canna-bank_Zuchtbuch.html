@@ -462,6 +462,9 @@ a.btn{text-decoration:none;color:var(--ink)}
 .pl-x:hover{background:var(--bad-bg);color:var(--bad)}
 .pl-undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);width:max-content;max-width:92vw}
 .pl-undo .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.pl-sub{font-family:var(--f-head);font-size:15.5px;margin:18px 0 0}
+.pl-sub small{font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--muted);margin-left:8px}
+.pl-auto{border-style:dashed}
 .pl-ed summary{cursor:pointer;color:var(--accent);font-size:12.5px;font-weight:600;margin-top:8px}
 .pl-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-top:8px}
 .pl-grid .pl-wide{grid-column:1/-1}
@@ -1439,7 +1442,21 @@ function plWrite(p){
   plan=p;renderPlan();
   db.doc('runs/_plan').set({id:'_plan',typ:'meta',sorte:'_',plan:p}).catch(()=>flash('Speichern hat nicht geklappt.'));
 }
-function plWhen(r){return r.start?fmtDat(r.start)+(r.ende&&r.ende!==r.start?' bis '+fmtDat(r.ende):''):'ohne Datum'}
+function plWhen(r){return r.start?fmtDat(r.start)+(r.ende&&r.ende!==r.start?' bis '+(r.est?'ca. ':'')+fmtDat(r.ende):''):'ohne Datum'}
+/* Batches, die im Zuchtbuch geplant sind oder laufen (Start Grow gesetzt, noch nicht abgeschlossen), erscheinen automatisch im Zeitplan.
+   Ohne «Ende Bloom» wird das Ende auf 15 Wochen nach dem Start geschätzt. */
+function plAuto(){
+  const iso=t=>new Date(t).toISOString().slice(0,10);
+  return [...runs.values()].filter(r=>r.typ==='batch'&&plTs(r.startGrow)!=null&&['geplant','laeuft'].includes(statOf(r))).map(r=>{
+    const a=plTs(r.startGrow), e=plTs(r.endeBloom), est=e==null||e<a;
+    return {id:'auto-'+r.id, src:r.id, est, art:'Grow', start:r.startGrow, ende:est?iso(a+105*864e5):r.endeBloom, status:statOf(r)==='laeuft'?'läuft':'geplant',
+      was:[r.sorte, r.linie&&r.linie!==r.sorte?r.linie:'', 'F'+r.gen, 'B'+bnrOf(r)].filter(Boolean).join(' ')};
+  }).sort((x,y)=>plTs(x.start)-plTs(y.start));
+}
+function plAutoCard(r){
+  return `<div class="pl-card pl-auto"><div class="pl-ch"><b>${esc(r.was)}</b><span class="pl-hr"><span class="pill ${plPill(r.status)}">${esc(r.status)}</span></span></div>
+    <div class="pl-ln"><span>Wann</span><span>Grow · ${esc(plWhen(r))}</span></div><button class="btn" type="button" data-plcard="${esc(r.src)}" style="margin-top:8px">Im Zuchtbuch öffnen</button></div>`;
+}
 function plField(sec,row,c,dis){
   const [k,l,t,o]=c, v=row[k]==null?'':String(row[k]), id='pl-'+sec+'-'+row.id+'-'+k, a=`id="${esc(id)}" data-plf="${sec}|${esc(row.id)}|${k}"${dis}`;
   const inp=t==='sel'?`<select ${a}>${(v&&!o.includes(v)?[v]:[]).concat(o).map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`
@@ -1476,15 +1493,17 @@ function plTimeline(rows){
 }
 function renderPlan(){
   const box=$('#plan'); if(!plOpen){box.innerHTML='';plHtml='';return}
-  const dis=canWrite?'':' disabled', p=plan;
-  const tabs=`<div class="dk-tabs" role="tablist">${PT.map(([k,l])=>`<button type="button" role="tab" data-pltab="${k}" aria-pressed="${plTab===k}">${l}${p&&k!=='regeln'&&(p[k]||[]).length?' <small>'+(p[k]||[]).length+'</small>':''}</button>`).join('')}</div>`;
+  const dis=canWrite?'':' disabled', p=plan, auto=plAuto();
+  const cnt=k=>k==='regeln'?0:((p&&p[k])||[]).length+(k==='zeit'?auto.length:0);
+  const tabs=`<div class="dk-tabs" role="tablist">${PT.map(([k,l])=>`<button type="button" role="tab" data-pltab="${k}" aria-pressed="${plTab===k}">${l}${cnt(k)?' <small>'+cnt(k)+'</small>':''}</button>`).join('')}</div>`;
+  const autoHtml=auto.length?`<h3 class="pl-sub">Läuft im Zuchtbuch<small>kommt automatisch, ändern im Zuchtbuch</small></h3>${auto.map(plAutoCard).join('')}`:'';
   let body;
-  if(!p)body=`<div class="dk-empty"><b>Noch keine Planung.</b><br>Hast du eine Planungs-Datei, lade sie mit «Sicherung laden». Sie wird mit dem Zuchtbuch zusammengeführt.<div style="margin-top:10px"><button class="btn" type="button" data-plnew="1"${dis}>Leere Planung anlegen</button></div></div>`;
+  if(!p)body=(plTab==='zeit'&&auto.length?plTimeline(auto)+autoHtml:'')+`<div class="dk-empty"><b>Noch keine Planung.</b><br>Hast du eine Planungs-Datei, lade sie mit «Sicherung laden». Sie wird mit dem Zuchtbuch zusammengeführt.<div style="margin-top:10px"><button class="btn" type="button" data-plnew="1"${dis}>Leere Planung anlegen</button></div></div>`;
   else if(plTab==='regeln')body=`<div class="fld" style="margin-top:12px"><label for="pl-regeln">Regeln, Risiken und offene Fragen</label><textarea id="pl-regeln" class="pl-txt" data-pltxt="1"${dis}>${esc(p.regeln||'')}</textarea><div class="hint">Wird gespeichert, sobald du das Feld verlässt.</div></div>`;
   else{
     /* Karten in gespeicherter Reihenfolge: eine Karte springt nicht weg, während man ihr Datum ändert. Der Zeitstrahl oben ist nach Datum sortiert. */
     const rows=p[plTab]||[], list=rows;
-    body=(plTab==='zeit'?plTimeline(rows):'')+list.map(r=>plCard(plTab,r,dis)).join('')+`<button class="add" type="button" data-pladd="${plTab}" style="margin-top:12px"${dis}>+ ${PL[plTab].add}</button>`;
+    body=(plTab==='zeit'?plTimeline(rows.concat(auto))+autoHtml+(auto.length?'<h3 class="pl-sub">Eigene Planung</h3>':''):'')+list.map(r=>plCard(plTab,r,dis)).join('')+`<button class="add" type="button" data-pladd="${plTab}" style="margin-top:12px"${dis}>+ ${PL[plTab].add}</button>`;
   }
   const html=`<div class="dk-scrim" data-plclose></div><div class="dk-box" role="dialog" aria-modal="true" aria-labelledby="plh">
    <div class="dk-head"><div><h2 id="plh" tabindex="-1">Planung</h2><div class="tr-sub">Zeitplan, Kreuzungsprojekte, Väter und Fem-Bestand</div></div><button class="btn" type="button" data-plclose style="margin-left:auto">Schliessen</button></div>
@@ -1904,6 +1923,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.pladd){const k=t.dataset.pladd,p=plClone(),row={id:plId()};PL[k].cols.forEach(c=>{row[c[0]]=c[2]==='sel'?c[3][0]:''});(p[k]=p[k]||[]).push(row);plEd.add(row.id);plWrite(p);return}
   if(t.dataset.plx){const [k,id]=t.dataset.plx.split('|'),p=plClone(),L=p[k]||[],i=L.findIndex(r=>r.id===id);if(i<0)return;
     const row=L.splice(i,1)[0];plEd.delete(id);plWrite(p);plUndoShow({k,row,i});return}
+  if(t.dataset.plcard){const id=t.dataset.plcard;closePlan();openCard(id);return}
   if(t.dataset.plundo){const u=plUndo;plUndoHide();if(!u)return;const p=plClone(),L=(p[u.k]=p[u.k]||[]);if(!L.some(r=>r.id===u.row.id))L.splice(Math.min(u.i,L.length),0,u.row);plWrite(p);return}
   if(t.hasAttribute('data-dkclose')){closeDuft();return}
   if(t.dataset.duft){openDuft(t.dataset.duft);if(t.dataset.dp!==undefined){duftTab=t.dataset.dp==='sum'?'sum':+t.dataset.dp;duftHtml='';renderDuft()}return}
