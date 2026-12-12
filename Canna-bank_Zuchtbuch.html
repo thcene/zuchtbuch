@@ -431,7 +431,11 @@ a.btn{text-decoration:none;color:var(--ink)}
 /* Planung: Schrankbelegung */
 .pl-sub{font-family:var(--f-head);font-size:15.5px;margin:20px 0 2px}
 .sb-yr{display:flex;align-items:center;gap:10px;margin:12px 0 10px}
-.sb-yr b{font-family:var(--f-head);font-size:21px;min-width:52px;text-align:center}
+.sb-yr b{font-family:var(--f-head);font-size:18px;text-align:center}
+.sb-mo span.jan{font-weight:700;color:var(--ink)}
+.sb-mo small{font-size:inherit}
+@media (max-width:520px){.sb-mo span.o{display:none}.sb-mo span:not(.jan) small{display:none}}
+.sb-yl{top:0;bottom:0;width:0;border-left:1.5px solid var(--ink);opacity:.25}
 .sb-yr .btn{min-width:42px}
 .sb-g{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px 10px;align-items:center}
 .sb-mo{position:relative;height:15px;font-size:10.5px;color:var(--muted)}
@@ -1447,7 +1451,8 @@ function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#
    Pollen fliegt ab 2 Wochen nach 12/12. Steht dann im Samenzelt ein Grow ohne Samenlauf im Wuchs, warnt die Ansicht (Pollen kann ins Blühzelt mitreisen).
    12/12 = Ende Bloom minus Blütezeit. Fehlt etwas: Wuchs 6 Wochen, Blüte 9,5 Wochen (dann «ca.»).
    Die Plätze pro Schrank liegen im Eintrag «_plan» (schrank) und reisen mit jeder Sicherung mit. */
-let planDoc=null, plOpen=false, plYear=new Date().getFullYear(), plHtml='', plCfgOpen=false;
+/* Angezeigt werden 12 Monate ab 3 Monaten vor heute. ‹ › verschieben um 3 Monate, «Heute» setzt zurück. */
+let planDoc=null, plOpen=false, plOff=0, plHtml='', plCfgOpen=false;
 const SCH_DEF={anz:24,sw:4,swMax:6,bl:6};
 const DAYMS=864e5;
 const SCH=[['anz','Anzucht','75×45×50'],['sam','Samenzelt','75×45×110'],['bl','Blühzelt','90×90×200']];
@@ -1483,8 +1488,8 @@ function plSaveCap(c){
 }
 function renderPlan(){
   const box=$('#plan'); if(!plOpen){box.innerHTML='';plHtml='';return}
-  const C=plCap(), G=plGrows(), Y=plYear, lo=Date.UTC(Y,0,1), hi=Date.UTC(Y+1,0,1), pc=t=>(Math.min(Math.max(t,lo),hi)-lo)/(hi-lo)*100;
-  const d0=new Date(), today=Date.UTC(d0.getFullYear(),d0.getMonth(),d0.getDate()), curY=d0.getFullYear(), dd=t=>fmtDat(plIso(t));
+  const d1=new Date(), M0=d1.getMonth()-3+plOff, Y=d1.getFullYear(), lo=Date.UTC(Y,M0,1), hi=Date.UTC(Y,M0+12,1), C=plCap(), G=plGrows(), pc=t=>(Math.min(Math.max(t,lo),hi)-lo)/(hi-lo)*100;
+  const d0=new Date(), today=Date.UTC(d0.getFullYear(),d0.getMonth(),d0.getDate()), dd=t=>fmtDat(plIso(t));
   const LIM={anz:[C.anz,0],sam:[C.swMax,C.sw],bl:[C.bl,0]}, dis=canWrite?'':' disabled';
   const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
   const occ=(k,t)=>G.reduce((n,g)=>n+g.P.filter(q=>q.k===k&&q.a<=t&&q.b>t).reduce((m,q)=>m+q.n,0),0);
@@ -1512,25 +1517,28 @@ function renderPlan(){
         msgs.push(['pol',a,`<b>Pollen-Gefahr im Samenzelt</b> ${dd(a)} bis ${dd(b)}: ${esc(w.g.name)} steht im Wuchs, während ${esc(pp.g.name)} bestäubt wird. Wuchs ins Reserve-Zelt oder direkt ins Blühzelt.`])}));
     }
     h+=`<i class="sb-cap" style="bottom:${mx/sc*100}%"><em>${mx}</em></i>`+(id?`<i class="sb-cap i" style="bottom:${id/sc*100}%"><em>${id}</em></i>`:'');
+    for(let yy=new Date(lo).getUTCFullYear()+1;Date.UTC(yy,0,1)<hi;yy++)h+=`<i class="sb-yl" style="left:${pc(Date.UTC(yy,0,1))}%"></i>`;
     if(today>=lo&&today<hi)h+=`<i class="sb-now" style="left:${pc(today)}%" title="heute"></i>`;
-    lanes+=`<div class="sb-n"><b>${nm}</b><small>${dim}</small><small>${id?id+' ideal · max '+mx:mx+' Plätze'}</small></div><div class="sb-l" role="img" aria-label="${nm} ${Y}">${h}</div>`;
+    lanes+=`<div class="sb-n"><b>${nm}</b><small>${dim}</small><small>${id?id+' ideal · max '+mx:mx+' Plätze'}</small></div><div class="sb-l" role="img" aria-label="${nm}">${h}</div>`;
     const o=occ(k,today);
     const ts=[...new Set(G.flatMap(g=>g.P.filter(q=>q.k===k&&q.b>today).map(q=>q.b)))].sort((a,b)=>a-b), fr=o?ts.find(t=>occ(k,t)===0):null;
     now.push(`<b>${nm}</b> ${o?`${o} von ${mx} belegt${o<mx?', '+(mx-o)+' frei':''}${fr?' · ganz frei ab '+dd(fr):''}`:'frei'}`);
   });
-  let months='';for(let m=0;m<12;m++)months+=`<span style="left:${pc(Date.UTC(Y,m,1))}%">${MON[m]}</span>`;
+  /* Am Natel nur jeder zweite Monat beschriftet, der Januar (mit Jahr) immer */
+  let months='',prevJan=false;for(let m=0;m<12;m++){const t=Date.UTC(Y,M0+m,1),dm=new Date(t),mo=dm.getUTCMonth(),jan=mo===0,cl=jan?'jan':((m%2||prevJan)?'o':'');months+=`<span style="left:${pc(t)}%"${cl?` class="${cl}"`:''}>${MON[mo]}${jan||m===0?`<small> ${String(dm.getUTCFullYear()).slice(2)}</small>`:''}</span>`;prevJan=jan}
+  const ml=t=>{const x=new Date(t);return MON[x.getUTCMonth()]+' '+x.getUTCFullYear()}, rng=ml(lo)+' – '+ml(hi-DAYMS);
   const inY=G.filter(g=>g.P.some(q=>q.a<hi&&q.b>lo)), sorts=[...new Map(inY.map(g=>[g.sorte,g.col])).entries()];
   const leg=sorts.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')+`<span><i class="sb-sw ph-w"></i>Anzucht/Wuchs</span><span><i class="sb-sw"></i>Blüte</span><span><i class="sb-sw ph-s"></i>Samen reifen</span><span><i style="border:2px solid var(--bad)"></i>zu voll</span><span><i style="border:2px solid var(--warn)"></i>über ideal</span><span><i style="border:2px dashed var(--mid)"></i>Pollen-Gefahr</span>`;
   const list=inY.map(g=>`<div class="sb-it"><i style="background:${g.col}"></i><div><b>${esc(g.name)}</b>${g.r.eltern?'<span class="pill">Elternpflanze</span>':''}${g.seed?`<span class="pill seed" title="${g.seedSet?'Häkchen gesetzt':'erkannt über Nachkommen'}">Samenlauf · ${g.nS} im Samenzelt</span>`:'<span class="pill med">Medizin</span>'}
     <small>Start ${dd(g.start)} · 12/12 ${g.est?'ca. ':''}${dd(g.flip)} · Ende ${g.est?'ca. ':''}${dd(g.end)} · ${g.isB?(g.n?g.n+' Pflanzen':'Pflanzen: Standard'):'1 Pflanze'}</small></div>
     <button class="btn" type="button" data-plcard="${esc(g.id)}">Öffnen</button></div>`).join('');
   const cfgF=(k,l,ph)=>`<div class="fld"><label for="sb-${k}">${l}</label><input id="sb-${k}" type="number" min="1" max="99" step="1" value="${C[k]}" data-plcap="${k}"${dis}></div>`;
-  const body=`<div class="sb-yr"><button class="btn" type="button" data-plyear="-1" aria-label="Vorjahr">‹</button><b>${Y}</b><button class="btn" type="button" data-plyear="1" aria-label="Folgejahr">›</button>${Y!==curY?`<button class="btn" type="button" data-plyear="0">Heute</button>`:''}<button class="btn sb-np" type="button" data-plprint="1" style="margin-left:auto" aria-label="Drucken">🖨<span class="sb-pt"> Drucken</span></button><span class="sb-ponly">Stand ${dd(today)}</span></div>
+  const body=`<div class="sb-yr"><button class="btn" type="button" data-plyear="-3" aria-label="3 Monate zurück">‹</button><b>${rng}</b><button class="btn" type="button" data-plyear="3" aria-label="3 Monate vor">›</button>${plOff?`<button class="btn" type="button" data-plyear="0">Heute</button>`:''}<button class="btn sb-np" type="button" data-plprint="1" style="margin-left:auto" aria-label="Drucken">🖨<span class="sb-pt"> Drucken</span></button><span class="sb-ponly">Stand ${dd(today)}</span></div>
    <div class="sb-msg sb-np" style="margin:0 0 12px"><div class="ok">Heute: ${now.join(' · ')}</div></div>
    <div class="sb-g"><div></div><div class="sb-mo">${months}</div>${lanes}</div>
    <div class="sb-leg">${leg}</div>
    ${msgs.length?`<div class="sb-msg">${msgs.sort((a,b)=>a[1]-b[1]).map(([c,,t])=>`<div class="${c}">${t}</div>`).join('')}</div>`:''}
-   <h3 class="pl-sub">Grows ${Y}</h3>${list||`<div class="hint" style="margin-top:6px">In diesem Jahr ist nichts mit «Start Grow» eingetragen.</div>`}
+   <h3 class="pl-sub">Grows ${rng}</h3>${list||`<div class="hint" style="margin-top:6px">In diesem Zeitraum ist nichts mit «Start Grow» eingetragen.</div>`}
    <div class="hint sb-np" style="margin-top:10px">Die Ansicht rechnet mit «Start Grow», «Ende Bloom», «Blütezeit in Wochen», «Anzucht-Wochen», «Pflanzen», «Samenlauf» und «Samenpflanzen» aus jedem Eintrag. Fehlt ein Datum, wird geschätzt (ca.).</div>
    <details class="sb-cfgd sb-np"${plCfgOpen?' open':''}><summary>Plätze pro Schrank</summary><div class="sb-cfg">${cfgF('anz','Anzucht')}${cfgF('sw','Samenzelt ideal')}${cfgF('swMax','Samenzelt max.')}${cfgF('bl','Blühzelt')}</div></details>`;
   const html=`<div class="dk-scrim" data-plclose></div><div class="dk-box" role="dialog" aria-modal="true" aria-labelledby="plh">
@@ -1943,7 +1951,7 @@ document.addEventListener('click',ev=>{
   if(t.hasAttribute('data-plclose')){closePlan();return}
   if(t.dataset.planopen){plOpen=true;renderPlan();return}
   if(t.dataset.plprint){window.print();return}
-  if(t.dataset.plyear){const v=+t.dataset.plyear;plYear=v?plYear+v:new Date().getFullYear();renderPlan();return}
+  if(t.dataset.plyear){const v=+t.dataset.plyear;plOff=v?plOff+v:0;renderPlan();return}
   if(t.dataset.plcard){const id=t.dataset.plcard;closePlan();openCard(id);return}
   if(t.hasAttribute('data-dkclose')){closeDuft();return}
   if(t.dataset.duft){openDuft(t.dataset.duft);if(t.dataset.dp!==undefined){duftTab=t.dataset.dp==='sum'?'sum':+t.dataset.dp;duftHtml='';renderDuft()}return}
