@@ -444,6 +444,28 @@ a.btn{text-decoration:none;color:var(--ink)}
 .sb-p span{position:absolute;left:4px;top:1px;max-width:calc(100% - 6px);overflow:hidden;white-space:nowrap;font-size:10.5px;line-height:13px;color:#2B2A24}
 .sb-o{top:0;bottom:0;border:2px solid var(--bad);background:rgba(169,58,43,.12);border-radius:3px}
 .sb-o.w{border-color:var(--warn);background:rgba(142,90,0,.08)}
+.sb-o.p{border:2px dashed var(--mid);background:rgba(110,70,170,.10)}
+.sb-p.ph-a,.sb-p.ph-w,.sb-sw.ph-w{opacity:.55}
+.sb-p.ph-s,.sb-sw.ph-s{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.18) 0 2px,transparent 2px 7px)}
+.sb-sw{background:#C9C2AE}
+@media (max-width:520px){.sb-pt{display:none}}
+.pill.seed{background:var(--mid-bg);color:var(--mid)}.pill.med{background:var(--ok-bg);color:var(--ok)}
+.sb-msg .pol{background:var(--mid-bg)}
+.sb-ponly{display:none}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ body{padding:0!important;background:#fff!important}
+ body:has(#plan .dk-box)>*:not(#plan){display:none!important}
+ #plan .dk-scrim,#plan .sb-np,#plan button{display:none!important}
+ #plan .dk-box{position:static!important;inset:auto;width:100%!important;max-width:none;max-height:none!important;box-shadow:none;border:0;border-radius:0}
+ #plan .dk-body{overflow:visible!important;padding:0}
+ #plan .dk-head{padding:0 0 6px}
+ .sb-ponly{display:inline;margin-left:auto;color:var(--muted);font-size:12px}
+ .sb-g{grid-template-columns:110px minmax(0,1fr)!important}
+ .sb-leg{margin-left:120px!important}
+ .sb-l,.sb-p,.sb-o,.sb-leg i,.pill,.sb-msg div,.sb-it>i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .sb-it,.sb-msg div{break-inside:avoid}
+}
 .sb-cap{left:0;right:0;height:0;border-top:1.5px dashed var(--ink);opacity:.5}
 .sb-cap.i{border-top-style:dotted;opacity:.6}
 .sb-cap em{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:10px;color:var(--ink)}
@@ -1421,7 +1443,8 @@ function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#
 /* ---------- Planung: Schrankbelegung ----------
    Alles wird aus den Zuchtbuch-Daten berechnet (Batches und einzelne Pflanzen mit «Start Grow», ohne Elternpflanzen).
    Ablauf: Anzucht (Start Grow + Anzucht-Wochen, Standard 3) → Samenzelt (Wuchs bis 12/12) → Blühzelt (12/12 bis Ende Bloom).
-   Samenlauf (Häkchen oder Nachkommen im Zuchtbuch): 3 Pflanzen (Samenpflanzen und Bestäuber) bleiben im Samenzelt bis Ende Bloom + 2 Wochen.
+   Samenlauf (Häkchen oder Nachkommen im Zuchtbuch): die Samenpflanzen (Feld «Samenpflanzen», Standard 3) bleiben im Samenzelt bis Ende Bloom + 2 Wochen.
+   Pollen fliegt ab 2 Wochen nach 12/12. Steht dann im Samenzelt ein Grow ohne Samenlauf im Wuchs, warnt die Ansicht (Pollen kann ins Blühzelt mitreisen).
    12/12 = Ende Bloom minus Blütezeit. Fehlt etwas: Wuchs 6 Wochen, Blüte 9,5 Wochen (dann «ca.»).
    Die Plätze pro Schrank liegen im Eintrag «_plan» (schrank) und reisen mit jeder Sicherung mit. */
 let planDoc=null, plOpen=false, plYear=new Date().getFullYear(), plHtml='', plCfgOpen=false;
@@ -1445,12 +1468,12 @@ function plGrows(){
     if(f==null||f<=a){f=a+42*DAYMS;if(e==null||e<=f){e=f+bd;est=true}}
     const az=Math.min(a+Math.round(aw*7)*DAYMS,f), isB=r.typ==='batch', n=r.pflanzen>0?Math.round(+r.pflanzen):null;
     const seedSet=r.samenlauf===true, seedAuto=plSeedAuto(r), seed=seedSet||seedAuto;
-    const nS=isB?Math.min(3,n||3):1, nW=isB?(n||6):1, nB=isB?Math.max(0,(n||6)-(seed?nS:0)):(seed?0:1), nA=isB?Math.max(n||0,16):1;
-    const P=[{k:'anz',a,b:az,n:nA,ph:'Anzucht'},{k:'sam',a:az,b:f,n:nW,ph:'Wuchs'}];
-    if(nB>0)P.push({k:'bl',a:f,b:e,n:nB,ph:'Blüte'});
-    if(seed)P.push({k:'sam',a:f,b:e+14*DAYMS,n:nS,ph:'Samen reifen'});
+    const sp=r.samenPfl>0?Math.round(+r.samenPfl):3, nS=isB?Math.min(sp,n||sp):1, nW=isB?(n||6):1, nB=isB?Math.max(0,(n||6)-(seed?nS:0)):(seed?0:1), nA=isB?(n||16):1;
+    const P=[{k:'anz',a,b:az,n:nA,ph:'Anzucht',c:'a'},{k:'sam',a:az,b:f,n:nW,ph:'Wuchs',c:'w'}];
+    if(nB>0)P.push({k:'bl',a:f,b:e,n:nB,ph:'Blüte',c:'b'});
+    if(seed)P.push({k:'sam',a:f,b:e+14*DAYMS,n:nS,ph:'Samen reifen',c:'s'});
     const name=isB?[r.sorte,r.linie&&r.linie!==r.sorte?r.linie:'','F'+r.gen,'B'+bnrOf(r)].filter(Boolean).join(' '):[r.sorte,'F'+r.gen,r.pheno||r.id].filter(Boolean).join(' ');
-    return {r,id:r.id,name,sorte:r.sorte,col:PCOL[Math.max(0,so.indexOf(r.sorte))%PCOL.length],seed,seedSet,seedAuto,est,n,isB,start:a,flip:f,end:e,P:P.filter(q=>q.b>q.a)};
+    return {r,id:r.id,name,sorte:r.sorte,nS,col:PCOL[Math.max(0,so.indexOf(r.sorte))%PCOL.length],seed,seedSet,seedAuto,est,n,isB,start:a,flip:f,end:e,P:P.filter(q=>q.b>q.a)};
   }).sort((x,y)=>x.start-y.start);
 }
 function plSaveCap(c){
@@ -1475,12 +1498,19 @@ function renderPlan(){
     const sl=slA.filter(z=>z.t>lo&&z.s<hi);
     const sc=Math.max(mx,...sl.map(z=>z.tot))||1, pcs=[], best={};
     sl.forEach(z=>{let y=0;z.act.forEach(x=>{const o={x,l:pc(z.s),w:pc(z.t)-pc(z.s),b:y/sc*100,h:x.q.n/sc*100};pcs.push(o);if(!best[x.key]||o.w>best[x.key].w)best[x.key]=o;y+=x.q.n})});
-    let h=pcs.map(o=>`<i class="sb-p" style="left:${o.l}%;width:${o.w}%;bottom:${o.b}%;height:${o.h}%;background:${o.x.g.col}" title="${esc(o.x.g.name+' · '+o.x.q.ph+' · '+o.x.q.n+' Pfl. · '+dd(o.x.q.a)+' bis '+dd(o.x.q.b))}">${best[o.x.key]===o&&o.w>5&&o.h>=15?`<span>${esc(o.x.g.name)} · ${o.x.q.n}</span>`:''}</i>`).join('');
+    let h=pcs.map(o=>`<i class="sb-p ph-${o.x.q.c}" style="left:${o.l}%;width:${o.w}%;bottom:${o.b}%;height:${o.h}%;background:${o.x.g.col}" title="${esc(o.x.g.name+' · '+o.x.q.ph+' · '+o.x.q.n+' Pfl. · '+dd(o.x.q.a)+' bis '+dd(o.x.q.b))}">${best[o.x.key]===o&&o.w>5&&o.h>=15?`<span>${esc(o.x.g.name)} · ${o.x.q.n}</span>`:''}</i>`).join('');
     const spans=test=>{const R=[];slA.forEach(z=>{if(!test(z))return;const L=R[R.length-1];if(L&&L.t===z.s){L.t=z.t;L.max=Math.max(L.max,z.tot);z.act.forEach(x=>L.nm.add(x.g.name))}else R.push({s:z.s,t:z.t,max:z.tot,nm:new Set(z.act.map(x=>x.g.name))})});return R};
     /* Zusammenhängende Zeit über «ideal» (bzw. über max) ist eine Meldung. Rot, sobald darin mehr als max stehen. */
     spans(z=>z.tot>(id||mx)).filter(o=>o.t>lo&&o.s<hi).forEach(o=>{const bad=o.max>mx;
       h+=`<i class="sb-o${bad?'':' w'}" style="left:${pc(o.s)}%;width:${pc(o.t)-pc(o.s)}%"></i>`;
       msgs.push([bad?'bad':'warn',o.s,`<b>${nm}</b> ${dd(o.s)} bis ${dd(o.t)}: ${bad?`bis ${o.max} Pflanzen für ${mx} Plätze. Reserve-Zelt nötig.`:`${o.max} Pflanzen, ideal sind höchstens ${id} (sonst zu feucht).`} <span class="hint">${esc([...o.nm].join(', '))}</span>`])});
+    if(k==='sam'){
+      /* Pollen-Gefahr: Samenlauf blüht (ab 12/12 + 2 Wochen), gleichzeitig Wuchs eines Grows ohne Samenlauf im Samenzelt */
+      const pol=I.filter(x=>x.q.c==='s').map(x=>({a:x.q.a+14*DAYMS,b:x.q.b,g:x.g})).filter(x=>x.b>x.a);
+      I.filter(x=>x.q.c==='w'&&!x.g.seed).forEach(w=>pol.forEach(pp=>{const a=Math.max(w.q.a,pp.a),b=Math.min(w.q.b,pp.b);if(b<=a||b<=lo||a>=hi)return;
+        h+=`<i class="sb-o p" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%"></i>`;
+        msgs.push(['pol',a,`<b>Pollen-Gefahr im Samenzelt</b> ${dd(a)} bis ${dd(b)}: ${esc(w.g.name)} steht im Wuchs, während ${esc(pp.g.name)} bestäubt wird. Wuchs ins Reserve-Zelt oder direkt ins Blühzelt.`])}));
+    }
     h+=`<i class="sb-cap" style="bottom:${mx/sc*100}%"><em>${mx}</em></i>`+(id?`<i class="sb-cap i" style="bottom:${id/sc*100}%"><em>${id}</em></i>`:'');
     if(today>=lo&&today<hi)h+=`<i class="sb-now" style="left:${pc(today)}%" title="heute"></i>`;
     lanes+=`<div class="sb-n"><b>${nm}</b><small>${dim}</small><small>${id?id+' ideal · max '+mx:mx+' Plätze'}</small></div><div class="sb-l" role="img" aria-label="${nm} ${Y}">${h}</div>`;
@@ -1490,19 +1520,19 @@ function renderPlan(){
   });
   let months='';for(let m=0;m<12;m++)months+=`<span style="left:${pc(Date.UTC(Y,m,1))}%">${MON[m]}</span>`;
   const inY=G.filter(g=>g.P.some(q=>q.a<hi&&q.b>lo)), sorts=[...new Map(inY.map(g=>[g.sorte,g.col])).entries()];
-  const leg=sorts.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')+`<span><i style="border:2px solid var(--bad)"></i>zu voll</span><span><i style="border:2px solid var(--warn)"></i>über ideal</span>`;
-  const list=inY.map(g=>`<div class="sb-it"><i style="background:${g.col}"></i><div><b>${esc(g.name)}</b>${g.seed?`<span class="pill weiter" title="${g.seedSet?'Häkchen gesetzt':'erkannt über Nachkommen'}">Samenlauf</span>`:''}
+  const leg=sorts.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')+`<span><i class="sb-sw ph-w"></i>Anzucht/Wuchs</span><span><i class="sb-sw"></i>Blüte</span><span><i class="sb-sw ph-s"></i>Samen reifen</span><span><i style="border:2px solid var(--bad)"></i>zu voll</span><span><i style="border:2px solid var(--warn)"></i>über ideal</span><span><i style="border:2px dashed var(--mid)"></i>Pollen-Gefahr</span>`;
+  const list=inY.map(g=>`<div class="sb-it"><i style="background:${g.col}"></i><div><b>${esc(g.name)}</b>${g.seed?`<span class="pill seed" title="${g.seedSet?'Häkchen gesetzt':'erkannt über Nachkommen'}">Samenlauf · ${g.nS} im Samenzelt</span>`:'<span class="pill med">Medizin</span>'}
     <small>Start ${dd(g.start)} · 12/12 ${g.est?'ca. ':''}${dd(g.flip)} · Ende ${g.est?'ca. ':''}${dd(g.end)} · ${g.isB?(g.n?g.n+' Pflanzen':'Pflanzen: Standard'):'1 Pflanze'}</small></div>
     <button class="btn" type="button" data-plcard="${esc(g.id)}">Öffnen</button></div>`).join('');
   const cfgF=(k,l,ph)=>`<div class="fld"><label for="sb-${k}">${l}</label><input id="sb-${k}" type="number" min="1" max="99" step="1" value="${C[k]}" data-plcap="${k}"${dis}></div>`;
-  const body=`<div class="sb-yr"><button class="btn" type="button" data-plyear="-1" aria-label="Vorjahr">‹</button><b>${Y}</b><button class="btn" type="button" data-plyear="1" aria-label="Folgejahr">›</button>${Y!==curY?`<button class="btn" type="button" data-plyear="0">Heute</button>`:''}</div>
-   <div class="sb-msg" style="margin:0 0 12px"><div class="ok">Heute: ${now.join(' · ')}</div></div>
+  const body=`<div class="sb-yr"><button class="btn" type="button" data-plyear="-1" aria-label="Vorjahr">‹</button><b>${Y}</b><button class="btn" type="button" data-plyear="1" aria-label="Folgejahr">›</button>${Y!==curY?`<button class="btn" type="button" data-plyear="0">Heute</button>`:''}<button class="btn sb-np" type="button" data-plprint="1" style="margin-left:auto" aria-label="Drucken">🖨<span class="sb-pt"> Drucken</span></button><span class="sb-ponly">Stand ${dd(today)}</span></div>
+   <div class="sb-msg sb-np" style="margin:0 0 12px"><div class="ok">Heute: ${now.join(' · ')}</div></div>
    <div class="sb-g"><div></div><div class="sb-mo">${months}</div>${lanes}</div>
    <div class="sb-leg">${leg}</div>
    ${msgs.length?`<div class="sb-msg">${msgs.sort((a,b)=>a[1]-b[1]).map(([c,,t])=>`<div class="${c}">${t}</div>`).join('')}</div>`:''}
    <h3 class="pl-sub">Grows ${Y}</h3>${list||`<div class="hint" style="margin-top:6px">In diesem Jahr ist nichts mit «Start Grow» eingetragen.</div>`}
-   <div class="hint" style="margin-top:10px">Die Ansicht rechnet mit «Start Grow», «Ende Bloom», «Blütezeit in Wochen», «Anzucht-Wochen», «Pflanzen» und «Samenlauf» aus jedem Eintrag. Fehlt ein Datum, wird geschätzt (ca.).</div>
-   <details class="sb-cfgd"${plCfgOpen?' open':''}><summary>Plätze pro Schrank</summary><div class="sb-cfg">${cfgF('anz','Anzucht')}${cfgF('sw','Samenzelt ideal')}${cfgF('swMax','Samenzelt max.')}${cfgF('bl','Blühzelt')}</div></details>`;
+   <div class="hint sb-np" style="margin-top:10px">Die Ansicht rechnet mit «Start Grow», «Ende Bloom», «Blütezeit in Wochen», «Anzucht-Wochen», «Pflanzen», «Samenlauf» und «Samenpflanzen» aus jedem Eintrag. Fehlt ein Datum, wird geschätzt (ca.).</div>
+   <details class="sb-cfgd sb-np"${plCfgOpen?' open':''}><summary>Plätze pro Schrank</summary><div class="sb-cfg">${cfgF('anz','Anzucht')}${cfgF('sw','Samenzelt ideal')}${cfgF('swMax','Samenzelt max.')}${cfgF('bl','Blühzelt')}</div></details>`;
   const html=`<div class="dk-scrim" data-plclose></div><div class="dk-box" role="dialog" aria-modal="true" aria-labelledby="plh">
    <div class="dk-head"><div><h2 id="plh" tabindex="-1">Planung</h2><div class="tr-sub">Welcher Schrank wann wie voll ist</div></div><button class="btn" type="button" data-plclose style="margin-left:auto">Schliessen</button></div>
    <div class="dk-body">${body}</div></div>`;
@@ -1729,6 +1759,7 @@ function viewHtml0(r){
     <div class="fld"><label for="f-endebloom">Ende Bloom</label><input id="f-endebloom" data-f="endeBloom" type="date" value="${esc(r.endeBloom)}"${dis}></div></div>
     <div class="two"><div class="fld"><label for="f-anzwo">Anzucht-Wochen</label><input id="f-anzwo" data-f="anzWo" type="number" step="0.5" min="1" max="10" placeholder="3" value="${esc(r.anzWo)}"${dis}></div>
     ${r.typ==='batch'?`<div class="fld"><label for="f-pfl">Pflanzen (aktuell)</label><input id="f-pfl" data-f="pflanzen" type="number" step="1" min="0" placeholder="Standard" value="${esc(r.pflanzen)}"${dis}></div>`:''}</div>
+    ${r.typ==='batch'?`<div class="fld" style="margin-top:8px"><label for="f-spfl">Samenpflanzen (bleiben im Samenzelt)</label><input id="f-spfl" data-f="samenPfl" type="number" step="1" min="1" placeholder="3" value="${esc(r.samenPfl)}"${dis}></div>`:''}
     <label class="chkl"><input type="checkbox" data-f="samenlauf"${r.samenlauf?' checked':''}${dis}><span>Samenlauf<br><span class="hint">Samenpflanzen und Bestäuber bleiben im Samenzelt.${!r.samenlauf&&plSeedAuto(r)?' Wird schon über Nachkommen als Samenlauf erkannt.':''}</span></span></label>
     <div class="hint" style="margin-top:6px">Für die Schrankbelegung unter «📋 Planung».</div></div>
   <div class="sec"><h4>Duftkarte</h4><div class="dk-link"><button class="btn" type="button" data-duft="${esc(r.id)}">Duftkarte öffnen →</button><span class="dk-val">${duftAvg(r)==null?'Noch nicht bewertet.':'Duft-Ø <b>'+duftAvg(r).toFixed(1)+'</b> · '+duftPlants(r).length+' Pflanze'+(duftPlants(r).length===1?'':'n')+' · beste Summe <b>'+duftBest(r)+'</b> von '+DUFT_MAX}</span></div>${duftList(r)}<div class="hint" style="margin-top:6px">Der Batch wird pro Pflanze bewertet, dazu gibt es eine Zusammenfassung. Das ist die Bewertung des Endprodukts. Die Pflanze (Woche 5 bis 6) bewertest du oben bei den Merkmalen. Sobald dort Noten stehen, zählt der Duft-Ø als neunte Note im Gesamt-Ø.</div></div>
@@ -1911,6 +1942,7 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest('button,[data-close],[data-dkclose],[data-plclose]'); if(!t)return;
   if(t.hasAttribute('data-plclose')){closePlan();return}
   if(t.dataset.planopen){plOpen=true;renderPlan();return}
+  if(t.dataset.plprint){window.print();return}
   if(t.dataset.plyear){const v=+t.dataset.plyear;plYear=v?plYear+v:new Date().getFullYear();renderPlan();return}
   if(t.dataset.plcard){const id=t.dataset.plcard;closePlan();openCard(id);return}
   if(t.hasAttribute('data-dkclose')){closeDuft();return}
@@ -2047,7 +2079,7 @@ document.addEventListener('change',ev=>{
   if(t.dataset.df&&duftId){if(t.dataset.df==='run'){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{run:t.value})}else duftPatchPlant(duftTab,{[t.dataset.df]:t.value});return}
   if(t.dataset.dl&&duftId){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{['l'+t.dataset.dl]:t.value.trim()});return}
   if(t.dataset.f==='seed'&&sel){const r0=runs.get(sel);if(r0){const pt=seedPatch(t.value);[...runs.values()].filter(x=>x.sorte===r0.sorte&&x.genetik===r0.genetik&&!runs.has(x.mutter)&&!runs.has(x.vater)).forEach(x=>save(x.id,pt))}return}
-  if(t.dataset.f&&sel){let v=t.type==='checkbox'?t.checked:t.value;if(['wochen','anzWo','pflanzen'].includes(t.dataset.f))v=v===''?null:+v;save(sel,{[t.dataset.f]:v})}
+  if(t.dataset.f&&sel){let v=t.type==='checkbox'?t.checked:t.value;if(['wochen','anzWo','pflanzen','samenPfl'].includes(t.dataset.f))v=v===''?null:+v;save(sel,{[t.dataset.f]:v})}
   if(t.dataset.a&&form){
     const k=t.dataset.a; form[k]=k==='gen'?+t.value:t.value;
     if(k==='gen'||k==='sorte'||k==='mutter'||k==='vater'||k==='fem'){renderLayer(true)}
