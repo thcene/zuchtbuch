@@ -519,6 +519,33 @@ a.btn{text-decoration:none;color:var(--ink)}
 .sb-f.bad{background:#E9A79D}.sb-f.bad span{color:#6B1F14}
 .sb-st .sb-w.pol{top:auto;bottom:0;height:5px}
 .sb-rt i{top:2px;bottom:2px;border-radius:4px}
+.sb-st{height:30px}
+.sb-f{display:flex;flex-direction:column;cursor:pointer;background:none!important}
+.sb-f b{display:block;min-height:1px;box-shadow:inset 0 -1px 0 rgba(255,253,246,.7)}
+.sb-f span{top:50%!important;transform:translateY(-50%);background:rgba(255,253,246,.92);border-radius:4px;padding:0 4px;color:var(--ink)!important}
+.sb-f.warn{outline:2.5px dashed #D99A1E;outline-offset:-2.5px}
+.sb-f.bad{outline:2.5px dashed var(--bad);outline-offset:-2.5px}
+.sb-f.sel{box-shadow:inset 0 0 0 2px var(--ink);z-index:1}
+.sb-gc{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px}
+.sb-leg .lgc{background:linear-gradient(90deg,#C2573E 0 33%,#3E7CB1 33% 66%,#D39A1F 66%)}
+.sb-leg .lgo{background:none;border:2px dashed #D99A1E}.sb-leg .lgo.bad{border-color:var(--bad)}
+.sb-engl{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.sb-eng{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-left:5px solid #D99A1E;border-radius:9px;background:var(--warn-bg);padding:8px 11px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer}
+.sb-eng.bad{border-left-color:var(--bad);background:var(--bad-bg)}
+.sb-eng>span:first-child{flex:1;min-width:0}.sb-eng small,.sh-top small,.sh-sug small,.sh-prev small{display:block;color:var(--muted);font-size:12px}
+.sb-eng .n,.sh-li .n{font-weight:700;font-variant-numeric:tabular-nums}.sb-eng .go,.sh-sug .go{color:var(--accent);font-weight:600;white-space:nowrap}
+.sb-sheet{position:absolute;left:0;right:0;bottom:0;max-height:75%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 28px rgba(0,0,0,.2);padding:12px 16px 18px;z-index:5}
+.sh-top{display:flex;align-items:flex-start;gap:10px;font-size:15px}.sh-top>div{flex:1}.sh-top b{font-family:var(--f-head)}
+.sh-bar{position:relative;display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--surface2);margin:10px 0 6px}
+.sh-bar i{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.sh-li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.sh-li small{grid-column:2;color:var(--muted);font-size:12px}.sh-li .n{grid-column:3;grid-row:1/span 2}
+.sh-li .lk{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line)}
+.sh-tot{grid-template-columns:minmax(0,1fr) auto;font-weight:700}.sh-tot .n{grid-column:2;grid-row:1}.sh-tot.bad{color:var(--bad)}.sh-tot.warn{color:var(--warn)}.sh-tot.ok{color:var(--ok)}
+.sh-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.sh-sug{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--surface2);padding:9px 11px;margin-bottom:6px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}.sh-sug>span:first-child{flex:1}
+.sh-prev{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--ok-bg);font-size:14px}
+.sh-btns{display:flex;gap:8px;margin-top:8px}
 .s-a{background:#E8DCC0}.s-w{background:#9CC3E6}.s-b{background:#3F7F52}.s-s{background:#6E52A8}
 .sb-rt .s-b span,.sb-rt .s-s span{color:#fff}.sb-rt .s-a span,.sb-rt .s-w span{color:#2B2A24}
 .sb-rn{display:flex;align-items:center;gap:5px;min-width:0;border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--ink);text-align:left;cursor:pointer}
@@ -1501,7 +1528,10 @@ function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#
    12/12 = Ende Bloom minus Blütezeit. Fehlt etwas: Wuchs 6 Wochen, Blüte 9,5 Wochen (dann «ca.»).
    Die Plätze pro Schrank liegen im Eintrag «_plan» (schrank) und reisen mit jeder Sicherung mit. */
 /* Angezeigt werden 12 Monate ab 3 Monaten vor heute. ‹ › verschieben um 3 Monate, «Heute» setzt zurück. */
-let planDoc=null, plOpen=false, plOff=0, plHtml='', plCfgOpen=false;
+let planDoc=null, plOpen=false, plOff=0, plHtml='', plCfgOpen=false, plSel=null, plPrev=null, plSugs=[];
+/* Jeder Grow hat eine feste Farbe (Reihenfolge nach Start). */
+const PL_FLD={gesaet:'Gesät',nachU1:'Nach 1. Umtopfen',nachU2:'Nach 2. Umtopfen',pflanzen:'Pflanzen nach Outing',samenPfl:'Samenpflanzen'};
+const PL_PAL=['#C2573E','#3E7CB1','#D39A1F','#7A5BB0','#2E8B6E','#C4568A','#6B8E23','#8C6A4F','#3FA3B8','#B0463F'];
 const SCH_DEF={anz:24,sw:4,swMax:6,bl:6};
 const DAYMS=864e5;
 const SCH=[['anz','Anzucht','75×45×50'],['sam','Samenzelt','75×45×110'],['bl','Blühzelt','90×90×200']];
@@ -1513,8 +1543,8 @@ function plSeedAuto(r){
   const mine=x=>{if(!x)return false;if(x===r.id)return true;const q=runs.get(x);return !!q&&q.id!==r.id&&r.typ==='batch'&&q.sorte===r.sorte&&q.gen===r.gen&&(q.linie||'')===(r.linie||'')&&(!q.startGrow||q.startGrow===r.startGrow)};
   return [...runs.values()].some(k=>k!==r&&[k.mutter,k.vater,...(k.muetter2||[]),...(k.vaeter2||[])].some(mine));
 }
-function plGrows(){
-  const all=[...runs.values()];
+function plGrows(ov){
+  const all=[...runs.values()].map(r=>ov&&r.id===ov.id?Object.assign({},r,ov.patch):r);
   /* Eine Pflanze mit eigenem Start Grow (z. B. Steckling einer ausgewählten Mutter) ist ein eigener Grow; mit gleichem Datum gehört sie zum Batch. */
   const inBatch=r=>all.some(b=>b.typ==='batch'&&b.sorte===r.sorte&&b.gen===r.gen&&(b.linie||'')===(r.linie||'')&&plTs(b.startGrow)!=null&&b.startGrow===r.startGrow);
   return all.filter(r=>plTs(r.startGrow)!=null&&(r.typ==='batch'||(r.typ==='pflanze'&&!inBatch(r)))).map(r=>{
@@ -1524,11 +1554,16 @@ function plGrows(){
     const az=Math.min(a+Math.round(aw*7)*DAYMS,f), isB=r.typ==='batch', n=r.pflanzen>0?Math.round(+r.pflanzen):null;
     const seedSet=r.samenlauf===true, seedAuto=plSeedAuto(r), seed=seedSet||seedAuto;
     const sp=r.samenPfl>0?Math.round(+r.samenPfl):3, nS=isB?Math.min(sp,n||sp):1, nW=isB?(n||6):1, nB=isB?Math.max(0,(n||6)-(seed?nS:0)):(seed?0:1), nA=isB?(n||16):1;
-    const P=[{k:'anz',a,b:az,n:nA,ph:'Anzucht',c:'a'},{k:'sam',a:az,b:f,n:nW,ph:'Wuchs',c:'w'}];
-    if(nB>0)P.push({k:'bl',a:f,b:e,n:nB,ph:'Blüte',c:'b'});
-    if(seed)P.push({k:'sam',a:f,b:e+14*DAYMS,n:nS,ph:'Samen reifen',c:'s'});
+    /* Batch: gesät (Easyplugs) → 1. Umtopfen, noch in der Anzucht → 2. Umtopfen = Umzug ins Samenzelt → Outing, Rest ins Blühzelt */
+    const num=v=>v>0?Math.round(+v):null, g0=num(r.gesaet), u10=num(r.nachU1), u20=num(r.nachU2);
+    const nG=isB?(g0||24):1, nU1=isB?(u10||Math.max(1,nG-8)):1, u1=Math.min(a+Math.round((r.umtopf1Wo>0?+r.umtopf1Wo:2)*7)*DAYMS,az), nW2=isB?(u20||n||6):1;
+    const P=[{k:'anz',a,b:isB?u1:az,n:nG,ph:isB?'Anzucht, gesät':'Anzucht',c:'a',f:'gesaet',est:isB&&!g0}];
+    if(isB)P.push({k:'anz',a:u1,b:az,n:nU1,ph:'Anzucht, nach 1. Umtopfen',c:'a',f:'nachU1',est:!u10});
+    P.push({k:'sam',a:az,b:f,n:nW2,ph:isB?'Samenzelt, nach 2. Umtopfen':'Wuchs',c:'w',f:'nachU2',est:isB&&!u20&&n==null});
+    if(nB>0)P.push({k:'bl',a:f,b:e,n:nB,ph:isB?'Blüte, nach Outing':'Blüte',c:'b',f:'pflanzen',est:isB&&n==null});
+    if(seed)P.push({k:'sam',a:f,b:e+14*DAYMS,n:nS,ph:'Samen reifen',c:'s',f:'samenPfl'});
     const name=isB?[r.sorte,r.linie&&r.linie!==r.sorte?r.linie:'','F'+r.gen,'B'+bnrOf(r)].filter(Boolean).join(' '):[r.sorte,'F'+r.gen,r.pheno||r.id].filter(Boolean).join(' ');
-    return {r,id:r.id,name,sorte:r.sorte,nS,seed,seedSet,seedAuto,est,n,isB,start:a,flip:f,end:e,P:P.filter(q=>q.b>q.a)};
+    return {r,id:r.id,name,sorte:r.sorte,nEst:P.some(q=>q.est&&q.b>q.a),u1:isB&&u1<az?u1:null,nG,nU1,nS,seed,seedSet,seedAuto,est,n,isB,start:a,flip:f,end:e,P:P.filter(q=>q.b>q.a)};
   }).sort((x,y)=>x.start-y.start);
 }
 function plSaveCap(c){
@@ -1544,25 +1579,35 @@ function plKids(g){
   const r=g.r, mine=x=>{if(!x)return false;if(x===r.id)return true;const q=runs.get(x);return !!q&&q.id!==r.id&&r.typ==='batch'&&q.sorte===r.sorte&&q.gen===r.gen&&(q.linie||'')===(r.linie||'')&&(!q.startGrow||q.startGrow===r.startGrow)};
   const K=[];[...runs.values()].forEach(k=>{if(k===r)return;const f=[k.mutter,...(k.muetter2||[])].some(mine),m=[k.vater,...(k.vaeter2||[])].some(mine);if(f||m)K.push({k,f,m})});return K;
 }
+/* Engpass-Rechnung: Überbelegung (über ideal bzw. über max.) ab heute, gewichtet nach Tagen. Für Lösungsvorschläge. */
+function plCuts(G,k,s,t){const I=[];G.forEach(g=>g.P.forEach(q=>{if(q.k===k&&q.a<t&&q.b>s)I.push(q)}));const c=[...new Set([s,t,...I.flatMap(q=>[q.a,q.b]).filter(x=>x>s&&x<t)])].sort((a,b)=>a-b),R=[];
+  for(let i=0;i<c.length-1;i++){const a=c[i],b=c[i+1];R.push({s:a,t:b,tot:I.reduce((n,q)=>n+(q.a<b&&q.b>a?q.n:0),0)})}return R}
+function plMax(G,k,s,t){return plCuts(G,k,s,t).reduce((m,z)=>Math.max(m,z.tot),0)}
+function plScore(G,LIM,from){let sc=0;const end=Math.max(from,...G.flatMap(g=>g.P.map(q=>q.b)));
+  Object.keys(LIM).forEach(k=>{const [mx,id]=LIM[k],lim=id||mx;plCuts(G,k,from,end).forEach(z=>{if(z.tot>lim)sc+=(z.tot-lim)*(z.t-z.s)/DAYMS*(z.tot>mx?3:1)})});return Math.round(sc)}
+function plShift(G,id,d){return G.map(g=>g.id!==id?g:Object.assign({},g,{start:g.start+d,P:g.P.map(q=>Object.assign({},q,{a:q.a+d,b:q.b+d}))}))}
 function renderPlan(){
   const box=$('#plan'); if(!plOpen){box.innerHTML='';plHtml='';return}
-  const d1=new Date(), M0=d1.getMonth()-3+plOff, Y=d1.getFullYear(), lo=Date.UTC(Y,M0,1), hi=Date.UTC(Y,M0+12,1), C=plCap(), G=plGrows(), pc=t=>(Math.min(Math.max(t,lo),hi)-lo)/(hi-lo)*100;
+  const d1=new Date(), M0=d1.getMonth()-3+plOff, Y=d1.getFullYear(), lo=Date.UTC(Y,M0,1), hi=Date.UTC(Y,M0+12,1), C=plCap(), G=plGrows(plPrev), pc=t=>(Math.min(Math.max(t,lo),hi)-lo)/(hi-lo)*100;
   const today=Date.UTC(d1.getFullYear(),d1.getMonth(),d1.getDate()), dd=t=>fmtDat(plIso(t)), dk=t=>{const x=new Date(t);return String(x.getUTCDate()).padStart(2,'0')+'.'+String(x.getUTCMonth()+1).padStart(2,'0')+'.'};
   const LIM={anz:[C.anz,0],sam:[C.swMax,C.sw],bl:[C.bl,0]}, dis=canWrite?'':' disabled';
   const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'], MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
   const occ=(k,t)=>G.reduce((n,g)=>n+g.P.filter(q=>q.k===k&&q.a<=t&&q.b>t).reduce((m,q)=>m+q.n,0),0);
   const yl=()=>{let h='';for(let yy=new Date(lo).getUTCFullYear()+1;Date.UTC(yy,0,1)<hi;yy++)h+=`<i class="sb-yl" style="left:${pc(Date.UTC(yy,0,1))}%"></i>`;return h+(today>=lo&&today<hi?`<i class="sb-now" style="left:${pc(today)}%" title="heute"></i>`:'')};
-  const msgs=[], now=[]; let strips='';
+  /* Farbe bleibt beim Verschieben gleich: Reihenfolge wie im Zuchtbuch, nicht nach Datum */
+  [...G].sort((a,b)=>((a.r.order||0)-(b.r.order||0))||String(a.id).localeCompare(String(b.id))).forEach((g,i)=>{g.col=PL_PAL[i%PL_PAL.length]});
+  const msgs=[], eng=[], now=[]; let strips='', engPast=0;
   SCH.forEach(([k,nm])=>{
     const [mx,id]=LIM[k], I=[];
     G.forEach(g=>g.P.forEach(q=>{if(q.k===k)I.push({g,q})}));
     const cuts=[...new Set([lo,hi,...I.flatMap(x=>[x.q.a,x.q.b])])].sort((a,b)=>a-b), slA=[];
     for(let i=0;i<cuts.length-1;i++){const s0=cuts[i],t=cuts[i+1],act=I.filter(x=>x.q.a<t&&x.q.b>s0);slA.push({s:s0,t,act,tot:act.reduce((n,x)=>n+x.q.n,0)})}
-    let h=slA.filter(z=>z.t>lo&&z.s<hi&&z.tot>0).map(z=>{const lv=z.tot>mx?'bad':(id&&z.tot>id?'warn':'ok');
-      return `<i class="sb-f ${lv}" style="left:${pc(z.s)}%;width:${pc(z.t)-pc(z.s)}%" title="${esc(nm+' '+dd(z.s)+' bis '+dd(z.t)+': '+z.tot+' von '+mx+' · '+z.act.map(x=>x.g.name).join(', '))}">${pc(z.t)-pc(z.s)>4?`<span>${z.tot}</span>`:''}</i>`}).join('');
     const spans=test=>{const R=[];slA.forEach(z=>{if(!test(z))return;const L=R[R.length-1];if(L&&L.t===z.s){L.t=z.t;L.max=Math.max(L.max,z.tot);z.act.forEach(x=>L.nm.add(x.g.name))}else R.push({s:z.s,t:z.t,max:z.tot,nm:new Set(z.act.map(x=>x.g.name))})});return R};
-    spans(z=>z.tot>(id||mx)).filter(o=>o.t>lo&&o.s<hi).forEach(o=>{const bad=o.max>mx;
-      msgs.push([bad?'bad':'warn',o.s,`<b>${nm}</b> ${dd(o.s)} bis ${dd(o.t)}: ${bad?`bis ${o.max} Pflanzen für ${mx} Plätze. Reserve-Zelt nötig.`:`${o.max} Pflanzen, ideal sind höchstens ${id} (sonst zu feucht).`} <span class="hint">${esc([...o.nm].join(', '))}</span>`])});
+    const over=spans(z=>z.tot>(id||mx));
+    over.filter(o=>o.t>lo&&o.s<hi).forEach(o=>{const bad=o.max>mx;if(o.t<=today){engPast++;return}
+      eng.push([o.s,`<button type="button" class="sb-eng ${bad?'bad':'warn'}" data-plsel="${k}|${o.s}|${o.t}"><span><b>${nm}</b> ${dk(o.s)} bis ${dd(o.t)}<small>${bad?'zu voll':'über ideal (sonst zu feucht)'}</small></span><span class="n">${o.max} / ${bad?mx:id}</span><span class="go">›</span></button>`])});
+    let h=slA.filter(z=>z.t>lo&&z.s<hi&&z.tot>0).map(z=>{const lv=z.tot>mx?'bad':(id&&z.tot>id?'warn':'ok'), w=pc(z.t)-pc(z.s), sp=over.find(o=>o.s<=z.s&&o.t>=z.t)||z, on=plSel&&plSel.k===k&&z.s<plSel.t&&z.t>plSel.s;
+      return `<i class="sb-f ${lv}${on?' sel':''}" data-plsel="${k}|${sp.s}|${sp.t}" style="left:${pc(z.s)}%;width:${w}%" title="${esc(nm+' '+dd(z.s)+' bis '+dd(z.t)+': '+z.tot+' von '+mx+' · '+z.act.map(x=>x.g.name+' '+x.q.n).join(', '))}">${z.act.map(x=>`<b style="flex:${x.q.n};background:${x.g.col}"></b>`).join('')}${w>4?`<span>${z.tot}</span>`:''}</i>`}).join('');
     if(k==='sam'){
       const pol=I.filter(x=>x.q.c==='s').map(x=>({a:x.q.a+14*DAYMS,b:x.q.b,g:x.g})).filter(x=>x.b>x.a);
       I.filter(x=>x.q.c==='w'&&!x.g.seed).forEach(w=>pol.forEach(pp=>{const a=Math.max(w.q.a,pp.a),b=Math.min(w.q.b,pp.b);if(b<=a||b<=lo||a>=hi)return;
@@ -1579,7 +1624,7 @@ function renderPlan(){
   /* Grow-Zeilen, Eltern einer Kreuzung gruppiert */
   const SC={'a':'s-a','w':'s-w','b':'s-b','s':'s-s'}, SN={'a':'Anzucht','w':'Samenzelt (Wuchs)','b':'Blühzelt','s':'Samenzelt (Samen)'};
   const rowOf=(g,role)=>{const segs=g.P.filter(q=>q.b>lo&&q.a<hi).map(q=>{const w=pc(q.b)-pc(q.a);return `<i class="${SC[q.c]}" style="left:${pc(q.a)}%;width:${w}%" title="${esc(g.name+' · '+SN[q.c]+' · '+q.n+' Pfl. · '+dd(q.a)+' bis '+dd(q.b))}">${w>7?`<span>${q.n}</span>`:''}</i>`}).join('');
-    return `<button type="button" class="sb-rn" data-plcard="${esc(g.id)}" title="Im Zuchtbuch öffnen">${role?`<em>${role}</em>`:''}<span>${esc(g.name)}</span><i class="${g.seed?'z':'m'}" title="${g.seed?'Zucht':'Medizin'}"></i></button><div class="sb-rt">${segs}${yl()}</div>`};
+    return `<button type="button" class="sb-rn" data-plcard="${esc(g.id)}" title="Im Zuchtbuch öffnen"><b class="sb-gc" style="background:${g.col}"></b>${role?`<em>${role}</em>`:''}<span>${esc(g.name)}</span><i class="${g.seed?'z':'m'}" title="${g.seed?'Zucht':'Medizin'}"></i></button><div class="sb-rt">${segs}${yl()}</div>`};
   const grp=new Map(), solo=[];
   inY.forEach(g=>{const K=plKids(g).filter(x=>x.k.sorte!==g.sorte||x.k.gen!==g.gen);if(g.seed&&K.length){const key=[...new Set(K.map(x=>x.k.sorte))].join(' / ');if(!grp.has(key))grp.set(key,[]);grp.get(key).push({g,role:K.some(x=>x.f)&&!K.some(x=>x.m)?'♀':(K.some(x=>x.m)&&!K.some(x=>x.f)?'♂':'')})}else solo.push(g)});
   let rows='';const used=new Set();
@@ -1590,9 +1635,10 @@ function renderPlan(){
   /* Agenda */
   const E=[];
   G.forEach(g=>{const ca=g.est?'ca. ':'', q=c=>g.P.find(x=>x.c===c), w=q('w'), b=q('b'), s=q('s');
-    E.push({t:g.start,i:'🌱',c:'a',x:`${g.name}: Start`,s:g.isB?`Anzucht, ${g.P[0].n} Pflanzen`:'Anzucht'});
-    if(w)E.push({t:w.a,i:'➡',c:'w',x:`${g.name} → Samenzelt`,s:`Wuchs, ${w.n} Pflanzen${g.isB&&w.n<g.P[0].n?' (ausdünnen)':''}`});
-    if(b)E.push({t:b.a,i:'🌙',c:'b',x:`${g.name} → Blühzelt, 12/12`,s:`${ca}${b.n} Pflanzen${g.isB&&!g.r.fem&&!g.r.seed?' · Männchen sofort raus, sobald sichtbar':''}`});
+    E.push({t:g.start,i:'🌱',c:'a',x:`${g.name}: Start`,s:g.isB?`${g.nG} in Easyplugs säen`:'Anzucht'});
+    if(g.u1)E.push({t:g.u1,i:'🪴',c:'a',x:`${g.name}: 1. Umtopfen`,s:g.nU1<g.nG?`auf ${g.nU1} ausdünnen (${g.nG-g.nU1} raus)`:`${g.nU1} Pflanzen`});
+    if(w)E.push({t:w.a,i:'➡',c:'w',x:g.isB?`${g.name}: 2. Umtopfen, ins Samenzelt`:`${g.name} → Samenzelt`,s:`${w.n} Pflanzen${g.isB&&w.n<g.nU1?` (${g.nU1-w.n} raus)`:''}`});
+    if(b)E.push({t:b.a,i:'🌙',c:'b',x:`${g.name} → Blühzelt, 12/12`,s:`${ca}${g.isB&&w&&b.n<w.n?`Outing: ${b.n} behalten · `:''}${b.n} Pflanzen${g.isB&&!g.r.fem&&!g.r.seed?' · Männchen sofort raus, sobald sichtbar':''}`});
     if(s){E.push({t:s.a,i:'🌙',c:'s',x:`${g.name}: 12/12 im Samenzelt`,s:`${ca}${s.n} Samenpflanzen`});
       E.push({t:s.a+14*DAYMS,i:'✿',c:'s',x:`Pollen fliegt: ${g.name}`,s:'ab jetzt kein Medizin-Wuchs im Samenzelt'});
       E.push({t:s.b,i:'🫘',c:'s',x:`${g.name}: Samen ernten`,s:ca?'Datum geschätzt':''})}
@@ -1602,20 +1648,45 @@ function renderPlan(){
   let ag='',lastM='';E2.forEach(e=>{const x=new Date(e.t),mk=x.getUTCFullYear()+'-'+x.getUTCMonth();if(mk!==lastM){ag+=`<div class="sb-am">${MONL[x.getUTCMonth()]} ${x.getUTCFullYear()}</div>`;lastM=mk}
     ag+=`<div class="sb-ar"><span class="d">${dk(e.t)}</span><span class="ic ${SC[e.c]}">${e.i}</span><span>${esc(e.x)}${e.s?`<small>${esc(e.s)}</small>`:''}</span></div>`});
   const cfgF=(k,l)=>`<div class="fld"><label for="sb-${k}">${l}</label><input id="sb-${k}" type="number" min="1" max="99" step="1" value="${C[k]}" data-plcap="${k}"${dis}></div>`;
+  /* Aufschlüsselung eines Zeitraums (Antippen in der Belegung oder bei «Engpässe») mit Lösungsvorschlägen */
+  let sheet='';plSugs=[];
+  if(plSel){const {k,s,t}=plSel, sc=SCH.find(x=>x[0]===k), nm=sc?sc[1]:k, [mx,id]=LIM[k]||[0,0], lim=id||mx, tot=plMax(G,k,s,t);
+    const L=[];G.forEach(g=>g.P.forEach(q=>{if(q.k===k&&q.a<t&&q.b>s)L.push({g,q})}));
+    const est=L.some(x=>x.q.est);
+    const bar=L.map(x=>`<b style="flex:${x.q.n};background:${x.g.col}"></b>`).join('');
+    const li=L.map(x=>`<div class="sh-li"><b class="sb-gc" style="background:${x.g.col}"></b><button type="button" class="lk" data-plcard="${esc(x.g.id)}">${esc(x.g.name)}</button><small>${esc(x.q.ph)} · ${dk(x.q.a)} bis ${dk(x.q.b)}${x.q.est?' · geschätzt*':''}</small><span class="n">${x.q.n}</span></div>`).join('');
+    const diff=tot-lim, dl=tot>mx?`<div class="sh-li sh-tot bad"><span>Zu viel</span><span class="n">+${tot-mx}</span></div>`:(id&&tot>id?`<div class="sh-li sh-tot warn"><span>Über ideal</span><span class="n">+${tot-id}</span></div>`:`<div class="sh-li sh-tot ok"><span>Passt</span><span class="n">${tot} / ${mx}</span></div>`);
+    let sg='';
+    if(plPrev){sg=`<div class="sh-prev"><b>Vorschau:</b> ${esc(plPrev.txt)}<small>${esc(plPrev.sub)}</small><div class="sh-btns">${canWrite?'<button type="button" class="btn primary" data-plok="1">Übernehmen</button>':''}<button type="button" class="btn" data-plno="1">Verwerfen</button></div></div>`}
+    else if(diff>0&&t<=today){sg='<div class="hint" style="margin-top:10px">Liegt in der Vergangenheit, da lässt sich nichts mehr ändern.</div>'}
+    else if(diff>0){const from=today, s0=plScore(G,LIM,from), seen=new Set();
+      L.forEach(({g,q})=>{if(seen.has(g.id))return;seen.add(g.id);
+        if(g.start>=today)for(let w=1;w<=16;w++){const d=w*7*DAYMS,G2=plShift(G,g.id,d);if(plMax(G2,k,s,t)<=lim){const s2=plScore(G2,LIM,from);if(s2>=s0)continue;const eb=plTs(g.r.endeBloom);
+          plSugs.push({id:g.id,txt:`${g.name} ${w} ${w===1?'Woche':'Wochen'} später starten`,sub:`Start ${dd(g.start+d)} statt ${dd(g.start)}${s2===0?' · dann nirgends mehr ein Engpass':' · anderswo bleibt noch etwas eng'}`,patch:Object.assign({startGrow:plIso(g.start+d)},eb!=null?{endeBloom:plIso(eb+d)}:{})});break}}
+        if(g.isB&&q.f&&q.c!=='s'){const v=q.n-diff;if(v>=1){const G2=plGrows({id:g.id,patch:{[q.f]:v}});G2.forEach(x=>{const y=G.find(z=>z.id===x.id);x.col=y?y.col:'#999'});const s2=plScore(G2,LIM,from);
+          if(plMax(G2,k,s,t)<=lim&&s2<s0)plSugs.push({id:g.id,txt:`${g.name} mit ${v} statt ${q.n} Pflanzen`,sub:`Feld «${PL_FLD[q.f]}» auf ${v}${s2===0?' · dann nirgends mehr ein Engpass':' · anderswo bleibt noch etwas eng'}`,patch:{[q.f]:v}})}}
+      });
+      sg=`<div class="sh-h">Was hilft</div>${plSugs.map((x,i)=>`<button type="button" class="sh-sug" data-plprev="${i}"><span>${esc(x.txt)}<small>${esc(x.sub)}</small></span><span class="go">Vorschau ›</span></button>`).join('')||'<div class="hint">Kein Vorschlag passt ohne neuen Engpass (Grows, die schon laufen, lassen sich nicht verschieben).</div>'}<div class="hint" style="margin-top:6px">Oder ein Reserve-Zelt für diese Zeit einplanen.</div>`}
+    sheet=`<div class="sb-sheet sb-np" role="region" aria-label="Aufschlüsselung"><div class="sh-top"><div><b>${esc(nm)}</b> · ${dk(s)} bis ${dd(t)}<small>${tot} von ${mx} Plätzen${id?` (ideal ${id})`:''}</small></div><button type="button" class="btn" data-plshut="1" aria-label="Schliessen">✕</button></div>
+      <div class="sh-bar">${bar}<i style="left:${Math.min(100,mx/Math.max(tot,mx)*100)}%"></i></div>${li}${dl}
+      ${est?'<div class="hint" style="margin-top:4px">* Feld leer, Standard: 24 gesät, beim 1. Umtopfen 8 weniger, danach 6. Im Eintrag unter «Zeitraum» eintragen.</div>':''}${sg}</div>`}
+  const nEst=inY.filter(g=>g.nEst);
+  if(nEst.length)msgs.push(['warn',-1,`<b>Bei ${nEst.length} ${nEst.length===1?'Grow':'Grows'} fehlen Pflanzenzahlen.</b> Standard: 24 gesät, beim 1. Umtopfen 8 weniger, danach 6. <span class="hint">${esc(nEst.map(g=>g.name).join(', '))}</span>`]);
   const leg=`<span><i class="s-a"></i>Anzucht</span><span><i class="s-w"></i>Samenzelt Wuchs</span><span><i class="s-b"></i>Blühzelt</span><span><i class="s-s"></i>Samenzelt Samen</span><span><i class="lgm"></i>Medizin</span><span><i class="lgz"></i>Zucht</span>`;
   const body=`<div class="sb-yr"><button class="btn" type="button" data-plyear="-3" aria-label="3 Monate zurück">‹</button><b>${rng}</b><button class="btn" type="button" data-plyear="3" aria-label="3 Monate vor">›</button>${plOff?`<button class="btn" type="button" data-plyear="0">Heute</button>`:''}<button class="btn sb-np" type="button" data-plprint="1" style="margin-left:auto" aria-label="Drucken">🖨<span class="sb-pt"> Drucken</span></button><span class="sb-ponly">Stand ${dd(today)}</span></div>
    <div class="sb-msg sb-np" style="margin:0 0 12px"><div class="ok">Heute: ${now.join(' · ')}</div></div>
    <div class="sb-g2"><div></div><div class="sb-mo">${months}</div>
     <div class="sb-sec">Belegung</div><div class="sb-sec"></div>${strips}
     <div class="sb-sec">Grows</div><div class="sb-sec"></div>${rows||'<div></div><div class="hint">In diesem Zeitraum ist nichts mit «Start Grow» eingetragen.</div>'}</div>
-   <div class="sb-leg">${leg}<span><i class="sb-f ok lgf"></i>Platz ok</span><span><i class="sb-f warn lgf"></i>über ideal</span><span><i class="sb-f bad lgf"></i>zu voll</span><span><i class="sb-wl pol"></i>Pollen-Gefahr</span></div>
+   <div class="sb-leg">${leg}<span><i class="lgc"></i>Belegung: Farbe = Grow</span><span><i class="lgo warn"></i>über ideal</span><span><i class="lgo bad"></i>zu voll</span><span><i class="sb-wl pol"></i>Pollen-Gefahr</span></div>
+   ${eng.length?`<h3 class="pl-sub">Engpässe</h3><div class="hint">Antippen zeigt, welche Grows es sind und was hilft.</div><div class="sb-engl">${eng.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div>`:''}${engPast?`<div class="hint" style="margin-top:6px">${engPast} ${engPast===1?'früherer Engpass':'frühere Engpässe'}: in der Belegung antippen.</div>`:''}
    ${msgs.length?`<div class="sb-msg">${msgs.sort((a,b)=>a[1]-b[1]).map(([c,,t])=>`<div class="${c}">${t}</div>`).join('')}</div>`:''}
    <h3 class="pl-sub">Was als Nächstes kommt</h3>${ag||'<div class="hint" style="margin-top:6px">Nichts geplant.</div>'}
-   <div class="hint sb-np" style="margin-top:12px">Alles kommt aus «Start Grow», «Ende Bloom», «Blütezeit in Wochen», «Anzucht-Wochen», «Pflanzen», «Samenlauf» und «Samenpflanzen» der Einträge. Fehlt ein Datum, wird geschätzt (ca.). Namen antippen öffnet den Eintrag.</div>
+   <div class="hint sb-np" style="margin-top:12px">Alles kommt aus «Start Grow», «Ende Bloom», «Blütezeit in Wochen», «Anzucht-Wochen», den Pflanzenzahlen (gesät, nach 1. und 2. Umtopfen, nach Outing), «Samenlauf» und «Samenpflanzen» der Einträge. Fehlt ein Datum, wird geschätzt (ca.). Namen antippen öffnet den Eintrag.</div>
    <details class="sb-cfgd sb-np"${plCfgOpen?' open':''}><summary>Plätze pro Schrank</summary><div class="sb-cfg">${cfgF('anz','Anzucht')}${cfgF('sw','Samenzelt ideal')}${cfgF('swMax','Samenzelt max.')}${cfgF('bl','Blühzelt')}</div></details>`;
   const html=`<div class="dk-scrim" data-plclose></div><div class="dk-box" role="dialog" aria-modal="true" aria-labelledby="plh">
-   <div class="dk-head"><div><h2 id="plh" tabindex="-1">Planung</h2><div class="tr-sub">Welcher Grow wann in welchem Schrank ist</div></div><button class="btn" type="button" data-plclose style="margin-left:auto">Schliessen</button></div>
-   <div class="dk-body">${body}</div></div>`;
+   <div class="dk-head"><div><h2 id="plh" tabindex="-1">Planung</h2><div class="tr-sub">Welcher Grow wann in welchem Schrank ist. Belegung antippen zeigt, woher die Zahl kommt.</div></div><button class="btn" type="button" data-plclose style="margin-left:auto">Schliessen</button></div>
+   <div class="dk-body">${body}</div>${sheet}</div>`;
   if(html===plHtml&&box.firstChild)return;
   const old=box.querySelector('.dk-body'), sy=old?old.scrollTop:0, ae=document.activeElement, fid=(ae&&box.contains(ae)&&ae.id)?ae.id:null;
   plHtml=html; box.innerHTML=html;
@@ -1630,7 +1701,7 @@ function renderPlan(){
   window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',set);
   if(window.ResizeObserver)new ResizeObserver(set).observe(h);set();on();
 })();
-function closePlan(){plOpen=false;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
+function closePlan(){plOpen=false;plSel=null;plPrev=null;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
 function render(force){renderTabs();renderMain();if(sel||mode==='add')renderLayer(force);if(treeSorte)renderTree();if(duftId)renderDuft();if(plOpen)renderPlan()}
 window.__zbRerender=()=>{render(false);if(lb)lbRender()};
 function renderTabs(){
@@ -1846,7 +1917,12 @@ function viewHtml0(r){
   <div class="sec"><h4>Zeitraum</h4><div class="two"><div class="fld"><label for="f-startgrow">Start Grow</label><input id="f-startgrow" data-f="startGrow" type="date" value="${esc(r.startGrow)}"${dis}></div>
     <div class="fld"><label for="f-endebloom">Ende Bloom</label><input id="f-endebloom" data-f="endeBloom" type="date" value="${esc(r.endeBloom)}"${dis}></div></div>
     <div class="two"><div class="fld"><label for="f-anzwo">Anzucht-Wochen</label><input id="f-anzwo" data-f="anzWo" type="number" step="0.5" min="1" max="10" placeholder="3" value="${esc(r.anzWo)}"${dis}></div>
-    ${r.typ==='batch'?`<div class="fld"><label for="f-pfl">Pflanzen (aktuell)</label><input id="f-pfl" data-f="pflanzen" type="number" step="1" min="0" placeholder="Standard" value="${esc(r.pflanzen)}"${dis}></div>`:''}</div>
+    ${r.typ==='batch'?`<div class="fld"><label for="f-u1wo">1. Umtopfen nach Wochen</label><input id="f-u1wo" data-f="umtopf1Wo" type="number" step="0.5" min="0.5" max="10" placeholder="2" value="${esc(r.umtopf1Wo)}"${dis}></div>`:''}</div>
+    ${r.typ==='batch'?`<div class="hint" style="margin-top:8px">Pflanzen pro Schritt (leer = Standard)</div>
+    <div class="two"><div class="fld"><label for="f-ges">Gesät (Easyplugs)</label><input id="f-ges" data-f="gesaet" type="number" step="1" min="1" placeholder="24" value="${esc(r.gesaet)}"${dis}></div>
+    <div class="fld"><label for="f-nu1">Nach 1. Umtopfen</label><input id="f-nu1" data-f="nachU1" type="number" step="1" min="1" placeholder="${Math.max(1,(r.gesaet>0?+r.gesaet:24)-8)}" value="${esc(r.nachU1)}"${dis}></div></div>
+    <div class="two"><div class="fld"><label for="f-nu2">Nach 2. Umtopfen (Samenzelt)</label><input id="f-nu2" data-f="nachU2" type="number" step="1" min="1" placeholder="${r.pflanzen>0?+r.pflanzen:6}" value="${esc(r.nachU2)}"${dis}></div>
+    <div class="fld"><label for="f-pfl">Nach Outing (Blühzelt)</label><input id="f-pfl" data-f="pflanzen" type="number" step="1" min="0" placeholder="6" value="${esc(r.pflanzen)}"${dis}></div></div>`:''}
     ${r.typ==='batch'?`<div class="fld" style="margin-top:8px"><label for="f-spfl">Samenpflanzen (bleiben im Samenzelt)</label><input id="f-spfl" data-f="samenPfl" type="number" step="1" min="1" placeholder="3" value="${esc(r.samenPfl)}"${dis}></div>`:''}
     <label class="chkl"><input type="checkbox" data-f="samenlauf"${r.samenlauf?' checked':''}${dis}><span>Samenlauf<br><span class="hint">Samenpflanzen und Bestäuber bleiben im Samenzelt.${!r.samenlauf&&plSeedAuto(r)?' Wird schon über Nachkommen als Samenlauf erkannt.':''}</span></span></label>
     <div class="hint" style="margin-top:6px">Für die Schrankbelegung unter «📋 Planung».</div></div>
@@ -2027,10 +2103,15 @@ document.addEventListener('pointercancel',ptrEnd);
 
 /* ---------- Events ---------- */
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('button,[data-close],[data-dkclose],[data-plclose]'); if(!t)return;
+  const t=ev.target.closest('button,[data-close],[data-dkclose],[data-plclose],[data-plsel]'); if(!t)return;
   if(t.hasAttribute('data-plclose')){closePlan();return}
   if(t.dataset.planopen){plOpen=true;renderPlan();return}
   if(t.dataset.plprint){window.print();return}
+  if(t.dataset.plsel){const [k,a,b]=t.dataset.plsel.split('|');plSel={k,s:+a,t:+b};plPrev=null;renderPlan();const x=document.querySelector('#plan [data-plshut]');if(x)x.focus();return}
+  if(t.dataset.plshut){plSel=null;plPrev=null;renderPlan();return}
+  if(t.dataset.plprev!==undefined){plPrev=plSugs[+t.dataset.plprev]||null;renderPlan();return}
+  if(t.dataset.plno){plPrev=null;renderPlan();return}
+  if(t.dataset.plok){const p=plPrev;plPrev=null;if(p){save(p.id,p.patch);flash('Übernommen: '+p.txt)}renderPlan();return}
   if(t.dataset.plyear){const v=+t.dataset.plyear;plOff=v?plOff+v:0;renderPlan();return}
   if(t.dataset.plcard){const id=t.dataset.plcard;closePlan();openCard(id);return}
   if(t.hasAttribute('data-dkclose')){closeDuft();return}
@@ -2167,7 +2248,7 @@ document.addEventListener('change',ev=>{
   if(t.dataset.df&&duftId){if(t.dataset.df==='run'){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{run:t.value})}else duftPatchPlant(duftTab,{[t.dataset.df]:t.value});return}
   if(t.dataset.dl&&duftId){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{['l'+t.dataset.dl]:t.value.trim()});return}
   if(t.dataset.f==='seed'&&sel){const r0=runs.get(sel);if(r0){const pt=seedPatch(t.value);[...runs.values()].filter(x=>x.sorte===r0.sorte&&x.genetik===r0.genetik&&!runs.has(x.mutter)&&!runs.has(x.vater)).forEach(x=>save(x.id,pt))}return}
-  if(t.dataset.f&&sel){let v=t.type==='checkbox'?t.checked:t.value;if(['wochen','anzWo','pflanzen','samenPfl'].includes(t.dataset.f))v=v===''?null:+v;save(sel,{[t.dataset.f]:v})}
+  if(t.dataset.f&&sel){let v=t.type==='checkbox'?t.checked:t.value;if(['wochen','anzWo','pflanzen','samenPfl','gesaet','nachU1','nachU2','umtopf1Wo'].includes(t.dataset.f))v=v===''?null:+v;save(sel,{[t.dataset.f]:v})}
   if(t.dataset.a&&form){
     const k=t.dataset.a; form[k]=k==='gen'?+t.value:t.value;
     if(k==='gen'||k==='sorte'||k==='mutter'||k==='vater'||k==='fem'){renderLayer(true)}
@@ -2177,7 +2258,7 @@ document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.matches)return;
   if(d.matches('details.key')){if(d.open)openKeys.add(d.dataset.key);else openKeys.delete(d.dataset.key)}
   if(d.matches('details.sb-cfgd'))plCfgOpen=d.open},true);
-document.addEventListener('keydown',ev=>{if(lb){lbKey(ev);return}if(duftId){if(ev.key==='Escape')closeDuft();return}if(treeSorte){if(ev.key==='Escape')closeTree();return}if(plOpen){if(ev.key==='Escape')closePlan();return}if(ev.key==='Escape'&&(sel||mode==='add'))closeLayer()});
+document.addEventListener('keydown',ev=>{if(lb){lbKey(ev);return}if(duftId){if(ev.key==='Escape')closeDuft();return}if(treeSorte){if(ev.key==='Escape')closeTree();return}if(plOpen){if(ev.key==='Escape'){if(plSel){plSel=null;plPrev=null;renderPlan()}else closePlan()}return}if(ev.key==='Escape'&&(sel||mode==='add'))closeLayer()});
 
 /* ---------- Start ---------- */
 render();
