@@ -1441,7 +1441,7 @@ function openDuft(id){const r=runs.get(id);duftId=id;duftHtml='';duftConf=false;
 function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#duft').innerHTML='';if(id){const b=document.querySelector('[data-duft="'+CSS.escape(id)+'"]');if(b)b.focus()}}
 
 /* ---------- Planung: Schrankbelegung ----------
-   Alles wird aus den Zuchtbuch-Daten berechnet (Batches und einzelne Pflanzen mit «Start Grow», ohne Elternpflanzen).
+   Alles wird aus den Zuchtbuch-Daten berechnet (Batches und einzelne Pflanzen mit «Start Grow», auch Elternpflanzen, die gerade für eine Kreuzung wachsen).
    Ablauf: Anzucht (Start Grow + Anzucht-Wochen, Standard 3) → Samenzelt (Wuchs bis 12/12) → Blühzelt (12/12 bis Ende Bloom).
    Samenlauf (Häkchen oder Nachkommen im Zuchtbuch): die Samenpflanzen (Feld «Samenpflanzen», Standard 3) bleiben im Samenzelt bis Ende Bloom + 2 Wochen.
    Pollen fliegt ab 2 Wochen nach 12/12. Steht dann im Samenzelt ein Grow ohne Samenlauf im Wuchs, warnt die Ansicht (Pollen kann ins Blühzelt mitreisen).
@@ -1462,7 +1462,7 @@ function plSeedAuto(r){
 function plGrows(){
   const all=[...runs.values()], so=[...sorten().keys()];
   const inBatch=r=>all.some(b=>b.typ==='batch'&&b.sorte===r.sorte&&b.gen===r.gen&&(b.linie||'')===(r.linie||'')&&plTs(b.startGrow)!=null);
-  return all.filter(r=>plTs(r.startGrow)!=null&&(r.typ==='batch'||(r.typ==='pflanze'&&!r.eltern&&!inBatch(r)))).map(r=>{
+  return all.filter(r=>plTs(r.startGrow)!=null&&(r.typ==='batch'||(r.typ==='pflanze'&&!inBatch(r)))).map(r=>{
     const a=plTs(r.startGrow), aw=r.anzWo>0?+r.anzWo:3, bw=r.wochen>0?+r.wochen:9.5, bd=Math.round(bw*7)*DAYMS;
     let e=plTs(r.endeBloom), est=false, f=e!=null?e-bd:null;
     if(f==null||f<=a){f=a+42*DAYMS;if(e==null||e<=f){e=f+bd;est=true}}
@@ -1521,7 +1521,7 @@ function renderPlan(){
   let months='';for(let m=0;m<12;m++)months+=`<span style="left:${pc(Date.UTC(Y,m,1))}%">${MON[m]}</span>`;
   const inY=G.filter(g=>g.P.some(q=>q.a<hi&&q.b>lo)), sorts=[...new Map(inY.map(g=>[g.sorte,g.col])).entries()];
   const leg=sorts.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')+`<span><i class="sb-sw ph-w"></i>Anzucht/Wuchs</span><span><i class="sb-sw"></i>Blüte</span><span><i class="sb-sw ph-s"></i>Samen reifen</span><span><i style="border:2px solid var(--bad)"></i>zu voll</span><span><i style="border:2px solid var(--warn)"></i>über ideal</span><span><i style="border:2px dashed var(--mid)"></i>Pollen-Gefahr</span>`;
-  const list=inY.map(g=>`<div class="sb-it"><i style="background:${g.col}"></i><div><b>${esc(g.name)}</b>${g.seed?`<span class="pill seed" title="${g.seedSet?'Häkchen gesetzt':'erkannt über Nachkommen'}">Samenlauf · ${g.nS} im Samenzelt</span>`:'<span class="pill med">Medizin</span>'}
+  const list=inY.map(g=>`<div class="sb-it"><i style="background:${g.col}"></i><div><b>${esc(g.name)}</b>${g.r.eltern?'<span class="pill">Elternpflanze</span>':''}${g.seed?`<span class="pill seed" title="${g.seedSet?'Häkchen gesetzt':'erkannt über Nachkommen'}">Samenlauf · ${g.nS} im Samenzelt</span>`:'<span class="pill med">Medizin</span>'}
     <small>Start ${dd(g.start)} · 12/12 ${g.est?'ca. ':''}${dd(g.flip)} · Ende ${g.est?'ca. ':''}${dd(g.end)} · ${g.isB?(g.n?g.n+' Pflanzen':'Pflanzen: Standard'):'1 Pflanze'}</small></div>
     <button class="btn" type="button" data-plcard="${esc(g.id)}">Öffnen</button></div>`).join('');
   const cfgF=(k,l,ph)=>`<div class="fld"><label for="sb-${k}">${l}</label><input id="sb-${k}" type="number" min="1" max="99" step="1" value="${C[k]}" data-plcap="${k}"${dis}></div>`;
