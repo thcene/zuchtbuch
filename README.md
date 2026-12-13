@@ -79,6 +79,8 @@ Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist
   - Sonstiges: Blüte im Blüte- oder Samen-Schrank, Samenlauf
 - Leere Felder werden mit deinen üblichen Zahlen geschätzt und mit «geschätzt» oder «ca.» markiert.
 - **Schränke und Standardwerte** änderst du ganz unten in der Planung.
+- **Grow-Namen antippen** öffnet ein Fenster zum Planen: Start Grow, Ende Bloom und «Blüte im» (in welchem Schrank geblüht wird, z. B. Blühzelt oder Samenzelt). Dort siehst du auch den ganzen Ablauf mit Schränken.
+- **Planung leeren:** Ganz unten «🧹 Planung leeren …». Wahlweise alles oder nur ein Schrank. Die Einträge bleiben im Zuchtbuch und lassen sich wieder aufnehmen.
 - **Engpässe:** Antippen zeigt, welche Grows es sind, und macht Vorschläge (später starten, weniger Pflanzen). Gespeichert wird erst mit «Übernehmen».
 
 ---
