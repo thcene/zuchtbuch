@@ -34,6 +34,15 @@ Die Daten liegen im Speicher des Browsers auf diesem Gerät. Online liegt nur da
 
 ## 2. Erste Schritte
 
+Beim ersten Start fragt die App in zwei kurzen Schritten nach deinem Setup:
+
+- **Schränke:** Wie viele Schränke oder Zelte du hast, wie sie heissen, welche Aufgabe sie haben (Anzucht, Wuchs, Blüte, Samen) und wie viele Plätze. Es gibt Vorlagen für 1, 2 oder 3 Zelte. Ein Schrank kann mehrere Aufgaben haben.
+- **Deine üblichen Zahlen:** wie viele Samen du säst, wie viele beim Umtopfen rausfliegen, wie lange Anzucht, Wuchs und Blüte dauern. Damit rechnet die Planung, wenn bei einem Eintrag nichts steht.
+
+Ändern kannst du das jederzeit in der Planung unter «⚙ Schränke und Standardwerte».
+
+Danach kannst du ein **Beispiel-Zuchtbuch** laden, um alles auszuprobieren. Mit «Beispiel löschen» oben ist es wieder weg. Die **kurze Tour** zeigt in 5 Schritten, wo was ist. Du findest sie auch unter «Hilfe».
+
 1. **Erste Sorte anlegen:** Oben «+ Neue Pflanze / Batch». Den Sortennamen eintragen, die Sorte entsteht dabei automatisch und erscheint oben in der Sorten-Leiste.
 2. **Pflanze oder Batch wählen:**
    - **Batch** = ein Durchgang aus Samen (z. B. 24 Samen einer Generation).
@@ -51,31 +60,31 @@ Bei einer **einzelnen Pflanze** (der Mutter) gibt es den Abschnitt «Stecklinge�
 
 - Die Mutter ist **Ph3.0**, der erste Schnitt **Ph3.01**, der zwölfte **Ph3.12**.
 - «✂ Neuen Schnitt anlegen» vergibt automatisch die nächste Nummer.
-- Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Ende Bloom, Blüte im Blühzelt oder Samenzelt, Notiz und «Abgeschlossen».
+- Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Ende Bloom, Blüte im Blüte- oder Samen-Schrank, Notiz und «Abgeschlossen».
 - Mit «In Planung» kommt ein Schnitt als eigener Grow in die Planung.
 
 ---
 
 ## 4. Planung
 
-Oben «📋 Planung» zeigt ein Jahr: welcher Schrank (Anzucht, Samenzelt, Blühzelt) wann wie voll ist, dazu die Agenda («Was als Nächstes kommt»).
+Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist, dazu die Agenda («Was als Nächstes kommt»).
 
 - **Die Planung ist am Anfang leer.** Es erscheint nur, was du selbst aufnimmst:
   - im Eintrag unter «Zeitraum» mit «📋 In Planung aufnehmen», oder
   - in der Planung in der Liste «nicht in der Planung» mit «+ aufnehmen».
 - Gerechnet wird mit den Angaben im Eintrag unter «Zeitraum»:
   - Daten: Start Grow, Ende Bloom, Blütezeit in Wochen, Anzucht-Wochen
-  - Pflanzen pro Schritt: gesät, nach 1. Umtopfen, nach 2. Umtopfen (Samenzelt), nach Outing (Blühzelt)
-  - Sonstiges: Töpfe, Blüte im Blühzelt oder Samenzelt, Samenlauf
-- Leere Felder werden geschätzt und mit «geschätzt» oder «ca.» markiert.
-- **Plätze pro Schrank** stellst du ganz unten in der Planung ein.
+  - Pflanzen pro Schritt: gesät, nach 1. Umtopfen, nach 2. Umtopfen (in den Wuchs-Schrank), nach Outing (in den Blüte-Schrank)
+  - Sonstiges: Töpfe, Blüte im Blüte- oder Samen-Schrank, Samenlauf
+- Leere Felder werden mit deinen üblichen Zahlen geschätzt und mit «geschätzt» oder «ca.» markiert.
+- **Schränke und Standardwerte** änderst du ganz unten in der Planung.
 - **Engpässe:** Antippen zeigt, welche Grows es sind, und macht Vorschläge (später starten, weniger Pflanzen). Gespeichert wird erst mit «Übernehmen».
 
 ---
 
 ## 5. Sichern und zwischen Geräten abgleichen
 
-- **«Sichern (Datei)»** speichert alles in eine Datei `zuchtbuch-sicherung_….json`. Mach das regelmässig.
+- **«Sichern (Datei)»** speichert alles in eine Datei `zuchtbuch-sicherung_….json`. Mach das regelmässig. Hast du länger als 7 Tage nicht gesichert, erinnert dich die App oben daran.
 - **Abgleichen:**
   1. Auf Gerät A «Sichern (Datei)», die Datei in einen gemeinsamen Ordner legen (z. B. OneDrive).
   2. Auf Gerät B «Sicherung laden», die Datei wählen.
