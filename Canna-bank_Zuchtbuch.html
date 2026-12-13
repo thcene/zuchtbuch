@@ -1559,25 +1559,16 @@ const sNr=n=>String(n).padStart(2,'0');
 const sName=(m,nr)=>(m.pheno||m.id)+'.'+sNr(nr);
 function schnittRuns(){const out=[];runs.forEach(m=>{if(m.typ!=='pflanze'||!Array.isArray(m.schnitte))return;
   m.schnitte.forEach(x=>{if(!x||!x.nr)return;out.push({id:m.id+'~S'+x.nr,typ:'steckling',_mom:m.id,_nr:x.nr,sorte:m.sorte,linie:m.linie,gen:m.gen,pheno:sName(m,x.nr),
-    startGrow:x.datum||'',endeBloom:x.endeBloom||'',wochen:x.wochen||m.wochen,anzWo:x.anzWo>0?x.anzWo:2,pflanzen:x.pflanzen,toepfe:x.toepfe,bluteIn:x.bluteIn,imPlan:x.imPlan!==false,status:x.ende?'abgeschlossen':''})})});return out}
+    startGrow:x.datum||'',endeBloom:x.endeBloom||'',wochen:x.wochen||m.wochen,anzWo:x.anzWo>0?x.anzWo:2,pflanzen:x.pflanzen,toepfe:x.toepfe,bluteIn:x.bluteIn,imPlan:x.imPlan===true,status:x.ende?'abgeschlossen':''})})});return out}
 /* Speichern für Planung-Vorschläge: echter Eintrag oder Schnitt in der Mutter */
 function plSave(id,patch){const m=/^(.*)~S(\d+)$/.exec(id);if(!m){save(id,patch);return}
   const mom=runs.get(m[1]);if(!mom)return;const map={startGrow:'datum'};
   save(mom.id,{schnitte:(mom.schnitte||[]).map(x=>x.nr===+m[2]?Object.assign({},x,...Object.keys(patch).map(k=>({[map[k]||k]:patch[k]}))):x)})}
-let plAll=false, plMigDone=false;
-/* Einmalig: was bisher automatisch in der Planung stand, bekommt den Knopf «In Planung» gesetzt. Danach kommt nur noch rein, was du aufnimmst. */
-function plOptin(){
-  if(plMigDone||!canWrite||!db||!runs.size||(planDoc&&planDoc.optin))return;plMigDone=true;
-  plAll=true;let ids=[];try{ids=plGrows().map(g=>g.id).filter(id=>runs.has(id))}finally{plAll=false}
-  ids.forEach(id=>{const r=runs.get(id);if(r&&r.imPlan==null)save(id,{imPlan:true})});
-  planDoc=Object.assign({id:'_plan',typ:'meta',sorte:'_'},planDoc||{},{optin:true});
-  db.doc('runs/_plan').set(JSON.parse(JSON.stringify(planDoc))).catch(()=>{});
-}
 function plGrows(ov){
   const all=[...runs.values(),...schnittRuns()].map(r=>ov&&r.id===ov.id?Object.assign({},r,ov.patch):r);
   /* Eine Pflanze mit eigenem Start Grow (z. B. Steckling einer ausgewählten Mutter) ist ein eigener Grow; mit gleichem Datum gehört sie zum Batch. */
   const inBatch=r=>all.some(b=>b.typ==='batch'&&b.sorte===r.sorte&&b.gen===r.gen&&(b.linie||'')===(r.linie||'')&&plTs(b.startGrow)!=null&&b.startGrow===r.startGrow);
-  return all.filter(r=>plTs(r.startGrow)!=null&&(plAll||r.imPlan===true)&&(r.typ==='batch'||r.typ==='steckling'||(r.typ==='pflanze'&&!inBatch(r)))).map(r=>{
+  return all.filter(r=>plTs(r.startGrow)!=null&&r.imPlan===true&&(r.typ==='batch'||r.typ==='steckling'||(r.typ==='pflanze'&&!inBatch(r)))).map(r=>{
     const a=plTs(r.startGrow), aw=r.anzWo>0?+r.anzWo:3, bw=r.wochen>0?+r.wochen:9.5, bd=Math.round(bw*7)*DAYMS;
     let e=plTs(r.endeBloom), est=false, f=e!=null?e-bd:null;
     if(f==null||f<=a){f=a+42*DAYMS;if(e==null||e<=f){e=f+bd;est=true}}
@@ -1602,7 +1593,7 @@ function plGrows(ov){
 function plSaveCap(c){
   if(!db||!canWrite)return;
   planDoc=Object.assign({id:'_plan',typ:'meta',sorte:'_'},planDoc||{},{schrank:c});renderPlan();
-  db.doc('runs/_plan').set({id:'_plan',typ:'meta',sorte:'_',schrank:c,optin:!!planDoc.optin}).catch(()=>flash('Speichern hat nicht geklappt.'));
+  db.doc('runs/_plan').set({id:'_plan',typ:'meta',sorte:'_',schrank:c}).catch(()=>flash('Speichern hat nicht geklappt.'));
 }
 /* Farbe nach Zweck: grün = Medizin, violett = Zucht (Samenlauf, Elternpflanzen). Hell = Anzucht/Wuchs, kräftig = Blüte bzw. Samen reifen. */
 function plZ(g,q){if(q.c==='a'||q.c==='w')return g.seed?'c-zw':'c-mw';return q.c==='s'?'c-zb':'c-mb'}
@@ -1939,7 +1930,7 @@ function duftList(r){
 function schnittSec(r){
   if(r.typ!=='pflanze')return '';const L=(r.schnitte||[]).slice().sort((a,b)=>b.nr-a.nr), dis=canWrite?'':' disabled';
   const row=(x,i)=>{const k=r.id+'|'+x.nr, op=sOpen.has(k)||(i===0&&!sOpen.has('-'+k));return `<details class="sn-row" data-snk="${esc(k)}"${op?' open':''}><summary class="sn-h"><b>${esc(sName(r,x.nr))}</b><span class="hint">${x.datum?fmtDat(x.datum):'ohne Datum'}${x.pflanzen?' · '+x.pflanzen+' Stk':''}${x.ende?' · abgeschlossen':''}</span>
-    ${canWrite?`<button type="button" class="btn sn-pl${x.imPlan===false?'':' on'}" data-splan="${esc(k)}">${x.imPlan===false?'📋 In Planung':'✓ In Planung'}</button>`:''}</summary>
+    ${canWrite?`<button type="button" class="btn sn-pl${x.imPlan===true?' on':''}" data-splan="${esc(k)}">${x.imPlan===true?'✓ In Planung':'📋 In Planung'}</button>`:''}</summary>
     <div class="two"><div class="fld"><label>Geschnitten am</label><input type="date" data-sf="${x.nr}|datum" value="${esc(x.datum)}"${dis}></div>
     <div class="fld"><label>Anzahl Stecklinge</label><input type="number" min="1" step="1" placeholder="1" data-sf="${x.nr}|pflanzen" value="${esc(x.pflanzen)}"${dis}></div></div>
     <div class="two"><div class="fld"><label>Bewurzeln (Wochen)</label><input type="number" min="0.5" step="0.5" placeholder="2" data-sf="${x.nr}|anzWo" value="${esc(x.anzWo)}"${dis}></div>
@@ -1948,7 +1939,7 @@ function schnittSec(r){
     <div class="fld"><label>Notiz</label><input data-sf="${x.nr}|notiz" value="${esc(x.notiz)}"${dis}></div></div>
     <label class="chkl"><input type="checkbox" data-sf="${x.nr}|ende"${x.ende?' checked':''}${dis}><span>Abgeschlossen (geerntet oder entsorgt)</span></label>
     ${canWrite?(sDelAsk===k?`<div class="two"><button type="button" class="btn danger" data-sdel="${esc(k)}">Ja, ${esc(sName(r,x.nr))} löschen</button><button type="button" class="btn" data-sdel="x">Abbrechen</button></div>`:`<button type="button" class="lk sn-del" data-sdel="${esc(k)}">Schnitt löschen</button>`):''}</details>`};
-  return `<div class="sec"><h4>Stecklinge</h4><div class="hint" style="margin-bottom:8px">Diese Pflanze ist die Mutter <b>${esc((r.pheno||r.id)+'.0')}</b>. Jeder Schnitt bekommt die nächste Nummer (${esc(sName(r,1))}, ${esc(sName(r,2))} … ${esc(sName(r,12))}) und ist ein eigener Grow in der Planung.</div>
+  return `<div class="sec"><h4>Stecklinge</h4><div class="hint" style="margin-bottom:8px">Diese Pflanze ist die Mutter <b>${esc((r.pheno||r.id)+'.0')}</b>. Jeder Schnitt bekommt die nächste Nummer (${esc(sName(r,1))}, ${esc(sName(r,2))} … ${esc(sName(r,12))}) und kann mit «In Planung» als eigener Grow in die Planung.</div>
     ${canWrite?`<button type="button" class="btn primary" data-sadd="${esc(r.id)}">✂ Neuen Schnitt anlegen (${esc(sName(r,(r.schnitte||[]).reduce((a,x)=>Math.max(a,x.nr||0),0)+1))})</button>`:''}
     ${L.map(row).join('')}</div>`;
 }
@@ -2168,11 +2159,11 @@ document.addEventListener('click',ev=>{
     if(on&&!plTs(r.startGrow)){pt.startGrow=plIso(Date.now());flash('In der Planung. «Start Grow» ist auf heute gesetzt, bei Bedarf ändern.')}else flash(on?'In der Planung.':'Aus der Planung genommen.');
     save(id,pt);if(plOpen)renderPlan();return}
   if(t.dataset.sadd){const m=runs.get(t.dataset.sadd);if(!m)return;const L=(m.schnitte||[]).slice(),nr=L.reduce((a,x)=>Math.max(a,x.nr||0),0)+1;
-    L.push({nr,datum:plIso(Date.now()),pflanzen:null,endeBloom:'',imPlan:true});save(m.id,{schnitte:L});flash(sName(m,nr)+' angelegt und in der Planung.');return}
+    L.push({nr,datum:plIso(Date.now()),pflanzen:null,endeBloom:'',imPlan:false});save(m.id,{schnitte:L});flash(sName(m,nr)+' angelegt. Mit «In Planung» kommt er in die Planung.');return}
   if(t.dataset.sdel==='x'){sDelAsk=null;renderLayer(true);return}
   if(t.dataset.sdel){const [mid,nr]=t.dataset.sdel.split('|'),m=runs.get(mid);if(!m)return;
     if(sDelAsk!==t.dataset.sdel){sDelAsk=t.dataset.sdel;renderLayer(true);return}sDelAsk=null;save(mid,{schnitte:(m.schnitte||[]).filter(x=>x.nr!==+nr)});return}
-  if(t.dataset.splan){ev.preventDefault();const [mid,nr]=t.dataset.splan.split('|'),m=runs.get(mid);if(!m)return;save(mid,{schnitte:(m.schnitte||[]).map(x=>x.nr===+nr?Object.assign({},x,{imPlan:x.imPlan===false}):x)});return}
+  if(t.dataset.splan){ev.preventDefault();const [mid,nr]=t.dataset.splan.split('|'),m=runs.get(mid);if(!m)return;save(mid,{schnitte:(m.schnitte||[]).map(x=>x.nr===+nr?Object.assign({},x,{imPlan:x.imPlan!==true}):x)});return}
   if(t.dataset.plshut){plSel=null;plPrev=null;renderPlan();return}
   if(t.dataset.plprev!==undefined){plPrev=plSugs[+t.dataset.plprev]||null;renderPlan();return}
   if(t.dataset.plno){plPrev=null;renderPlan();return}
@@ -2341,7 +2332,6 @@ let deepDone=false;
     planDoc=docs.find(d=>d.id==='_plan')||null;
     runs=new Map(docs.filter(d=>d.typ!=='meta').map(d=>[d.id,d]));runsVer++;
     loaded=true;
-    try{plOptin()}catch(e){console.error("plOptin "+(e&&e.message))}
     if(sel&&!runs.has(sel)&&mode!=='add'){sel=null}
     if(!deepDone){deepDone=true;try{const q=new URLSearchParams(location.search),o=q.get('open'),so=q.get('sorte');
       if(o&&runs.has(o)){cur=runs.get(o).sorte;try{localStorage.setItem('zb-sorte',cur)}catch(e){}sel=o;mode='view'}
