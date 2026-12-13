@@ -1,33 +1,105 @@
-ZUCHTBUCH ALS APP (PC + ANDROID)
+Diese Anleitung steht auch auf https://github.com/thcene/zuchtbuch
 
-WAS IM PAKET IST
-- Canna-bank_Zuchtbuch.html   (LEERE Version, ohne deine Sorten und Pflanzen)
-- manifest.webmanifest, sw.js, Ordner icons   (machen daraus eine installierbare App)
-Lege deine Canna-bank_Duengerplan.html in denselben Ordner, dann geht der Düngerplan auch offline.
+Zuchtbuch
 
-SCHRITT 1: INS NETZ STELLEN (einmalig, nötig für die Installation aufs Handy)
-Variante A, am einfachsten (ohne Konto): 
- 1. Im Browser app.netlify.com/drop öffnen.
- 2. Den ganzen Ordner (alle Dateien zusammen) ins Fenster ziehen.
- 3. Du bekommst eine Adresse wie https://irgendwas.netlify.app.
-Variante B: GitHub Pages (Konto nötig): neues Repository, alle Dateien hochladen, unter Settings > Pages aktivieren.
-Hinweis: Die Seite ist dann öffentlich erreichbar, wer die Adresse kennt, sieht das leere Zuchtbuch. Deine Daten liegen nie dort, sie bleiben im Gerät.
+Ein Zuchtbuch für die eigene Pflanzenzucht: Sorten, Generationen (F1, F2 …), Batches, einzelne Pflanzen, Stecklinge, Bewertungen, Fotos, Abstammung und eine Jahresplanung der Schränke.
 
-SCHRITT 2: INSTALLIEREN
- PC (Chrome oder Edge): Adresse öffnen, in der Adressleiste auf das Installieren-Symbol klicken.
- Android (Chrome): Adresse öffnen, Menü (drei Punkte) > «App installieren» oder «Zum Startbildschirm».
+Die App startet leer. Es sind keine Sorten, Pflanzen oder Daten von jemand anderem drin. Alles, was du einträgst, bleibt auf deinem Gerät.
 
-SCHRITT 3: DATEN ABGLEICHEN (PC <-> HANDY)
- PC: In der App «Stick / Ordner wählen» und deinen Sync-Ordner (z. B. einen Ordner in OneDrive) wählen. Dann speichert der PC dort automatisch zuchtbuch-daten.json.
- Handy, Stand holen: «Sicherung laden», im Sync-Ordner die Datei zuchtbuch-daten.json wählen.
- Handy, Stand zurückgeben: «Sichern (Datei)», die Datei im OneDrive-Ordner speichern. Am PC dann «Sicherung laden».
- Faustregel: Immer nur auf EINEM Gerät eintragen, das andere zum Nachschauen. Sonst überschreibt der spätere Stand den anderen.
 
-NEUE VERSION EINSPIELEN
- Dateien auf dieselbe Adresse hochladen (Netlify: Ordner nochmal ziehen). In sw.js die Zahl bei VERSION hochzählen (zb-v1 -> zb-v2). Die App holt sich die neue Version beim nächsten Start mit Internet.
+1. Installieren
 
-ERSTER START MIT DER LEEREN VERSION
- Nach der Installation ist das Zuchtbuch leer. Deine Daten holst du einmal rein:
- 1. Am PC: «Sicherung laden», die Datei zuchtbuch-daten.json oder eine «zuchtbuch-sicherung-...json» wählen.
- 2. Danach «Stick / Ordner wählen» und deinen Sync-Ordner (z. B. in OneDrive) verbinden.
- Vorher bitte in deinem bisherigen Zuchtbuch einmal «Sichern (Datei)» drücken, damit du eine aktuelle Sicherung hast.
+Es gibt zwei Varianten. Du kannst beide nutzen und abgleichen (siehe Punkt 5).
+
+Handy oder PC-Browser (App)
+
+1. Öffne im Browser (Chrome oder Edge): https://thcene.github.io/zuchtbuch/Canna-bank_Zuchtbuch.html
+2. Installieren:
+   - Android (Chrome): Menü (drei Punkte) → «App installieren» oder «Zum Startbildschirm».
+   - PC (Chrome oder Edge): In der Adressleiste auf das Installieren-Symbol klicken.
+3. Die App läuft danach auch ohne Internet. Neue Versionen holt sie sich beim nächsten Start mit Internet von selbst.
+
+Die Daten liegen im Speicher des Browsers auf diesem Gerät. Online liegt nur das leere Programm.
+
+Windows-Programm (ohne Browser)
+
+1. Herunterladen: https://github.com/thcene/zuchtbuch/releases/latest/download/Zuchtbuch.exe
+2. Die Datei in einen eigenen Ordner legen, zum Beispiel Dokumente\Zuchtbuch oder einen Ordner in OneDrive.
+3. Doppelklicken. Es braucht keine Installation.
+   - Windows zeigt beim ersten Start eventuell «Der Computer wurde durch Windows geschützt». Das kommt, weil das Programm nicht signiert ist: «Weitere Informationen» → «Trotzdem ausführen».
+4. Neben der exe entsteht der Ordner Zuchtbuch-Daten. Dort speichert das Programm alles. Es behält automatisch die letzten Versionen.
+
+Updates: Beim Start schaut das Programm nach einer neuen Version und fragt nach. Bei «Jetzt aktualisieren» lädt es die neue Version, schliesst sich, tauscht die Datei aus und startet neu. Der Ordner Zuchtbuch-Daten bleibt unverändert. Von Hand geht das über Menü «Datei» → «Nach neuer Version suchen».
+
+
+2. Erste Schritte
+
+1. Erste Sorte anlegen: Oben «+ Neue Pflanze / Batch». Den Sortennamen eintragen, die Sorte entsteht dabei automatisch und erscheint oben in der Sorten-Leiste.
+2. Pflanze oder Batch wählen:
+   - Batch = ein Durchgang aus Samen (z. B. 24 Samen einer Generation).
+   - Einzelne Pflanze = eine bestimmte Pflanze, z. B. eine Mutter oder ein Vater (Ph1, Ph2 …).
+3. Generation: F1, F2 … Mutter und Vater angeben, dann rechnet die App Abstammung und Inzucht aus.
+4. Karte antippen öffnet den Eintrag: Notizen, Fotos, Merkmale (1 bis 5), Duftkarte, Zeitraum, Entscheid.
+
+Tipp zur Benennung: Weibchen mit ungeraden Nummern (Ph1, Ph3), Männchen mit geraden (Ph2, Ph4). Dann sieht man bei jeder Kreuzung sofort, wer Mutter und wer Vater ist.
+
+
+3. Stecklinge
+
+Bei einer einzelnen Pflanze (der Mutter) gibt es den Abschnitt «Stecklinge».
+
+- Die Mutter ist Ph3.0, der erste Schnitt Ph3.01, der zwölfte Ph3.12.
+- «✂ Neuen Schnitt anlegen» vergibt automatisch die nächste Nummer.
+- Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Ende Bloom, Blüte im Blühzelt oder Samenzelt, Notiz und «Abgeschlossen».
+- Mit «In Planung» kommt ein Schnitt als eigener Grow in die Planung.
+
+
+4. Planung
+
+Oben «📋 Planung» zeigt ein Jahr: welcher Schrank (Anzucht, Samenzelt, Blühzelt) wann wie voll ist, dazu die Agenda («Was als Nächstes kommt»).
+
+- Die Planung ist am Anfang leer. Es erscheint nur, was du selbst aufnimmst:
+  - im Eintrag unter «Zeitraum» mit «📋 In Planung aufnehmen», oder
+  - in der Planung in der Liste «nicht in der Planung» mit «+ aufnehmen».
+- Gerechnet wird mit den Angaben im Eintrag unter «Zeitraum»:
+  - Daten: Start Grow, Ende Bloom, Blütezeit in Wochen, Anzucht-Wochen
+  - Pflanzen pro Schritt: gesät, nach 1. Umtopfen, nach 2. Umtopfen (Samenzelt), nach Outing (Blühzelt)
+  - Sonstiges: Töpfe, Blüte im Blühzelt oder Samenzelt, Samenlauf
+- Leere Felder werden geschätzt und mit «geschätzt» oder «ca.» markiert.
+- Plätze pro Schrank stellst du ganz unten in der Planung ein.
+- Engpässe: Antippen zeigt, welche Grows es sind, und macht Vorschläge (später starten, weniger Pflanzen). Gespeichert wird erst mit «Übernehmen».
+
+
+5. Sichern und zwischen Geräten abgleichen
+
+- «Sichern (Datei)» speichert alles in eine Datei zuchtbuch-sicherung_….json. Mach das regelmässig.
+- Abgleichen:
+  1. Auf Gerät A «Sichern (Datei)», die Datei in einen gemeinsamen Ordner legen (z. B. OneDrive).
+  2. Auf Gerät B «Sicherung laden», die Datei wählen.
+  3. Die App zeigt vorher, was neu, gleich oder geändert ist. Pro Eintrag gewinnt der neuere Stand.
+- Immer nur auf einem Gerät gleichzeitig eintragen, sonst überschreibt ein Stand den anderen.
+- Frühere Stände: Die App macht selbst Kopien (beim Start, vor dem Löschen, vor dem Laden). Dort holst du alte Stände zurück.
+- Windows-Programm: Menü «Datei» → «Sicherungsordner hinzufügen» schreibt zusätzlich in einen zweiten Ordner mit, z. B. auf einen USB-Stick.
+
+
+6. Schutz
+
+- App (Browser): «Passwortschutz» verschlüsselt die Daten auf diesem Gerät. Passwort vergessen heisst: Daten löschen und eine Sicherung laden.
+- Windows-Programm: Menü «Fotos» → «Foto-Schutz einrichten». Fotos werden verschlüsselt und gehen mit Passwort oder einem USB-Stick als Schlüssel auf. Stick weg und Passwort vergessen heisst: Fotos verloren.
+
+
+7. Düngerplan
+
+«Düngerplan» oben oder im Eintrag «Düngerplan öffnen». Er übernimmt Sorte, Start Grow, Ende Bloom und Blütezeit aus dem Eintrag.
+
+
+Datenschutz
+
+- Auf GitHub liegt nur das Programm. Deine Daten, Fotos und Sicherungen liegen nie dort.
+- Jede Person hat ihre eigenen Daten: im Browser auf ihrem Gerät oder im Ordner Zuchtbuch-Daten neben ihrer exe.
+- Updates ändern nur das Programm, nie die Daten.
+
+Für Entwickler
+
+- Canna-bank_Zuchtbuch.html: die ganze App in einer Datei. sw.js und manifest.webmanifest machen sie installierbar. Bei jeder Änderung in sw.js die Zahl bei VERSION hochzählen.
+- windows/: Windows-Programm (Electron). BAUEN.bat baut lokal, GitHub Actions (.github/workflows/windows.yml) baut bei jeder Änderung auf main und veröffentlicht unter «Releases».

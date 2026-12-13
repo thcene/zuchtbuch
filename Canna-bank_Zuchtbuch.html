@@ -946,7 +946,7 @@ function role0(r){
    Gekaufte Samen «A x B» bekommen unsichtbare Original-Eltern A und B, die untereinander nicht verwandt sind.
    Alle Pflanzen mit gleicher Genetik-Zeile sind damit Geschwister aus demselben Samenpaket.
    BX = Rückkreuzungen auf A (erste Sorte in «Genetik»). Schätzwert, steht bei Strawberry Cheesecake auf 3. */
-const SEED_DEFAULT={'Strawberry Cheesecake':[0,2]};
+const SEED_DEFAULT={};
 function seedOf(r){
   if(r.fem)return {fem:r.fem,bx:0,selb:0};
   const hb=typeof r.bx==='number', hs=typeof r.selb==='number';
@@ -2334,11 +2334,13 @@ let deepDone=false;
   <h3>Willkommen im Zuchtbuch 🌱</h3>
   <p>Hier siehst du jede Sorte, jede Generation und jeden Batch auf einen Blick. Die Pflanzen lügen nicht, die Notizen schon mal. Darum gibt es Zahlen.</p>
   <h4>So liest du den Bildschirm</h4>
-  <ul><li><b>Sorten-Leiste oben:</b> alle deine Sorten. Antippen wechselt die Sorte.</li>
+  <ul><li><b>Neu hier?</b> Oben «+ Neue Pflanze / Batch» und einen Sortennamen eintragen. Die Sorte erscheint dann oben in der Leiste. Die ganze Anleitung steht auf github.com/thcene/zuchtbuch.</li>
+  <li><b>Sorten-Leiste oben:</b> alle deine Sorten. Antippen wechselt die Sorte.</li>
   <li><b>Karte antippen:</b> öffnet die Seite mit Notizen, Bildern, Genetik und Bewertung.</li>
-  <li><b>📋 Planung:</b> Jahresansicht, welcher Schrank wann wie voll ist. Kommt aus Start Grow, Ende Bloom, Blütezeit, Anzucht-Wochen, Pflanzen und Samenlauf.</li>
+  <li><b>📋 Planung:</b> Jahresansicht, welcher Schrank wann wie voll ist, dazu die Agenda. Am Anfang leer: Es erscheint nur, was du im Eintrag unter «Zeitraum» mit «📋 In Planung aufnehmen» hinzufügst.</li>
+  <li><b>Stecklinge:</b> Bei einer einzelnen Pflanze (Mutter, z. B. Ph3.0) «✂ Neuen Schnitt anlegen». Die Schnitte heissen Ph3.01, Ph3.02 … und können einzeln in die Planung.</li>
   <li><b>Ampel am Paket:</b> 🔴 Tendenz = erst ein Batch bewertet, mit Vorsicht kreuzen. 🟡 Hinweis = zwei Batches oder grosse Streuung. 🟢 Belastbar = drei oder mehr passen zusammen.</li>
-  <li><b>Weibchen = ungerade Ph (Ph1, Ph3), Männchen = gerade (Ph2, Ph4).</b> Merk dir das, dann stimmt die Kreuzung.</li></ul>
+  <li><b>Tipp:</b> Weibchen mit ungeraden Nummern (Ph1, Ph3), Männchen mit geraden (Ph2, Ph4). Dann stimmt jede Kreuzung auf einen Blick.</li></ul>
   <h4>Fotos</h4>
   <ul><li><b>Am Natel:</b> Eintrag öffnen, «📷 Foto aufnehmen», dann «In OneDrive ablegen» und den Ordner <i>dein Sync-Ordner › Zuchtbuch-Daten › Bilder</i> wählen.</li>
   <li><b>Am PC:</b> Dort erscheint das Foto, sobald OneDrive es geladen hat und du die Sicherung geladen hast.</li></ul>
