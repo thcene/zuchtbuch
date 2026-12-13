@@ -60,7 +60,7 @@ Bei einer **einzelnen Pflanze** (der Mutter) gibt es den Abschnitt «Stecklinge�
 
 - Die Mutter ist **Ph3.0**, der erste Schnitt **Ph3.01**, der zwölfte **Ph3.12**.
 - «✂ Neuen Schnitt anlegen» vergibt automatisch die nächste Nummer.
-- Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Ende Bloom, Blüte im Blüte- oder Samen-Schrank, Notiz und «Abgeschlossen».
+- Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Ende Bloom, in Töpfen, Blüte im Blüte- oder Samen-Schrank, Notiz und «Abgeschlossen».
 - Mit «In Planung» kommt ein Schnitt als eigener Grow in die Planung.
 
 ---
@@ -75,7 +75,8 @@ Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist
 - Gerechnet wird mit den Angaben im Eintrag unter «Zeitraum»:
   - Daten: Start Grow, Ende Bloom, Blütezeit in Wochen, Anzucht-Wochen
   - Pflanzen pro Schritt: gesät, nach 1. Umtopfen, nach 2. Umtopfen (in den Wuchs-Schrank), nach Outing (in den Blüte-Schrank)
-  - Sonstiges: Töpfe, Blüte im Blüte- oder Samen-Schrank, Samenlauf
+  - Töpfe pro Schritt: bei jedem Schritt «in Töpfen», wenn mehrere Pflanzen in einem Topf stehen. Dann zählt der Platz nach Töpfen (z. B. 12 Pflanzen in 3 Töpfen = 3 Plätze).
+  - Sonstiges: Blüte im Blüte- oder Samen-Schrank, Samenlauf
 - Leere Felder werden mit deinen üblichen Zahlen geschätzt und mit «geschätzt» oder «ca.» markiert.
 - **Schränke und Standardwerte** änderst du ganz unten in der Planung.
 - **Engpässe:** Antippen zeigt, welche Grows es sind, und macht Vorschläge (später starten, weniger Pflanzen). Gespeichert wird erst mit «Übernehmen».
