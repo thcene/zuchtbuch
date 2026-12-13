@@ -62,6 +62,8 @@ Bei einer **einzelnen Pflanze** (der Mutter) und bei einem **Batch** gibt es den
 - «✂ Neuen Schnitt anlegen» vergibt automatisch die nächste Nummer.
 - Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Ende Bloom, in Töpfen, Blüte im Blüte- oder Samen-Schrank, Notiz und «Abgeschlossen».
 - **Batch:** Die Schnitte heissen B1.01, B1.02 … Im Feld «Von Pflanze» trägst du ein, von welcher Pflanze sie sind (z. B. Nr. 3), praktisch vor dem Outing oder der Selektion.
+- **Samenlauf beim Schnitt:** Häkchen «Samenlauf (Samen machen)» und «Davon für Samen». Diese Stecklinge kommen zum Bestäuben in den Samen-Schrank, die übrigen blühen normal für die Ernte.
+- **Mutter macht Samen, Stecklinge für die Ernte:** Bei der Mutter (oder dem Batch) unter «Zeitraum» «Samenlauf» ankreuzen, den Schnitt ohne Samenlauf lassen. Beide stehen getrennt in der Planung.
 - Mit «In Planung» kommt ein Schnitt als eigener Grow in die Planung.
 
 ---

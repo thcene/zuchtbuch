@@ -1,5 +1,5 @@
 // Offline-Hülle für das Zuchtbuch. Bei jeder neuen Version VERSION hochzählen.
-const VERSION = 'zb-v53';
+const VERSION = 'zb-v54';
 const FILES = [
   './',
   './Canna-bank_Zuchtbuch.html',
