@@ -570,6 +570,8 @@ a.btn{text-decoration:none;color:var(--ink)}
 .pp-l{font-weight:600;font-size:14px;padding-bottom:14px}
 @media(max-width:480px){.pp-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pp-l{grid-column:1/-1;padding:0}}
 .sh-li span small{display:block}
+.pc-box{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pc-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.pc-row>span:first-child{flex:1}.pc-row.on{background:var(--bad-bg);margin:0 -12px;padding:8px 12px}
 .impl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
 .sb-addl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .sb-addl small{grid-column:1;color:var(--muted)}.sb-addl .btn{grid-column:2;grid-row:1/span 2}
@@ -1539,7 +1541,7 @@ function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#
 /* Angezeigt werden 12 Monate ab 3 Monaten vor heute. ‹ › verschieben um 3 Monate, «Heute» setzt zurück. */
 const sOpen=new Set();
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.dataset||!d.dataset.snk)return;const k=d.dataset.snk;if(d.open){sOpen.add(k);sOpen.delete('-'+k)}else{sOpen.delete(k);sOpen.add('-'+k)}},true);
-let plGrowSel=null, sDelAsk=null, planDoc=null, plOpen=false, plOff=0, plHtml='', plCfgOpen=false, plSel=null, plPrev=null, plSugs=[];
+let plClr=null, plGrowSel=null, sDelAsk=null, planDoc=null, plOpen=false, plOff=0, plHtml='', plCfgOpen=false, plSel=null, plPrev=null, plSugs=[];
 /* Jeder Grow hat eine feste Farbe (Reihenfolge nach Start). */
 const PL_FLD={gesaet:'Gesät',nachU1:'Nach 1. Umtopfen',nachU2:'Nach 2. Umtopfen',pflanzen:'Pflanzen nach Outing',samenPfl:'Samenpflanzen'};
 const PL_PAL=['#C2573E','#3E7CB1','#D39A1F','#7A5BB0','#2E8B6E','#C4568A','#6B8E23','#8C6A4F','#3FA3B8','#B0463F'];
@@ -1876,8 +1878,13 @@ function renderPlan(){
    ${eng.length?`<h3 class="pl-sub">Engpässe</h3><div class="hint">Antippen zeigt, welche Grows es sind und was hilft.</div><div class="sb-engl">${eng.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div>`:''}${engPast?`<div class="hint" style="margin-top:6px">${engPast} ${engPast===1?'früherer Engpass':'frühere Engpässe'}: in der Belegung antippen.</div>`:''}
    ${msgs.length?`<div class="sb-msg">${msgs.sort((a,b)=>a[1]-b[1]).map(([c,,t])=>`<div class="${c}">${t}</div>`).join('')}</div>`:''}
    <h3 class="pl-sub">Was als Nächstes kommt</h3>${ag||'<div class="hint" style="margin-top:6px">Nichts geplant.</div>'}
-   <div class="hint sb-np" style="margin-top:12px">Alles kommt aus «Start Grow», «Ende Bloom», «Blütezeit in Wochen», «Anzucht-Wochen», den Pflanzenzahlen (gesät, nach 1. und 2. Umtopfen, nach Outing), «Samenlauf» und «Samenpflanzen» der Einträge. Fehlt ein Datum, wird geschätzt (ca.). Namen antippen öffnet den Eintrag.</div>
-   <div class="sb-np" style="margin-top:14px"><b>Schränke:</b> ${Z.map(z=>esc(z.name)+' ('+(z.ideal?z.ideal+'–':'')+z.max+')').join(' · ')}${canWrite?` <button type="button" class="btn" data-setup="2" style="margin-left:6px">⚙ Schränke und Standardwerte</button>`:''}</div>`;
+   <div class="hint sb-np" style="margin-top:12px">Alles kommt aus «Start Grow», «Ende Bloom», «Blütezeit in Wochen», «Anzucht-Wochen», den Pflanzenzahlen (gesät, nach 1. und 2. Umtopfen, nach Outing), «Samenlauf» und «Samenpflanzen» der Einträge. Fehlt ein Datum, wird geschätzt (ca.). Grow-Namen antippen zum Planen.</div>
+   <div class="sb-np" style="margin-top:14px"><b>Schränke:</b> ${Z.map(z=>esc(z.name)+' ('+(z.ideal?z.ideal+'–':'')+z.max+')').join(' · ')}${canWrite?` <button type="button" class="btn" data-setup="2" style="margin-left:6px">⚙ Schränke und Standardwerte</button>`:''}</div>
+   ${canWrite&&G.length?(()=>{const cnt=k=>k==='*'?G.length:G.filter(g=>g.P.some(q=>q.k===k)).length;
+     if(!plClr)return `<div class="sb-np" style="margin-top:10px"><button type="button" class="btn" data-plclr="?">🧹 Planung leeren …</button></div>`;
+     const opt=(k,l)=>{const n=cnt(k);if(!n)return '';return plClr===k?`<div class="pc-row on"><span>${l}: <b>${n} ${n===1?'Grow':'Grows'}</b> aus der Planung nehmen?</span><button type="button" class="btn danger" data-plclrgo="${esc(k)}">Ja, herausnehmen</button></div>`:`<div class="pc-row"><span>${l}</span><span class="hint">${n} ${n===1?'Grow':'Grows'}</span><button type="button" class="btn" data-plclr="${esc(k)}">Leeren</button></div>`};
+     return `<div class="sb-np pc-box"><b>Planung leeren</b><div class="hint" style="margin:4px 0 8px">Die Einträge bleiben im Zuchtbuch, mit allen Daten. Sie werden nur aus der Planung genommen und lassen sich jederzeit wieder aufnehmen.</div>
+       ${opt('*','Ganze Planung')}${Z.map(z=>opt(z.id,'Nur '+esc(z.name))).join('')}<button type="button" class="btn" data-plclr="x" style="margin-top:8px">Abbrechen</button></div>`})():''}`;
   const html=`<div class="dk-scrim" data-plclose></div><div class="dk-box" role="dialog" aria-modal="true" aria-labelledby="plh">
    <div class="dk-head"><div><h2 id="plh" tabindex="-1">Planung</h2><div class="tr-sub">Welcher Grow wann in welchem Schrank ist. Belegung antippen zeigt, woher die Zahl kommt. Grow-Namen antippen zum Planen.</div></div><button class="btn" type="button" data-plclose style="margin-left:auto">Schliessen</button></div>
    <div class="dk-body">${body}</div>${sheet}</div>`;
@@ -1895,7 +1902,7 @@ function renderPlan(){
   window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',set);
   if(window.ResizeObserver)new ResizeObserver(set).observe(h);set();on();
 })();
-function closePlan(){plOpen=false;plSel=null;plPrev=null;plGrowSel=null;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
+function closePlan(){plOpen=false;plClr=null;plSel=null;plPrev=null;plGrowSel=null;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
 function render(force){renderTabs();renderMain();if(sel||mode==='add')renderLayer(force);if(treeSorte)renderTree();if(duftId)renderDuft();if(plOpen)renderPlan()}
 window.__zbRerender=()=>{render(false);if(lb)lbRender()};
 function renderTabs(){
@@ -2335,6 +2342,12 @@ document.addEventListener('click',ev=>{
   if(t.dataset.sdel){const [mid,nr]=t.dataset.sdel.split('|'),m=runs.get(mid);if(!m)return;
     if(sDelAsk!==t.dataset.sdel){sDelAsk=t.dataset.sdel;renderLayer(true);return}sDelAsk=null;save(mid,{schnitte:(m.schnitte||[]).filter(x=>x.nr!==+nr)});return}
   if(t.dataset.splan){ev.preventDefault();const [mid,nr]=t.dataset.splan.split('|'),m=runs.get(mid);if(!m)return;save(mid,{schnitte:(m.schnitte||[]).map(x=>x.nr===+nr?Object.assign({},x,{imPlan:x.imPlan!==true}):x)});return}
+  if(t.dataset.plclr){plClr=t.dataset.plclr==='x'?null:t.dataset.plclr;renderPlan();return}
+  if(t.dataset.plclrgo){const k=t.dataset.plclrgo,G=plGrows().filter(g=>k==='*'||g.P.some(q=>q.k===k));plClr=null;plSel=null;plGrowSel=null;plPrev=null;
+    const moms={};window.__zbBulk=true;
+    try{G.forEach(g=>{if(g.isS){(moms[g.r._mom]=moms[g.r._mom]||[]).push(g.r._nr)}else if(runs.has(g.id))save(g.id,{imPlan:false})});
+      Object.keys(moms).forEach(mid=>{const m=runs.get(mid);if(m)save(mid,{schnitte:(m.schnitte||[]).map(x=>moms[mid].includes(x.nr)?Object.assign({},x,{imPlan:false}):x)})})}finally{window.__zbBulk=false}
+    flash(G.length+(G.length===1?' Grow':' Grows')+' aus der Planung genommen.');renderPlan();return}
   if(t.dataset.plgrow){plGrowSel=t.dataset.plgrow;plSel=null;plPrev=null;renderPlan();const x=document.querySelector('#plan [data-plshut]');if(x)x.focus();return}
   if(t.dataset.plshut){plGrowSel=null;plSel=null;plPrev=null;renderPlan();return}
   if(t.dataset.plprev!==undefined){plPrev=plSugs[+t.dataset.plprev]||null;renderPlan();return}
