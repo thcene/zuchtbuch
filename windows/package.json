@@ -1,0 +1,44 @@
+{
+  "name": "zuchtbuch",
+  "version": "1.0.0",
+  "description": "Canna-bank Zuchtbuch als eigenständiges Windows-Programm",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ch.canna-bank.zuchtbuch",
+    "productName": "Zuchtbuch",
+    "files": [
+      "main.js",
+      "update.js",
+      "preload.js",
+      "pw-preload.js",
+      "store.js",
+      "vault.js",
+      "bridge.js",
+      "shim.js",
+      "pw.html",
+      "icon.png",
+      "app/**/*",
+      "seed-daten/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Zuchtbuch.exe"
+    }
+  }
+}

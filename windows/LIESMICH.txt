@@ -1,0 +1,87 @@
+ZUCHTBUCH ALS EIGENES PROGRAMM (WINDOWS, OHNE BROWSER)
+
+======================================================================
+TEIL 1: EINRICHTUNG, SCHRITT FUER SCHRITT
+======================================================================
+
+A) EINMAL BAUEN (nur Bauanleitung, hier wird NICHTS installiert)
+ 1. Node.js installieren (nodejs.org, LTS-Version). Wird nur zum Bauen gebraucht.
+ 2. Dieses ZIP in einen einfachen Ordner entpacken, z. B. C:\Zuchtbuch-Bauen
+    NICHT nach GreenHaBen / OneDrive. Beim Bauen entstehen tausende kleine Dateien,
+    die OneDrive sonst alle hochladen wuerde.
+ 3. BAUEN.bat doppelklicken. Dauert ein paar Minuten und laedt einmal ca. 150 MB.
+    Falls eine Fehlermeldung kommt: Fenster fotografieren und an Claude schicken.
+ 4. Ergebnis: Im Ordner "dist" liegt nur noch eine Datei:
+       dist\Zuchtbuch.exe        (portabel, ca. 75 MB, eigenstaendig)
+
+B) EXE VERTEILEN (nur die einzelne Datei, nicht den Ordner dist)
+ 5. Zuchtbuch.exe kopieren nach:  deinen OneDrive-Ordner GreenHaBen
+ 6. Zuchtbuch.exe ein zweites Mal kopieren auf den Stick (ganz oben, z. B. E:\).
+
+C) ERSTER START
+ 7. In der Cloud starten: Zuchtbuch.exe in GreenHaBen doppelklicken.
+    Das Fenster ist leer. Neben der .exe entsteht der Ordner "Zuchtbuch-Daten".
+ 8. Stick verbinden (in diesem Cloud-Programm): Menue "Datei" >
+    "Sicherungsordner hinzufuegen" > Stick als ganzes Laufwerk waehlen (z. B. E:\).
+    Auf dem Stick entsteht der Ordner "Zuchtbuch-Daten". Der Laufwerksbuchstabe darf spaeter wechseln.
+    Hat dein alter CZB-Stick noch Daten (Ordner Bilder, Logo, Speicher)? Dann diesen ZUERST als
+    Sicherungsordner waehlen: Ist der Datenordner leer, holt sich das Programm den Stand von dort.
+ 9. Pruefen, ob dein Zuchtbuch da ist. Wenn nicht: "Sicherung laden" und deine Sicherungsdatei waehlen.
+    Danach das Programm schliessen.
+10. Einmal vom Stick starten (Testlauf): Zuchtbuch.exe auf dem Stick doppelklicken.
+    Sie findet "Zuchtbuch-Daten" auf dem Stick und zeigt dein Zuchtbuch. Danach wieder schliessen.
+    So weisst du, dass die Notfall-Version funktioniert.
+
+WICHTIG
+ - Die Cloud-Version und die Stick-Version NIE gleichzeitig starten, auch nicht auf zwei PCs gleichzeitig.
+   Sonst ueberschreibt der spaetere Stand den anderen.
+ - Alltag laeuft ueber die Cloud-Version (GreenHaBen). Der Stick wird dabei mitgeschrieben.
+ - Liegt in einem Sicherungsordner ein neuerer Stand, fragt das Programm beim Start nach.
+   Auch bei "Nein" geht nichts verloren: der neuere Stand wird als Version im Ordner "Speicher" abgelegt.
+
+======================================================================
+TEIL 2: FOTO-SCHUTZ (Menue "Fotos", erst machen, wenn alles laeuft)
+======================================================================
+ - "Foto-Schutz einrichten": Passwort waehlen und den Stick angeben, der als Schluessel dient.
+   Auf dem Stick liegt dann die Datei Zuchtbuch-Schluessel.key
+   NICHT in den Ordner Zuchtbuch-Daten legen, sondern ganz oben auf den Stick!
+ - Danach sind alle Fotos verschluesselt (auch in den Sicherungsordnern und im OneDrive).
+ - Stick eingesteckt = Fotos gehen beim Start von selbst auf. Kein Stick = Passwort-Fenster.
+   "Gesperrt lassen" = Zuchtbuch laeuft, die Fotos sind verschwommen (Schloss-Symbol).
+   Entsperren: Knopf "Fotos entsperren" (Passwort) oder einfach den Schluessel-Stick einstecken,
+   nach wenigen Sekunden werden die Fotos von selbst scharf.
+   Die verschwommenen Vorschauen (32 Pixel) liegen in Tresor\Vorschau. Sie entstehen beim
+   Speichern bzw. beim ersten Anschauen mit entsperrten Fotos.
+ - "Weiteren Stick als Schluessel anlegen": Ersatzstick, sehr empfohlen.
+ - Passwort aufschreiben und getrennt vom Stick aufbewahren.
+ - ACHTUNG: Stick weg UND Passwort vergessen = Fotos fuer immer verloren. Es gibt keine Hintertuer.
+ - Verschluesselt werden nur die Fotos. Zuchtdaten, Notizen und Logos bleiben lesbar.
+
+======================================================================
+TEIL 3: SONSTIGES
+======================================================================
+ - Datenordner: "Zuchtbuch-Daten" liegt NEBEN der .exe (Unterordner Speicher, Bilder, Logo, Tresor).
+   Das Programm speichert von selbst und behaelt die letzten 3 Versionen.
+ - Sicherungsordner aendern: Menue "Datei" > "Sicherungsordner hinzufuegen / entfernen".
+ - Duengerplan: liegt schon im Ordner "app" und ist in die .exe eingebaut. "Plaene sichern (Datei)" im
+   Duengerplan geht immer.
+ - Problem: keine Fehlermeldung, aber auch kein Fenster? Task-Manager (Strg+Umschalt+Esc), alle Eintraege
+   "Zuchtbuch" und "Electron" beenden, neu starten. Das Programm schreibt ausserdem die Datei
+   Zuchtbuch-Log.txt (neben die .exe bzw. in Dokumente\Zuchtbuch). Diese Datei an Claude schicken.
+ - Handy: Die .exe laeuft nicht auf Android. Dort bleibt die App-Variante (PWA). Fotos gibt es auf dem Handy
+   nicht, dort geht nur "Sicherung laden" mit zuchtbuch-daten.json aus GreenHaBen\Zuchtbuch-Daten\Speicher.
+
+
+=== GITHUB: NEUE VERSIONEN KOMMEN VON SELBST ===
+Dieser Ordner liegt auf GitHub (thcene/zuchtbuch, Unterordner windows).
+Bei jeder Aenderung an der App baut GitHub automatisch eine neue Zuchtbuch.exe
+(Reiter "Actions") und legt sie unter "Releases" ab.
+ - Das Programm schaut beim Start nach und fragt: "Jetzt aktualisieren"?
+   Es laedt die neue exe, schliesst sich, tauscht die Datei aus und startet neu.
+   Die Daten (Ordner "Zuchtbuch-Daten") bleiben, wo sie sind.
+ - Von Hand: Menue "Datei" > "Nach neuer Version suchen".
+ - Die exe auf dem Stick aktualisiert sich, wenn du sie einmal vom Stick startest.
+ - Selbst bauen geht weiterhin mit BAUEN.bat (holt die App aus dem Ordner darueber).
+
+NIE auf GitHub: Ordner seed-daten, Zuchtbuch-Daten, Sicherungen (.json),
+Zuchtbuch-Schluessel.key, die fertige exe. GitHub ist oeffentlich.

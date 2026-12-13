@@ -1,0 +1,7 @@
+windows/node_modules/
+windows/dist/
+windows/app/
+windows/seed-daten/
+windows/Zuchtbuch-Daten/
+windows/*.log
+windows/Zuchtbuch-Log.txt

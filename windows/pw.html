@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Passwort</title>
+<style>
+body{font:15px system-ui,sans-serif;margin:0;padding:18px 20px;background:#F4EEDF;color:#2B2A24}
+h1{font-size:17px;margin:0 0 6px}p{margin:0 0 12px;color:#6F6A58;font-size:13px;line-height:1.4}
+input{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #D9CFB5;border-radius:8px;font-size:15px;margin-bottom:10px;background:#FFFDF6}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+button{padding:8px 16px;border-radius:8px;border:1px solid #D9CFB5;background:#FFFDF6;font-size:14px}
+button.p{background:#2F4A2B;color:#fff;border-color:#2F4A2B}
+#err{color:#A93A2B;font-size:13px;min-height:18px}
+</style></head><body>
+<h1 id="t"></h1><p id="d"></p>
+<input id="a" type="password" autocomplete="off" placeholder="Passwort">
+<input id="b" type="password" autocomplete="off" placeholder="Passwort wiederholen" hidden>
+<div id="err"></div>
+<div class="row"><button id="no" type="button"></button><button id="ok" class="p" type="button">OK</button></div>
+<script>
+const q=new URLSearchParams(location.search),conf=q.get('confirm')==='1';
+document.getElementById('t').textContent=q.get('title')||'Passwort';
+document.getElementById('d').textContent=q.get('text')||'';
+document.getElementById('no').textContent=q.get('cancel')||'Abbrechen';
+const a=document.getElementById('a'),b=document.getElementById('b'),err=document.getElementById('err');
+if(conf)b.hidden=false;
+function go(){
+  if(conf){
+    if(a.value.length<8){err.textContent='Mindestens 8 Zeichen.';return}
+    if(a.value!==b.value){err.textContent='Die beiden Eingaben sind verschieden.';return}
+  }else if(!a.value){err.textContent='Bitte Passwort eingeben.';return}
+  zbPw.submit(a.value);
+}
+document.getElementById('ok').onclick=go;
+document.getElementById('no').onclick=()=>zbPw.cancel();
+document.addEventListener('keydown',e=>{if(e.key==='Enter')go();if(e.key==='Escape')zbPw.cancel()});
+a.focus();
+</script></body></html>
