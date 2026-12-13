@@ -7,7 +7,7 @@ TEIL 1: EINRICHTUNG, SCHRITT FUER SCHRITT
 A) EINMAL BAUEN (nur Bauanleitung, hier wird NICHTS installiert)
  1. Node.js installieren (nodejs.org, LTS-Version). Wird nur zum Bauen gebraucht.
  2. Dieses ZIP in einen einfachen Ordner entpacken, z. B. C:\Zuchtbuch-Bauen
-    NICHT nach GreenHaBen / OneDrive. Beim Bauen entstehen tausende kleine Dateien,
+    NICHT in OneDrive oder einen anderen Cloud-Ordner. Beim Bauen entstehen tausende kleine Dateien,
     die OneDrive sonst alle hochladen wuerde.
  3. BAUEN.bat doppelklicken. Dauert ein paar Minuten und laedt einmal ca. 150 MB.
     Falls eine Fehlermeldung kommt: Fenster fotografieren und an Claude schicken.
@@ -15,11 +15,11 @@ A) EINMAL BAUEN (nur Bauanleitung, hier wird NICHTS installiert)
        dist\Zuchtbuch.exe        (portabel, ca. 75 MB, eigenstaendig)
 
 B) EXE VERTEILEN (nur die einzelne Datei, nicht den Ordner dist)
- 5. Zuchtbuch.exe kopieren nach:  deinen OneDrive-Ordner GreenHaBen
+ 5. Zuchtbuch.exe kopieren nach:  deinen Sync-Ordner (z. B. in OneDrive)
  6. Zuchtbuch.exe ein zweites Mal kopieren auf den Stick (ganz oben, z. B. E:\).
 
 C) ERSTER START
- 7. In der Cloud starten: Zuchtbuch.exe in GreenHaBen doppelklicken.
+ 7. In der Cloud starten: Zuchtbuch.exe im Sync-Ordner doppelklicken.
     Das Fenster ist leer. Neben der .exe entsteht der Ordner "Zuchtbuch-Daten".
  8. Stick verbinden (in diesem Cloud-Programm): Menue "Datei" >
     "Sicherungsordner hinzufuegen" > Stick als ganzes Laufwerk waehlen (z. B. E:\).
@@ -35,7 +35,7 @@ C) ERSTER START
 WICHTIG
  - Die Cloud-Version und die Stick-Version NIE gleichzeitig starten, auch nicht auf zwei PCs gleichzeitig.
    Sonst ueberschreibt der spaetere Stand den anderen.
- - Alltag laeuft ueber die Cloud-Version (GreenHaBen). Der Stick wird dabei mitgeschrieben.
+ - Alltag laeuft ueber die Cloud-Version (Sync-Ordner). Der Stick wird dabei mitgeschrieben.
  - Liegt in einem Sicherungsordner ein neuerer Stand, fragt das Programm beim Start nach.
    Auch bei "Nein" geht nichts verloren: der neuere Stand wird als Version im Ordner "Speicher" abgelegt.
 
@@ -69,7 +69,7 @@ TEIL 3: SONSTIGES
    "Zuchtbuch" und "Electron" beenden, neu starten. Das Programm schreibt ausserdem die Datei
    Zuchtbuch-Log.txt (neben die .exe bzw. in Dokumente\Zuchtbuch). Diese Datei an Claude schicken.
  - Handy: Die .exe laeuft nicht auf Android. Dort bleibt die App-Variante (PWA). Fotos gibt es auf dem Handy
-   nicht, dort geht nur "Sicherung laden" mit zuchtbuch-daten.json aus GreenHaBen\Zuchtbuch-Daten\Speicher.
+   nicht, dort geht nur "Sicherung laden" mit zuchtbuch-daten.json aus Sync-Ordner\Zuchtbuch-Daten\Speicher.
 
 
 === GITHUB: NEUE VERSIONEN KOMMEN VON SELBST ===

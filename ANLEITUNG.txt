@@ -18,8 +18,8 @@ SCHRITT 2: INSTALLIEREN
  Android (Chrome): Adresse öffnen, Menü (drei Punkte) > «App installieren» oder «Zum Startbildschirm».
 
 SCHRITT 3: DATEN ABGLEICHEN (PC <-> HANDY)
- PC: In der App «Stick / Ordner wählen» und C:\Users\haben\OneDrive\GreenHaBen wählen. Dann speichert der PC dort automatisch zuchtbuch-daten.json.
- Handy, Stand holen: «Sicherung laden», im OneDrive GreenHaBen die Datei zuchtbuch-daten.json wählen.
+ PC: In der App «Stick / Ordner wählen» und deinen Sync-Ordner (z. B. einen Ordner in OneDrive) wählen. Dann speichert der PC dort automatisch zuchtbuch-daten.json.
+ Handy, Stand holen: «Sicherung laden», im Sync-Ordner die Datei zuchtbuch-daten.json wählen.
  Handy, Stand zurückgeben: «Sichern (Datei)», die Datei im OneDrive-Ordner speichern. Am PC dann «Sicherung laden».
  Faustregel: Immer nur auf EINEM Gerät eintragen, das andere zum Nachschauen. Sonst überschreibt der spätere Stand den anderen.
 
@@ -29,5 +29,5 @@ NEUE VERSION EINSPIELEN
 ERSTER START MIT DER LEEREN VERSION
  Nach der Installation ist das Zuchtbuch leer. Deine Daten holst du einmal rein:
  1. Am PC: «Sicherung laden», die Datei zuchtbuch-daten.json oder eine «zuchtbuch-sicherung-...json» wählen.
- 2. Danach «Stick / Ordner wählen» und den OneDrive-Ordner GreenHaBen verbinden.
+ 2. Danach «Stick / Ordner wählen» und deinen Sync-Ordner (z. B. in OneDrive) verbinden.
  Vorher bitte in deinem bisherigen Zuchtbuch einmal «Sichern (Datei)» drücken, damit du eine aktuelle Sicherung hast.

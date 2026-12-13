@@ -143,7 +143,7 @@ body.cloud [data-act=print],body.cloud [data-act=printAll]{display:none}
       <button class="btn" type="button" data-act="exp">Pläne sichern (Datei)</button>
       <button class="btn" type="button" data-act="imp">Pläne laden</button>
       <input type="file" id="impfile" accept="application/json,.json" hidden>
-      <span class="hint" id="savehint">Alles wird in diesem Browser gespeichert. Mit «sichern» legst du eine Kopie in deinen Ordner, zum Beispiel GreenHaBen.</span>
+      <span class="hint" id="savehint">Alles wird in diesem Browser gespeichert. Mit «sichern» legst du eine Kopie in deinen Ordner, zum Beispiel in OneDrive.</span>
     </div>
     <div class="ed-bar" id="folderbar"><button class="btn" type="button" data-act="folder" id="foldbtn">Speicherordner wählen</button><span class="cloud-st" id="foldst">Ordner: nicht verbunden</span></div>
     <div class="ed-bar" id="cloudbar"><span class="cloud-st" id="cloudst">Cloud: nur lokal</span>
@@ -313,7 +313,7 @@ function persist(){
   if(str!==lastStr){lastStr=str;if(booted)ST._ts=Date.now();if(booted){cloudPush();folderPush()}}
   try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}
 }
-/* ---------- Speicherordner (z. B. GreenHaBen in OneDrive): Datei duengerplan-daten.json ---------- */
+/* ---------- Speicherordner (z. B. in OneDrive): Datei duengerplan-daten.json ---------- */
 const FFILE='duengerplan-daten.json';
 let fdir=null,ftimer=0,fsaving=false,fpend=false;
 function fst(t,on){const e=$('#foldst');if(e){e.textContent=t;e.className='cloud-st'+(on?' on':'')}}
@@ -429,7 +429,7 @@ function ctrlHtml(){
   const pc=(k,l)=>`<div class="fld"><label for="c-${k}">${l}</label><input id="c-${k}" data-p="${k}" type="number" min="0" max="200" step="5" value="${Math.round(s[k]*100)}"></div>`;
   const lt=lightOf(s);
   return `<div class="fgrid">
-    <div class="fld wide"><label for="c-sorte">Sorte</label><input id="c-sorte" data-s="sorte" list="dl-so" value="${esc(s.sorte)}" placeholder="z. B. Persian Prince" autocomplete="off"><datalist id="dl-so">${sorten.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div class="fld wide"><label for="c-sorte">Sorte</label><input id="c-sorte" data-s="sorte" list="dl-so" value="${esc(s.sorte)}" placeholder="z. B. Sortenname" autocomplete="off"><datalist id="dl-so">${sorten.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
     ${picker}
     <div class="fld"><span class="lbl">Datum bezieht sich auf</span>${seg('anchor',[['start','Start Grow'],['ernte','Ernte']])}</div>
     <div class="fld"><label for="c-date">${s.anchor==='ernte'?'Erntedatum':'Start Grow'}</label><input id="c-date" data-s="date" type="date" value="${esc(s.date)}"></div>
