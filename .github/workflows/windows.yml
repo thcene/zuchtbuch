@@ -1,0 +1,75 @@
+name: Windows-Programm bauen
+
+# Baut bei jeder Änderung an der App oder am Windows-Teil eine neue Zuchtbuch.exe
+# und legt sie als neue Version unter «Releases» ab. Das Programm holt sie sich von dort.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Canna-bank_Zuchtbuch.html'
+      - 'Canna-bank_Duengerplan.html'
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'Canna-bank_Zuchtbuch.html'
+      - 'Canna-bank_Duengerplan.html'
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+
+      - name: App in den Windows-Ordner kopieren
+        run: |
+          mkdir -p windows/app
+          cp Canna-bank_Zuchtbuch.html Canna-bank_Duengerplan.html windows/app/
+
+      - name: Versionsnummer setzen
+        working-directory: windows
+        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+
+      - name: Bauen
+        working-directory: windows
+        run: |
+          npm ci --no-fund --no-audit
+          npx electron-builder --win portable --publish never
+
+      - name: Testbau aufbewahren (nur bei Pull Requests)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zuchtbuch-Testbau
+          path: windows/dist/Zuchtbuch.exe
+          retention-days: 7
+
+      - name: Als neue Version veröffentlichen
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v1.0.${{ github.run_number }}"
+          MSG="$(git log -1 --pretty=%s)"
+          gh release create "$V" windows/dist/Zuchtbuch.exe --title "Zuchtbuch $V" --notes "$MSG"
+          # Nur die letzten 5 Versionen behalten
+          gh release list --limit 100 --json tagName --jq '.[5:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
