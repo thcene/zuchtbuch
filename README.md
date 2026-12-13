@@ -56,11 +56,12 @@ Danach kannst du ein **Beispiel-Zuchtbuch** laden, um alles auszuprobieren. Mit 
 
 ## 3. Stecklinge
 
-Bei einer **einzelnen Pflanze** (der Mutter) gibt es den Abschnitt «Stecklinge».
+Bei einer **einzelnen Pflanze** (der Mutter) und bei einem **Batch** gibt es den Abschnitt «Stecklinge».
 
 - Die Mutter ist **Ph3.0**, der erste Schnitt **Ph3.01**, der zwölfte **Ph3.12**.
 - «✂ Neuen Schnitt anlegen» vergibt automatisch die nächste Nummer.
 - Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Ende Bloom, in Töpfen, Blüte im Blüte- oder Samen-Schrank, Notiz und «Abgeschlossen».
+- **Batch:** Die Schnitte heissen B1.01, B1.02 … Im Feld «Von Pflanze» trägst du ein, von welcher Pflanze sie sind (z. B. Nr. 3), praktisch vor dem Outing oder der Selektion.
 - Mit «In Planung» kommt ein Schnitt als eigener Grow in die Planung.
 
 ---

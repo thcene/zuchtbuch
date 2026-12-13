@@ -1573,9 +1573,11 @@ function plSeedAuto(r){
 /* Stecklinge: liegen als Liste «schnitte» in der Mutterpflanze. Mutter = Ph3.0, erster Schnitt = Ph3.01, zwölfter = Ph3.12.
    In der Planung ist jeder Schnitt ein eigener Grow (id «MUTTER~S12»). */
 const sNr=n=>String(n).padStart(2,'0');
-const sName=(m,nr)=>(m.pheno||m.id)+'.'+sNr(nr);
-function schnittRuns(){const out=[];runs.forEach(m=>{if(m.typ!=='pflanze'||!Array.isArray(m.schnitte))return;
-  m.schnitte.forEach(x=>{if(!x||!x.nr)return;out.push({id:m.id+'~S'+x.nr,typ:'steckling',_mom:m.id,_nr:x.nr,sorte:m.sorte,linie:m.linie,gen:m.gen,pheno:sName(m,x.nr),
+/* Batch: Schnitt heisst B1.01, B1.02 … (von welcher Pflanze steht im Feld «Von Pflanze») */
+const sBase=m=>m.typ==='batch'?'B'+bnrOf(m):(m.pheno||m.id);
+const sName=(m,nr)=>sBase(m)+'.'+sNr(nr);
+function schnittRuns(){const out=[];runs.forEach(m=>{if((m.typ!=='pflanze'&&m.typ!=='batch')||!Array.isArray(m.schnitte))return;
+  m.schnitte.forEach(x=>{if(!x||!x.nr)return;out.push({id:m.id+'~S'+x.nr,typ:'steckling',_mom:m.id,_nr:x.nr,sorte:m.sorte,linie:m.linie,gen:m.gen,pheno:sName(m,x.nr)+(x.von?' (von '+x.von+')':''),
     startGrow:x.datum||'',endeBloom:x.endeBloom||'',wochen:x.wochen||m.wochen,anzWo:x.anzWo>0?x.anzWo:plStd().bewurzelnWo,pflanzen:x.pflanzen,toepfe:x.toepfe,bluteIn:x.bluteIn,imPlan:x.imPlan===true,status:x.ende?'abgeschlossen':''})})});return out}
 /* Speichern für Planung-Vorschläge: echter Eintrag oder Schnitt in der Mutter */
 function plSave(id,patch){const m=/^(.*)~S(\d+)$/.exec(id);if(!m){save(id,patch);return}
@@ -2101,18 +2103,19 @@ function duftList(r){
   return `<div class="dk-ls">${pl.map((p,i)=>{const e=DUFT_ENT.find(x=>x[0]===p.entscheid);return `<button type="button" class="dk-li" data-duft="${esc(r.id)}" data-dp="${i}"><b>${esc(p.name||'P'+(i+1))}</b><span>${sums[i]} von ${DUFT_MAX}${i===bi&&pl.length>1?' · beste':''}</span><span class="en ${p.entscheid||''}">${e?e[1]:'offen'}</span></button>`}).join('')}<button type="button" class="dk-li" data-duft="${esc(r.id)}" data-dp="sum"><b>Zusammenfassung</b><span>Tabelle und Rangliste</span><span></span></button></div>`;
 }
 function schnittSec(r){
-  if(r.typ!=='pflanze')return '';const L=(r.schnitte||[]).slice().sort((a,b)=>b.nr-a.nr), dis=canWrite?'':' disabled';
-  const row=(x,i)=>{const k=r.id+'|'+x.nr, op=sOpen.has(k)||(i===0&&!sOpen.has('-'+k));return `<details class="sn-row" data-snk="${esc(k)}"${op?' open':''}><summary class="sn-h"><b>${esc(sName(r,x.nr))}</b><span class="hint">${x.datum?fmtDat(x.datum):'ohne Datum'}${x.pflanzen?' · '+x.pflanzen+' Stk':''}${x.ende?' · abgeschlossen':''}</span>
+  if(r.typ!=='pflanze'&&r.typ!=='batch')return '';const isB=r.typ==='batch', L=(r.schnitte||[]).slice().sort((a,b)=>b.nr-a.nr), dis=canWrite?'':' disabled';
+  const row=(x,i)=>{const k=r.id+'|'+x.nr, op=sOpen.has(k)||(i===0&&!sOpen.has('-'+k));return `<details class="sn-row" data-snk="${esc(k)}"${op?' open':''}><summary class="sn-h"><b>${esc(sName(r,x.nr))}</b><span class="hint">${x.datum?fmtDat(x.datum):'ohne Datum'}${x.pflanzen?' · '+x.pflanzen+' Stk':''}${x.von?' · von '+esc(x.von):''}${x.ende?' · abgeschlossen':''}</span>
     ${canWrite?`<button type="button" class="btn sn-pl${x.imPlan===true?' on':''}" data-splan="${esc(k)}">${x.imPlan===true?'✓ In Planung':'📋 In Planung'}</button>`:''}</summary>
     <div class="two"><div class="fld"><label>Geschnitten am</label><input type="date" data-sf="${x.nr}|datum" value="${esc(x.datum)}"${dis}></div>
     <div class="fld"><label>Anzahl Stecklinge</label><input type="number" min="1" step="1" placeholder="1" data-sf="${x.nr}|pflanzen" value="${esc(x.pflanzen)}"${dis}></div></div>
     <div class="two"><div class="fld"><label>Bewurzeln (Wochen)</label><input type="number" min="0.5" step="0.5" placeholder="${plStd().bewurzelnWo}" data-sf="${x.nr}|anzWo" value="${esc(x.anzWo)}"${dis}></div>
     <div class="fld"><label>Ende Bloom</label><input type="date" data-sf="${x.nr}|endeBloom" value="${esc(x.endeBloom)}"${dis}></div></div>
     <div class="two"><div class="fld"><label>in Töpfen (ab Wuchs)</label><input type="number" min="1" step="1" placeholder="je 1" data-sf="${x.nr}|toepfe" value="${esc(x.toepfe)}"${dis}></div><div class="fld"><label>Blüte im</label><select data-sf="${x.nr}|bluteIn"${dis}>${blOpts(x.bluteIn)}</select></div></div>
+    ${isB?`<div class="fld"><label>Von Pflanze</label><input data-sf="${x.nr}|von" value="${esc(x.von)}" placeholder="z. B. Nr. 3 oder Ph5"${dis}></div>`:''}
     <div class="fld"><label>Notiz</label><input data-sf="${x.nr}|notiz" value="${esc(x.notiz)}"${dis}></div>
     <label class="chkl"><input type="checkbox" data-sf="${x.nr}|ende"${x.ende?' checked':''}${dis}><span>Abgeschlossen (geerntet oder entsorgt)</span></label>
     ${canWrite?(sDelAsk===k?`<div class="two"><button type="button" class="btn danger" data-sdel="${esc(k)}">Ja, ${esc(sName(r,x.nr))} löschen</button><button type="button" class="btn" data-sdel="x">Abbrechen</button></div>`:`<button type="button" class="lk sn-del" data-sdel="${esc(k)}">Schnitt löschen</button>`):''}</details>`};
-  return `<div class="sec"><h4>Stecklinge</h4><div class="hint" style="margin-bottom:8px">Diese Pflanze ist die Mutter <b>${esc((r.pheno||r.id)+'.0')}</b>. Jeder Schnitt bekommt die nächste Nummer (${esc(sName(r,1))}, ${esc(sName(r,2))} … ${esc(sName(r,12))}) und kann mit «In Planung» als eigener Grow in die Planung.</div>
+  return `<div class="sec"><h4>Stecklinge</h4><div class="hint" style="margin-bottom:8px">${isB?`Stecklinge von Pflanzen aus diesem Batch, z. B. vor dem Outing oder der Selektion. Bei «Von Pflanze» trägst du ein, von welcher Pflanze sie sind.`:`Diese Pflanze ist die Mutter <b>${esc((r.pheno||r.id)+'.0')}</b>.`} Jeder Schnitt bekommt die nächste Nummer (${esc(sName(r,1))}, ${esc(sName(r,2))} … ${esc(sName(r,12))}) und kann mit «In Planung» als eigener Grow in die Planung.</div>
     ${canWrite?`<button type="button" class="btn primary" data-sadd="${esc(r.id)}">✂ Neuen Schnitt anlegen (${esc(sName(r,(r.schnitte||[]).reduce((a,x)=>Math.max(a,x.nr||0),0)+1))})</button>`:''}
     ${L.map(row).join('')}</div>`;
 }
