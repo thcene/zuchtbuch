@@ -572,6 +572,13 @@ a.btn{text-decoration:none;color:var(--ink)}
 .sh-li span small{display:block}
 .pc-box{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .pc-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.pc-row>span:first-child{flex:1}.pc-row.on{background:var(--bad-bg);margin:0 -12px;padding:8px 12px}
+.ab{margin-top:10px}.ab-ro{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.ab-ro small{display:block;color:var(--muted);font-size:12px}.ab-ro .n{font-weight:700}
+.ab-row{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
+.ab-h{display:flex;gap:6px;align-items:center}.ab-h select{flex:1;min-width:0;min-height:40px;font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:inherit;padding:0 6px}
+.ab-nr{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+.ab-b{min-width:36px;padding:0 6px}.ab-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:0 8px;margin-top:4px}
+.pg-auto{margin-top:12px}.pg-auto summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:6px 0}
 .impl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
 .sb-addl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .sb-addl small{grid-column:1;color:var(--muted)}.sb-addl .btn{grid-column:2;grid-row:1/span 2}
@@ -1578,7 +1585,7 @@ const sBase=m=>m.typ==='batch'?'B'+bnrOf(m):(m.pheno||m.id);
 const sName=(m,nr)=>sBase(m)+'.'+sNr(nr);
 function schnittRuns(){const out=[];runs.forEach(m=>{if((m.typ!=='pflanze'&&m.typ!=='batch')||!Array.isArray(m.schnitte))return;
   m.schnitte.forEach(x=>{if(!x||!x.nr)return;out.push({id:m.id+'~S'+x.nr,typ:'steckling',_mom:m.id,_nr:x.nr,sorte:m.sorte,linie:m.linie,gen:m.gen,pheno:sName(m,x.nr)+(x.von?' (von '+x.von+')':''),
-    startGrow:x.datum||'',endeBloom:x.endeBloom||'',wochen:x.wochen||m.wochen,anzWo:x.anzWo>0?x.anzWo:plStd().bewurzelnWo,pflanzen:x.pflanzen,toepfe:x.toepfe,bluteIn:x.bluteIn,wuchsIn:x.wuchsIn,wuchsWo:x.wuchsWo,umstellung:x.umstellung,samenlauf:x.samenlauf===true,samenPfl:x.samenPfl,imPlan:x.imPlan===true,status:x.ende?'abgeschlossen':''})})});return out}
+    startGrow:x.datum||'',endeBloom:x.endeBloom||'',wochen:x.wochen||m.wochen,anzWo:x.anzWo>0?x.anzWo:plStd().bewurzelnWo,pflanzen:x.pflanzen,toepfe:x.toepfe,bluteIn:x.bluteIn,wuchsIn:x.wuchsIn,ablauf:x.ablauf,wuchsWo:x.wuchsWo,umstellung:x.umstellung,samenlauf:x.samenlauf===true,samenPfl:x.samenPfl,imPlan:x.imPlan===true,status:x.ende?'abgeschlossen':''})})});return out}
 /* Speichern für Planung-Vorschläge: echter Eintrag oder Schnitt in der Mutter */
 function plSave(id,patch){const m=/^(.*)~S(\d+)$/.exec(id);if(!m){save(id,patch);return}
   const mom=runs.get(m[1]);if(!mom)return;const map={startGrow:'datum'};
@@ -1588,8 +1595,25 @@ function plGrows(ov){
   const all=[...runs.values(),...schnittRuns()].map(r=>ov&&r.id===ov.id?Object.assign({},r,ov.patch):r);
   /* Eine Pflanze mit eigenem Start Grow (z. B. Steckling einer ausgewählten Mutter) ist ein eigener Grow; mit gleichem Datum gehört sie zum Batch. */
   const inBatch=r=>all.some(b=>b.typ==='batch'&&b.sorte===r.sorte&&b.gen===r.gen&&(b.linie||'')===(r.linie||'')&&plTs(b.startGrow)!=null&&b.startGrow===r.startGrow);
-  return all.filter(r=>plTs(r.startGrow)!=null&&r.imPlan===true&&(r.typ==='batch'||r.typ==='steckling'||(r.typ==='pflanze'&&!inBatch(r)))).map(r=>{
+  return all.filter(r=>plTs(r.startGrow)!=null&&r.imPlan===true&&(r.typ==='batch'||r.typ==='steckling'||(r.typ==='pflanze'&&!inBatch(r)))).map(r=>plGrow1(r,Z,SD)).sort((x,y)=>x.start-y.start);
+}
+/* Ein Grow → Phasen. Entweder selbst festgelegter Ablauf (Stationen) oder automatisch aus den Feldern. */
+const AB_PH={wuchs:'Wuchs',bluete:'Blüte',samen:'Samen'};
+function plGrow1(r,Z,SD){Z=Z||plZelte();SD=SD||plStd();{
     const a=plTs(r.startGrow), aw=r.anzWo>0?+r.anzWo:SD.anzWo, bw=r.wochen>0?+r.wochen:SD.bluetWo, bd=Math.round(bw*7)*DAYMS;
+    if(Array.isArray(r.ablauf)&&r.ablauf.length){
+      const isB=r.typ==='batch', isS=r.typ==='steckling', n=r.pflanzen>0?Math.round(+r.pflanzen):null, nK=isS?(n||1):1, P=[];let t0=a,prev=null,f=null,seedN=0;
+      r.ablauf.forEach((st,i)=>{const ph=AB_PH[st.ph]?st.ph:'wuchs', wo=+st.wo>0?+st.wo:(ph==='wuchs'?(i===0?SD.anzWo:SD.wuchsWo):ph==='samen'?bw+2:bw), b=t0+Math.round(wo*7)*DAYMS, z=Z.find(x=>x.id===st.z)||null, zr=z?(z.rollen||[]):[], nm=z?z.name:'kein Schrank';
+        const pf=st.n>0?Math.round(+st.n):(prev!=null?prev:(isB?(r.gesaet>0?Math.round(+r.gesaet):SD.gesaet):nK)), sam=ph==='bluete'&&st.sam>0?Math.min(pf,Math.round(+st.sam)):0, tp=st.t>0?Math.round(+st.t):null, body=pf-sam;
+        if(ph!=='wuchs'&&f==null)f=t0;
+        if(body>0)P.push({k:z?z.id:null,a:t0,b,n:tp&&body>tp?tp:body,pf:body,ph:nm+' · '+AB_PH[ph],c:ph==='samen'?'s':ph==='bluete'?(zr.includes('bluete')?'b':'x'):(zr.includes('anz')?'a':'w'),si:i,role:ph});
+        if(sam){const sz=plZfor('samen',Z);P.push({k:sz?sz.id:null,a:t0,b:b+14*DAYMS,n:sam,pf:sam,ph:(sz?sz.name:'?')+' · Samen (bestäubt)',c:'s',si:i,role:'samen',par:true});seedN+=sam}
+        if(ph==='samen')seedN+=pf;
+        prev=pf;t0=b});
+      const e=t0;if(f==null)f=e;
+      const name=r.typ==='batch'?[r.sorte,r.linie&&r.linie!==r.sorte?r.linie:'','F'+r.gen,'B'+bnrOf(r)].filter(Boolean).join(' '):[r.sorte,'F'+r.gen,r.pheno||r.id].filter(Boolean).join(' ')+(isS?' ✂':'');
+      return {r,id:r.id,mom:r._mom||r.id,isS,nK,name,sorte:r.sorte,nEst:false,u1:null,nG:P[0]?P[0].pf:0,nU1:P[0]?P[0].pf:0,nS:seedN,seed:seedN>0,seedSet:seedN>0,seedAuto:false,est:false,n,isB,start:a,flip:f,end:e,ab:true,P:P.filter(q=>q.b>q.a)};
+    }
     /* Umstellung auf 12/12: festes Datum > Wuchs-Wochen > aus Ende Bloom zurückgerechnet > Standard */
     let e=plTs(r.endeBloom), est=false, fx=plTs(r.umstellung), f=fx!=null&&fx>a?fx:(r.wuchsWo!=null&&r.wuchsWo!==''&&+r.wuchsWo>=0?a+Math.round((aw+ +r.wuchsWo)*7)*DAYMS:(e!=null?e-bd:null));
     if(f==null||f<a)f=a+Math.round((aw+SD.wuchsWo)*7)*DAYMS;
@@ -1613,7 +1637,7 @@ function plGrows(ov){
     P.forEach(q=>{q.role=q.k;const z=q.fz?Z.find(x=>x.id===q.fz):plZfor(q.k,Z);q.k=z?z.id:null});
     const name=isB?[r.sorte,r.linie&&r.linie!==r.sorte?r.linie:'','F'+r.gen,'B'+bnrOf(r)].filter(Boolean).join(' '):[r.sorte,'F'+r.gen,r.pheno||r.id].filter(Boolean).join(' ')+(isS?' ✂':'');
     return {r,id:r.id,mom:r._mom||r.id,isS,nK,name,sorte:r.sorte,nEst:P.some(q=>q.est&&q.b>q.a),u1:isB&&u1<az?u1:null,nG,nU1,nS,seed,seedSet,seedAuto,est,n,isB,start:a,flip:f,end:e,P:P.filter(q=>q.b>q.a)};
-  }).sort((x,y)=>x.start-y.start);
+  }
 }
 function plSaveCap(c){
   if(!db||!canWrite)return;
@@ -1772,6 +1796,36 @@ function zbAfterLoad(){
   if(!runs.size&&!(planDoc&&planDoc.setup)&&!lsG('zb-setup-seen'))openSetup(1);
 }
 
+/* ---------- Ablauf-Editor (Stationen) ---------- */
+function abRec(id){const m=/^(.*)~S(\d+)$/.exec(id);if(!m)return runs.get(id)||null;const mom=runs.get(m[1]);return mom?(mom.schnitte||[]).find(x=>x.nr===+m[2])||null:null}
+function abG(id){const r=/~S\d+$/.test(id)?schnittRuns().find(x=>x.id===id):runs.get(id);return r&&plTs(r.startGrow)!=null?plGrow1(r):null}
+const wk=ms=>Math.round(ms/DAYMS/7*2)/2;
+function abFromG(g){const S=[],Pm=g.P.filter(q=>q.c!=='s'||!g.P.some(o=>o!==q&&(o.c==='b'||o.c==='x')&&o.a===q.a)), sd=g.P.find(q=>q.c==='s');
+  Pm.forEach(q=>{const st={z:q.k,ph:q.c==='s'?'samen':(q.c==='b'||q.c==='x')?'bluete':'wuchs',wo:wk(q.b-q.a),n:q.pf,t:q.pf!==q.n?q.n:null};
+    if(st.ph==='bluete'&&sd&&sd.a===q.a){st.n=q.pf+sd.pf;st.sam=sd.pf}S.push(st)});return S}
+function abHtml(id){
+  const dd=t=>fmtDat(plIso(t)), dk=t=>{const x=new Date(t);return String(x.getUTCDate()).padStart(2,'0')+'.'+String(x.getUTCMonth()+1).padStart(2,'0')+'.'};
+  const rec=abRec(id), g=abG(id), ro=canWrite?'':' disabled';if(!rec)return '';
+  if(!g)return `<div class="ab"><div class="sh-h">Ablauf</div><div class="hint">Erst «Start Grow» eintragen, dann erscheint hier der Ablauf.</div></div>`;
+  const Z=plZelte(), on=Array.isArray(rec.ablauf)&&rec.ablauf.length, ph=q=>q.par?'<span class="hint"> parallel</span>':'';
+  if(!on)return `<div class="ab" data-abid="${esc(id)}"><div class="sh-h">Ablauf (automatisch)</div>
+    ${g.P.map(q=>`<div class="ab-ro"><b class="sb-gc ${({a:'s-a',w:'s-w',b:'s-b',x:'s-b',s:'s-s'})[q.c]}"></b><span>${esc(q.ph)}${ph(q)}<small>${dk(q.a)} bis ${dd(q.b)} · ${wk(q.b-q.a)} Wo</small></span><span class="n">${q.pf}</span></div>`).join('')}
+    ${canWrite?`<button type="button" class="btn primary" data-abmk="1" style="margin-top:8px">✎ Ablauf selbst festlegen</button><div class="hint" style="margin-top:4px">Dann bestimmst du Schrank für Schrank selbst: wo, wie lange, wie viele Pflanzen.</div>`:''}</div>`;
+  const zo=v=>Z.map(z=>`<option value="${esc(z.id)}"${z.id===v?' selected':''}>${esc(z.name)}</option>`).join('')+(Z.some(z=>z.id===v)?'':'<option value="" selected>– Schrank wählen –</option>');
+  const po=v=>Object.entries(AB_PH).map(([k,l])=>`<option value="${k}"${(v||'wuchs')===k?' selected':''}>${l}</option>`).join('');
+  const rows=rec.ablauf.map((st,i)=>{const q=g.P.find(x=>x.si===i&&!x.par), prv=i?g.P.filter(x=>x.si===i-1&&!x.par).pop():null;
+    return `<div class="ab-row"><div class="ab-h"><b class="ab-nr">${i+1}</b><select aria-label="Schrank" data-ab="${i}|z"${ro}>${zo(st.z)}</select><select aria-label="Phase" data-ab="${i}|ph"${ro}>${po(st.ph)}</select>
+      ${canWrite?`<button type="button" class="btn ab-b" data-abmv="${i}" aria-label="nach oben"${i?'':' disabled'}>↑</button><button type="button" class="btn ab-b" data-abdel="${i}" aria-label="Station löschen">✕</button>`:''}</div>
+      <div class="ab-f"><div class="fld"><label>Wochen</label><input type="number" min="0.5" step="0.5" data-ab="${i}|wo" value="${esc(st.wo)}"${ro}></div>
+      <div class="fld"><label>Pflanzen</label><input type="number" min="0" step="1" data-ab="${i}|n" value="${esc(st.n)}" placeholder="${q?q.pf:(prv?prv.pf:'')}"${ro}></div>
+      <div class="fld"><label>in Töpfen</label><input type="number" min="1" step="1" data-ab="${i}|t" value="${esc(st.t)}" placeholder="je 1"${ro}></div>
+      ${st.ph==='bluete'?`<div class="fld"><label>davon Samen</label><input type="number" min="0" step="1" data-ab="${i}|sam" value="${esc(st.sam)}" placeholder="0"${ro}></div>`:''}</div>
+      <div class="hint">${q?`${dk(q.a)} bis ${dd(q.b)}`:''}</div></div>`}).join('');
+  return `<div class="ab" data-abid="${esc(id)}"><div class="sh-h">Ablauf (selbst festgelegt)</div>
+    <div class="hint" style="margin-bottom:6px">Station für Station: in welchem Schrank, was passiert dort, wie lange. Die Daten rechnen sich ab «Start Grow». Leere Pflanzen = wie vorher.</div>
+    ${rows}${canWrite?`<div class="sh-btns" style="flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" data-abadd="1">+ Station</button><button type="button" class="btn" data-abauto="1">↺ Zurück zu automatisch</button></div>`:''}</div>`;
+}
+function abSet(id,L){if(/~S\d+$/.test(id))plSave(id,{ablauf:L});else save(id,{ablauf:L});if(plOpen)renderPlan()}
 function renderPlan(){
   const box=$('#plan'); if(!plOpen){box.innerHTML='';plHtml='';return}
   const d1=new Date(), M0=d1.getMonth()-3+plOff, Y=d1.getFullYear(), lo=Date.UTC(Y,M0,1), hi=Date.UTC(Y,M0+12,1), Z=plZelte(), SD=plStd(), G=plGrows(plPrev), pc=t=>(Math.min(Math.max(t,lo),hi)-lo)/(hi-lo)*100;
@@ -1821,6 +1875,16 @@ function renderPlan(){
   /* Agenda */
   const E=[];
   G.forEach(g=>{const ca=g.est?'ca. ':'', q=c=>g.P.find(x=>x.c===c), w=q('w'), b=q('b')||q('x'), s=q('s'), bS=!!b&&b.c==='x', pp=x=>x.pf!=null&&x.pf!==x.n?`${x.pf} Pflanzen in ${x.n} Töpfen`:`${x.n} Pflanzen`;
+    if(g.ab){const M=g.P.filter(q=>!q.par), zn=k=>(plZelte().find(z=>z.id===k)||{name:'?'}).name;
+      M.forEach((q,i)=>{const pr=M[i-1];
+        if(!pr){E.push({t:q.a,i:'🌱',c:'a',x:g.isS?`${g.name}: Stecklinge schneiden`:`${g.name}: Start`,s:`${q.pf} ${g.isB?'säen':g.isS?'Stück':'Pflanzen'} · ${zn(q.k)}`});return}
+        const raus=q.pf<pr.pf?` (${pr.pf-q.pf} raus)`:'';
+        if(q.role!=='wuchs'&&pr.role==='wuchs')E.push({t:q.a,i:'🌙',c:q.c==='s'?'s':'b',x:q.k===pr.k?`${g.name}: 12/12 im ${zn(q.k)}`:`${g.name} → ${zn(q.k)}, 12/12`,s:pp(q)+raus+(g.isB&&!g.r.fem&&!g.r.seed&&q.role==='bluete'?' · Männchen sofort raus, sobald sichtbar':'')});
+        else E.push({t:q.a,i:'➡',c:q.c==='s'?'s':q.c==='b'||q.c==='x'?'b':'w',x:q.k===pr.k?`${g.name}: umtopfen`:`${g.name} → ${zn(q.k)}`,s:pp(q)+raus})});
+      g.P.filter(q=>q.par).forEach(q=>E.push({t:q.a,i:'🐝',c:'s',x:`${g.name}: ${q.pf} zum Bestäuben → ${zn(q.k)}`,s:'12/12'}));
+      g.P.filter(q=>q.role==='samen').forEach(q=>{E.push({t:q.a+14*DAYMS,i:'✿',c:'s',x:`Pollen fliegt: ${g.name}`,s:`ab jetzt kein Wuchs im ${zn(q.k)}`});E.push({t:q.b,i:'🫘',c:'s',x:`${g.name}: Samen ernten`,s:''})});
+      const L=M[M.length-1];if(L&&L.role==='bluete')E.push({t:L.b,i:'✂',c:'b',x:`${g.name} ernten`,s:''});
+      return}
     E.push({t:g.start,i:'🌱',c:'a',x:g.isS?`${g.name}: Stecklinge schneiden`:`${g.name}: Start`,s:g.isB?`${g.nG} säen`:g.isS?`${g.nK} Stück, bewurzeln (${tn('anz')})`:tn('anz')});
     if(g.u1)E.push({t:g.u1,i:'🪴',c:'a',x:`${g.name}: 1. Umtopfen`,s:g.nU1<g.nG?`auf ${g.nU1} ausdünnen (${g.nG-g.nU1} raus)`:`${g.nU1} Pflanzen`});
     if(w&&w.b>w.a)E.push({t:w.a,i:'➡',c:'w',x:(wn=>g.isB?`${g.name}: 2. Umtopfen, → ${wn}`:`${g.name} → ${wn}`)((plZelte().find(z=>z.id===w.k)||{name:tn('wuchs')}).name),s:`${pp(w)}${g.isB&&w.pf<g.nU1?` (${g.nU1-w.pf} raus)`:''}`});
@@ -1865,8 +1929,10 @@ function renderPlan(){
     if(g){const r=g.r, bl=g.P.find(q=>q.c==='b'||q.c==='x'), zn=k=>(Z.find(z=>z.id===k)||{name:'kein Schrank'}).name, ro=canWrite?'':' disabled';
       const ph=g.P.filter(q=>q.b>q.a).map(q=>`<div class="sh-li"><b class="sb-gc ${SC[q.c]}"></b><span>${esc(q.ph)}<small>${dk(q.a)} bis ${dd(q.b)} · ${esc(zn(q.k))}</small></span><span class="n">${q.n}</span></div>`).join('');
       sheet=`<div class="sb-sheet sb-np" role="region" aria-label="Grow planen"><div class="sh-top"><div><b class="sb-gc" style="background:${g.col}"></b> <b>${esc(g.name)}</b><small>Hier planen. Änderungen gelten sofort.</small></div><button type="button" class="btn" data-plshut="1" aria-label="Schliessen">✕</button></div>
-        <div class="two" style="margin-top:8px"><div class="fld"><label for="pg-s">${g.isS?'Geschnitten am':'Start Grow'}</label><input id="pg-s" type="date" data-pgf="startGrow" value="${esc(r.startGrow)}"${ro}></div>
-        <div class="fld"><label for="pg-e">Ende Bloom</label><input id="pg-e" type="date" data-pgf="endeBloom" value="${esc(r.endeBloom)}"${ro}></div></div>
+        <div class="fld" style="margin-top:8px"><label for="pg-s">${g.isS?'Geschnitten am':'Start Grow'}</label><input id="pg-s" type="date" data-pgf="startGrow" value="${esc(r.startGrow)}"${ro}></div>
+        ${abHtml(g.id)}
+        ${g.ab?'':`<details class="pg-auto"><summary>Einzelne Werte ändern (Wochen, Umstellung, Schränke, Samenlauf)</summary>
+<div class="two"><div class="fld"><label for="pg-e">Ende Bloom</label><input id="pg-e" type="date" data-pgf="endeBloom" value="${esc(r.endeBloom)}"${ro}></div></div>
         <div class="two"><div class="fld"><label for="pg-aw">${g.isS?'Bewurzeln':'Anzucht'} (Wochen)</label><input id="pg-aw" type="number" step="0.5" min="0.5" data-pgf="anzWo" value="${esc(r.anzWo)}" placeholder="${SD.anzWo}"${ro}></div>
         <div class="fld"><label for="pg-ww">Wuchs (Wochen)</label><input id="pg-ww" type="number" step="0.5" min="0" data-pgf="wuchsWo" value="${esc(r.wuchsWo)}" placeholder="${SD.wuchsWo}"${ro}></div></div>
         <div class="two"><div class="fld"><label for="pg-u">Umstellung 12/12 am</label><input id="pg-u" type="date" data-pgf="umstellung" value="${esc(r.umstellung)}"${ro}></div>
@@ -1875,7 +1941,7 @@ function renderPlan(){
         <div class="fld"><label for="pg-b">Blüte im</label><select id="pg-b" data-pgf="bluteIn"${ro}>${blOpts(r.bluteIn)}</select></div></div>
         <label class="chkl"><input type="checkbox" data-pgf="samenlauf"${r.samenlauf===true?' checked':''}${ro}><span>Samenlauf (Samen machen)</span></label>
         <div class="hint">Direkt ins Blühzelt: Wuchs-Wochen 0, oder «Wuchs im» auf das Blühzelt stellen. Samenlauf mit 12/12 im Samen-Schrank: «Blüte im» auf den Samen-Schrank und «Samenlauf» ankreuzen.</div>
-        <div class="sh-h">Ablauf</div>${ph}
+        </details>`}
         <div class="sh-btns" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn" data-plcard="${esc(g.mom)}">Eintrag öffnen</button>${canWrite&&!g.isS?`<button type="button" class="btn" data-implan="${esc(g.id)}">Aus Planung nehmen</button>`:''}${canWrite&&g.isS?`<button type="button" class="btn" data-splan="${esc(r._mom+'|'+r._nr)}">Aus Planung nehmen</button>`:''}</div></div>`}else plGrowSel=null}
   const nEst=inY.filter(g=>g.nEst);
   if(nEst.length)msgs.push(['warn',-1,`<b>Bei ${nEst.length} ${nEst.length===1?'Grow':'Grows'} fehlen Pflanzenzahlen.</b> Standard: ${SD.gesaet} gesät, beim 1. Umtopfen ${SD.raus1} weniger, danach ${SD.wuchsN}. <span class="hint">${esc(nEst.map(g=>g.name).join(', '))}</span>`]);
@@ -2147,7 +2213,9 @@ function viewHtml0(r){
     <div class="fld" style="margin-top:12px"><label for="f-wochen">Blütezeit in Wochen</label><input id="f-wochen" data-f="wochen" type="number" step="0.1" min="0" value="${esc(r.wochen)}"${dis}></div></div>
   ${schnittSec(r)}
   <div class="sec"><h4>Zeitraum</h4>${canWrite?`<div class="impl${r.imPlan===true?' on':''}"><button type="button" class="btn${r.imPlan===true?'':' primary'}" data-implan="${esc(r.id)}">${r.imPlan===true?'✓ In der Planung · entfernen':'📋 In Planung aufnehmen'}</button><span class="hint">${r.imPlan===true?'Erscheint in Planung und Agenda.':'Erscheint erst nach dem Aufnehmen in Planung und Agenda.'}</span></div>`:''}<div class="two"><div class="fld"><label for="f-startgrow">Start Grow</label><input id="f-startgrow" data-f="startGrow" type="date" value="${esc(r.startGrow)}"${dis}></div>
-    <div class="fld"><label for="f-endebloom">Ende Bloom</label><input id="f-endebloom" data-f="endeBloom" type="date" value="${esc(r.endeBloom)}"${dis}></div></div>
+    <div class="fld"${r.ablauf&&r.ablauf.length?' hidden':''}><label for="f-endebloom">Ende Bloom</label><input id="f-endebloom" data-f="endeBloom" type="date" value="${esc(r.endeBloom)}"${dis}></div></div>
+    ${r.typ==='batch'||r.typ==='pflanze'?abHtml(r.id):''}
+    <div${r.ablauf&&r.ablauf.length?' hidden':''}>
     <div class="two"><div class="fld"><label for="f-anzwo">Anzucht-Wochen</label><input id="f-anzwo" data-f="anzWo" type="number" step="0.5" min="1" max="10" placeholder="${plStd().anzWo}" value="${esc(r.anzWo)}"${dis}></div>
     ${r.typ==='batch'?`<div class="fld"><label for="f-u1wo">1. Umtopfen nach Wochen</label><input id="f-u1wo" data-f="umtopf1Wo" type="number" step="0.5" min="0.5" max="10" placeholder="${plStd().umtopf1Wo}" value="${esc(r.umtopf1Wo)}"${dis}></div>`:''}</div>
     <div class="two"><div class="fld"><label for="f-wuwo">Wuchs-Wochen (${esc(tn('wuchs'))})</label><input id="f-wuwo" data-f="wuchsWo" type="number" step="0.5" min="0" max="30" placeholder="${plStd().wuchsWo}" value="${esc(r.wuchsWo)}"${dis}></div>
@@ -2164,6 +2232,7 @@ function viewHtml0(r){
     <div class="fld"><label for="f-wuin">Wuchs im</label><select id="f-wuin" data-f="wuchsIn"${dis}>${blOpts(r.wuchsIn,'wuchs')}</select></div>
     <div class="fld"><label for="f-blin">Blüte im</label><select id="f-blin" data-f="bluteIn"${dis}>${blOpts(r.bluteIn)}</select></div></div>
     <label class="chkl"><input type="checkbox" data-f="samenlauf"${r.samenlauf?' checked':''}${dis}><span>Samenlauf<br><span class="hint">Samenpflanzen und Bestäuber bleiben im ${esc(tn('samen'))}.${!r.samenlauf&&plSeedAuto(r)?' Wird schon über Nachkommen als Samenlauf erkannt.':''}</span></span></label>
+    </div>
     <div class="hint" style="margin-top:6px">Für die Schrankbelegung unter «📋 Planung».</div></div>
   <div class="sec"><h4>Duftkarte</h4><div class="dk-link"><button class="btn" type="button" data-duft="${esc(r.id)}">Duftkarte öffnen →</button><span class="dk-val">${duftAvg(r)==null?'Noch nicht bewertet.':'Duft-Ø <b>'+duftAvg(r).toFixed(1)+'</b> · '+duftPlants(r).length+' Pflanze'+(duftPlants(r).length===1?'':'n')+' · beste Summe <b>'+duftBest(r)+'</b> von '+DUFT_MAX}</span></div>${duftList(r)}<div class="hint" style="margin-top:6px">Der Batch wird pro Pflanze bewertet, dazu gibt es eine Zusammenfassung. Das ist die Bewertung des Endprodukts. Die Pflanze (Woche 5 bis 6) bewertest du oben bei den Merkmalen. Sobald dort Noten stehen, zählt der Duft-Ø als neunte Note im Gesamt-Ø.</div></div>
   <div class="sec"><h4>Düngerplan</h4><a class="btn" href="${dgUrl(r)}">Düngerplan für diesen Eintrag öffnen →</a><div class="hint" style="margin-top:6px">Übernimmt Sorte, Start Grow bzw. Ende Bloom und Blütezeit. Die Datei Canna-bank_Duengerplan.html muss im selben Ordner liegen.</div></div>
@@ -2360,6 +2429,14 @@ document.addEventListener('click',ev=>{
   if(t.dataset.sdel){const [mid,nr]=t.dataset.sdel.split('|'),m=runs.get(mid);if(!m)return;
     if(sDelAsk!==t.dataset.sdel){sDelAsk=t.dataset.sdel;renderLayer(true);return}sDelAsk=null;save(mid,{schnitte:(m.schnitte||[]).filter(x=>x.nr!==+nr)});return}
   if(t.dataset.splan){ev.preventDefault();const [mid,nr]=t.dataset.splan.split('|'),m=runs.get(mid);if(!m)return;save(mid,{schnitte:(m.schnitte||[]).map(x=>x.nr===+nr?Object.assign({},x,{imPlan:x.imPlan!==true}):x)});return}
+  if(t.dataset.abmk||t.dataset.abadd||t.dataset.abauto||t.dataset.abdel!==undefined||t.dataset.abmv!==undefined){const w=t.closest('[data-abid]');if(!w)return;const id=w.dataset.abid,rec=abRec(id);if(!rec)return;
+    let L=Array.isArray(rec.ablauf)?rec.ablauf.map(x=>Object.assign({},x)):[];
+    if(t.dataset.abmk){const g=abG(id);if(!g)return;L=abFromG(g);flash('Ablauf übernommen. Jetzt kannst du jede Station anpassen.')}
+    else if(t.dataset.abauto){L=null;flash('Wieder automatisch.')}
+    else if(t.dataset.abadd){const last=L[L.length-1]||{};L.push({z:last.z||'',ph:last.ph||'wuchs',wo:null,n:null,t:null})}
+    else if(t.dataset.abdel!==undefined){L.splice(+t.dataset.abdel,1);if(!L.length)L=null}
+    else if(t.dataset.abmv!==undefined){const i=+t.dataset.abmv;if(i>0){const x=L[i];L[i]=L[i-1];L[i-1]=x}}
+    abSet(id,L);return}
   if(t.dataset.plclr){plClr=t.dataset.plclr==='x'?null:t.dataset.plclr;renderPlan();return}
   if(t.dataset.plclrgo){const k=t.dataset.plclrgo,G=plGrows().filter(g=>k==='*'||g.P.some(q=>q.k===k));plClr=null;plSel=null;plGrowSel=null;plPrev=null;
     const moms={};window.__zbBulk=true;
@@ -2507,6 +2584,8 @@ document.addEventListener('change',ev=>{
   if(t.dataset.df&&duftId){if(t.dataset.df==='run'){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{run:t.value})}else duftPatchPlant(duftTab,{[t.dataset.df]:t.value});return}
   if(t.dataset.dl&&duftId){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{['l'+t.dataset.dl]:t.value.trim()});return}
   if(t.dataset.f==='seed'&&sel){const r0=runs.get(sel);if(r0){const pt=seedPatch(t.value);[...runs.values()].filter(x=>x.sorte===r0.sorte&&x.genetik===r0.genetik&&!runs.has(x.mutter)&&!runs.has(x.vater)).forEach(x=>save(x.id,pt))}return}
+  if(t.dataset.ab){const w=t.closest('[data-abid]');if(!w)return;const id=w.dataset.abid,rec=abRec(id);if(!rec||!Array.isArray(rec.ablauf))return;
+    const [i,k]=t.dataset.ab.split('|'),L=rec.ablauf.map(x=>Object.assign({},x));let v=t.value;if(t.type==='number')v=v===''?null:+v;L[+i][k]=v;abSet(id,L);return}
   if(t.dataset.pgf&&plGrowSel){let v=t.type==='checkbox'?t.checked:t.value;if(t.type==='number')v=v===''?null:+v;plSave(plGrowSel,{[t.dataset.pgf]:v});renderPlan();return}
   if(t.dataset.sf&&sel){const [nr,k]=t.dataset.sf.split('|'),m=runs.get(sel);if(!m)return;let v=t.type==='checkbox'?t.checked:t.value;if(['pflanzen','anzWo','wochen','toepfe','samenPfl','wuchsWo'].includes(k))v=v===''?null:+v;
     save(sel,{schnitte:(m.schnitte||[]).map(x=>x.nr===+nr?Object.assign({},x,{[k]:v}):x)});return}
