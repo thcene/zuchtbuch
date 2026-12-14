@@ -74,7 +74,9 @@ Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist
   - im Eintrag unter «Zeitraum» mit «📋 In Planung aufnehmen», oder
   - in der Planung in der Liste «nicht in der Planung» mit «+ aufnehmen».
 - Gerechnet wird mit den Angaben im Eintrag unter «Zeitraum»:
-  - Daten: Start Grow, Ende Bloom, Blütezeit in Wochen, Anzucht-Wochen
+  - Zeiten: Start Grow → Anzucht-Wochen → Wuchs-Wochen → Umstellung 12/12 → Blütezeit in Wochen → Ende Bloom. Ein festes Datum bei «Umstellung 12/12 am» geht vor den Wuchs-Wochen. Beispiel: 4 Wochen Anzucht, 5 Wochen Samenzelt, dann Blühzelt = Anzucht-Wochen 4, Wuchs-Wochen 5.
+  - Direkt ins Blühzelt: Wuchs-Wochen 0. Oder Wuchs im Blühzelt und dort umstellen: «Wuchs im» auf das Blühzelt.
+  - Samenlauf mit 12/12 im Samen-Schrank: «Blüte im» auf den Samen-Schrank und «Samenlauf» ankreuzen.
   - Pflanzen pro Schritt: gesät, nach 1. Umtopfen, nach 2. Umtopfen (in den Wuchs-Schrank), nach Outing (in den Blüte-Schrank)
   - Töpfe pro Schritt: bei jedem Schritt «in Töpfen», wenn mehrere Pflanzen in einem Topf stehen. Dann zählt der Platz nach Töpfen (z. B. 12 Pflanzen in 3 Töpfen = 3 Plätze).
   - Sonstiges: Blüte im Blüte- oder Samen-Schrank, Samenlauf
