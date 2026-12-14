@@ -17,7 +17,7 @@ Handy oder PC-Browser (App)
 2. Installieren:
    - Android (Chrome): Menü (drei Punkte) → «App installieren» oder «Zum Startbildschirm».
    - PC (Chrome oder Edge): In der Adressleiste auf das Installieren-Symbol klicken.
-3. Die App läuft danach auch ohne Internet. Neue Versionen holt sie sich beim nächsten Start mit Internet von selbst.
+3. Die App startet sofort aus dem Speicher, auch ohne Internet. Im Hintergrund holt sie die neuste Version; ist eine da, erscheint unten «Neu laden».
 
 Die Daten liegen im Speicher des Browsers auf diesem Gerät. Online liegt nur das leere Programm.
 
@@ -82,7 +82,7 @@ Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist
   - Sonstiges: Blüte im Blüte- oder Samen-Schrank, Samenlauf
 - Leere Felder werden mit deinen üblichen Zahlen geschätzt und mit «geschätzt» oder «ca.» markiert.
 - Schränke und Standardwerte änderst du ganz unten in der Planung.
-- Ablauf selbst festlegen (Stationen): Im Fenster «Grow planen» oder im Eintrag unter «Zeitraum» auf «✎ Ablauf selbst festlegen». Dann legst du Station für Station fest: Schrank, Phase (Wuchs, Blüte, Samen), Wochen, Pflanzen, Töpfe. Beispiel: 1. Anzucht, Wuchs, 4 Wochen → 2. Samenzelt, Wuchs, 5 Wochen → 3. Blühzelt, Blüte, 9 Wochen. Bei einer Blüte-Station kannst du «davon Samen» eintragen: so viele kommen parallel zum Bestäuben in den Samen-Schrank. «↺ Zurück zu automatisch» stellt wieder auf die einzelnen Felder um.
+- Ablauf selbst festlegen (Stationen): Im Fenster «Grow planen» oder im Eintrag unter «Zeitraum» auf «✎ Ablauf selbst festlegen». Dann legst du Station für Station fest: Schrank, Phase (Wuchs, Blüte, Samen), bis wann (Datum), Pflanzen, Töpfe. Jede Station beginnt, wo die vorherige endet; die Wochen rechnet die App selbst. Beispiel: 1. Anzucht, Wuchs, bis 08.11. → 2. Samenzelt, Wuchs, bis 13.12. → 3. Blühzelt, Blüte, bis 14.02. Bei einer Blüte-Station kannst du «davon Samen» eintragen: so viele kommen parallel zum Bestäuben in den Samen-Schrank. «↺ Zurück zu automatisch» stellt wieder auf die einzelnen Felder um.
 - Grow-Namen antippen öffnet ein Fenster zum Planen: Start Grow, Ende Bloom und «Blüte im» (in welchem Schrank geblüht wird, z. B. Blühzelt oder Samenzelt). Dort siehst du auch den ganzen Ablauf mit Schränken.
 - Planung leeren: Ganz unten «🧹 Planung leeren …». Wahlweise alles oder nur ein Schrank. Die Einträge bleiben im Zuchtbuch und lassen sich wieder aufnehmen.
 - Engpässe: Antippen zeigt, welche Grows es sind, und macht Vorschläge (später starten, weniger Pflanzen). Gespeichert wird erst mit «Übernehmen».
