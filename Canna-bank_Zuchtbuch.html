@@ -2627,7 +2627,7 @@ let deepDone=false;
   <h3>Willkommen im Zuchtbuch 🌱</h3>
   <p>Hier siehst du jede Sorte, jede Generation und jeden Batch auf einen Blick. Die Pflanzen lügen nicht, die Notizen schon mal. Darum gibt es Zahlen.</p>
   <h4>So liest du den Bildschirm</h4>
-  <ul><li><b>Neu hier?</b> <button type="button" class="btn" data-hx="1" data-tour="1">Kurze Tour starten</button> <button type="button" class="btn" data-hx="1" data-setup="2">⚙ Schränke einrichten</button><br>Oben «+ Neue Pflanze / Batch» und einen Sortennamen eintragen. Die Sorte erscheint dann oben in der Leiste. Die ganze Anleitung steht auf github.com/thcene/zuchtbuch.</li>
+  <ul><li><b>Neu hier?</b> <button type="button" class="btn" data-hx="1" data-tour="1">Kurze Tour starten</button> <button type="button" class="btn" data-hx="1" data-updchk="1">Nach Update suchen</button> <button type="button" class="btn" data-hx="1" data-setup="2">⚙ Schränke einrichten</button><br>Oben «+ Neue Pflanze / Batch» und einen Sortennamen eintragen. Die Sorte erscheint dann oben in der Leiste. Die ganze Anleitung steht auf github.com/thcene/zuchtbuch.</li>
   <li><b>Sorten-Leiste oben:</b> alle deine Sorten. Antippen wechselt die Sorte.</li>
   <li><b>Karte antippen:</b> öffnet die Seite mit Notizen, Bildern, Genetik und Bewertung.</li>
   <li><b>📋 Planung:</b> Jahresansicht, welcher Schrank wann wie voll ist, dazu die Agenda. Am Anfang leer: Es erscheint nur, was du im Eintrag unter «Zeitraum» mit «📋 In Planung aufnehmen» hinzufügst.</li>
@@ -2902,15 +2902,44 @@ let deepDone=false;
 })();
 </script>
 <script>
+/* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
+const APP_VERSION='zb-v62';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
-  /* Neue Version im Hintergrund geladen: unten anbieten, neu zu laden */
-  navigator.serviceWorker.addEventListener('message',ev=>{if(!ev.data||ev.data.type!=='zb-update'||document.getElementById('zbupd'))return;
+  let updShown=false, lastChk=0;
+  function updBar(v,manual){
+    if(document.getElementById('zbupd'))return;
     const d=document.createElement('div');d.id='zbupd';d.setAttribute('role','status');
-    d.style.cssText='position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99990;background:#2B2A24;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px;max-width:calc(100vw - 24px)';
-    d.innerHTML='<span>Neue Version ist da.</span><button type="button" class="btn primary" style="min-height:36px">Neu laden</button><button type="button" class="btn" style="min-height:36px" aria-label="Später">✕</button>';
-    const bs=d.querySelectorAll('button');bs[0].onclick=()=>location.reload();bs[1].onclick=()=>d.remove();document.body.appendChild(d)});
+    d.style.cssText='position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99990;background:#2B2A24;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px;max-width:calc(100vw - 24px)';
+    d.innerHTML=v?'<span>Neue Version ist da.</span><button type="button" class="btn primary" style="min-height:36px">Jetzt aktualisieren</button><button type="button" class="btn" style="min-height:36px" aria-label="Später">Später</button>'
+      :'<span>Du hast die neuste Version.</span><button type="button" class="btn" style="min-height:36px">OK</button>';
+    const bs=d.querySelectorAll('button');
+    if(v){bs[0].onclick=()=>{bs[0].textContent='Wird geladen …';bs[0].disabled=true;doUpdate()};bs[1].onclick=()=>d.remove()}else{bs[0].onclick=()=>d.remove();setTimeout(()=>d.remove(),4000)}
+    document.body.appendChild(d);
+  }
+  /* Neue Version holen: Speicher leeren, Hintergrund-Teil neu laden, Seite neu laden. Deine Daten bleiben. */
+  async function doUpdate(){
+    try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}
+    try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+    location.reload();
+  }
+  async function chkUpdate(manual){
+    if(!navigator.onLine){if(manual)alert('Kein Internet. Später nochmal versuchen.');return}
+    lastChk=Date.now();
+    try{const t=await (await fetch('sw.js?chk='+Date.now(),{cache:'no-store'})).text(),m=/VERSION\s*=\s*'([^']+)'/.exec(t);
+      if(m&&m[1]!==APP_VERSION){if(!updShown||manual){updShown=true;updBar(m[1],manual)}}else if(manual)updBar(null,true)}catch(e){if(manual)alert('Prüfen hat nicht geklappt. Später nochmal versuchen.')}
+  }
+  window.__zbChkUpdate=()=>chkUpdate(true);
+  /* Beim Start, beim Zurückholen der App (Handy lässt sie oft tagelang offen) und jede Stunde */
+  setTimeout(()=>chkUpdate(false),3000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastChk>10*60e3)chkUpdate(false)});
+  setInterval(()=>{if(document.visibilityState==='visible')chkUpdate(false)},60*60e3);
+  navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.type==='zb-update')chkUpdate(false)});
 }
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-updchk]');if(!t)return;
+  if(window.__ZB_DESKTOP){alert('Im PC-Programm: Menü «Datei» → «Nach neuer Version suchen».');return}
+  if(window.__zbChkUpdate)window.__zbChkUpdate();else alert('Updates gibt es nur in der installierten App (über die Internet-Adresse).')});
+
 </script>
 <style id="zb-fotolock">
 html.zb-fl .c-pic img,html.zb-fl .gal-i img,html.zb-fl .gl-img,html.zb-fl #lbimg{filter:blur(16px) saturate(.5)}

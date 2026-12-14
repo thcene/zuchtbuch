@@ -16,7 +16,8 @@ Es gibt zwei Varianten. Du kannst beide nutzen und abgleichen (siehe Punkt 5).
 2. Installieren:
    - **Android (Chrome):** Menü (drei Punkte) → «App installieren» oder «Zum Startbildschirm».
    - **PC (Chrome oder Edge):** In der Adressleiste auf das Installieren-Symbol klicken.
-3. Die App startet sofort aus dem Speicher, auch ohne Internet. Im Hintergrund holt sie die neuste Version; ist eine da, erscheint unten «Neu laden».
+3. Die App startet sofort aus dem Speicher, auch ohne Internet.
+4. **Updates:** Beim Start, beim Zurückholen der App und jede Stunde schaut sie nach einer neuen Version. Ist eine da, erscheint unten «Neue Version ist da · Jetzt aktualisieren». Von Hand: «Hilfe» → «Nach Update suchen». Deine Daten bleiben dabei erhalten.
 
 Die Daten liegen im Speicher des Browsers auf diesem Gerät. Online liegt nur das leere Programm.
 

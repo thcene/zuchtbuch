@@ -40,6 +40,13 @@ jobs:
           cache: npm
           cache-dependency-path: windows/package-lock.json
 
+      - name: Versionsnummern prüfen (App und sw.js)
+        run: |
+          A=$(grep -o "APP_VERSION='[^']*'" Canna-bank_Zuchtbuch.html | cut -d"'" -f2)
+          S=$(grep -o "VERSION = '[^']*'" sw.js | cut -d"'" -f2)
+          echo "App $A, sw.js $S"
+          test "$A" = "$S"
+
       - name: App in den Windows-Ordner kopieren
         run: |
           mkdir -p windows/app

@@ -1,5 +1,5 @@
 // Offline-Hülle für das Zuchtbuch. Bei jeder neuen Version VERSION hochzählen.
-const VERSION = 'zb-v61';
+const VERSION = 'zb-v62'; // muss gleich sein wie APP_VERSION in Canna-bank_Zuchtbuch.html
 const FILES = [
   './',
   './Canna-bank_Zuchtbuch.html',
@@ -20,6 +20,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).searchParams.has('chk')) return; // Update-Prüfung immer direkt übers Netz
   if (req.mode === 'navigate' || /\.html$/.test(req.url)) {
     const key = new URL(req.url); key.search = '';
     e.respondWith(caches.open(VERSION).then(async c => {
