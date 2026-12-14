@@ -543,6 +543,7 @@ a.btn{text-decoration:none;color:var(--ink)}
 .ab-nr{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}
 .ab-b{min-width:36px;padding:0 6px}.ab-f{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);gap:0 8px;margin-top:4px}
 .pg-auto{margin-top:12px}.pg-auto summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:6px 0}
+[hidden]{display:none!important}
 .impl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
 .sb-addl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .sb-addl small{grid-column:1;color:var(--muted)}.sb-addl .btn{grid-column:2;grid-row:1/span 2}
@@ -1140,8 +1141,9 @@ function metaCard(r){
   const bl=parseFloat(r.wochen), ms=x=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(x||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null};
   const a=ms(r.startGrow), b=ms(r.endeBloom);
   let veg=null;
-  if(a!=null&&b!=null&&bl>0){const v=(b-a)/604800000-bl;if(v>0)veg=v}
-  if(veg!=null||bl>0||r.startGrow||r.endeBloom){
+  const u=ms(r.umstellung);
+  if(a!=null&&u!=null&&u>a)veg=(u-a)/604800000;else if(a!=null&&b!=null&&bl>0){const v=(b-a)/604800000-bl;if(v>0)veg=v}
+  if(veg!=null||bl>0||r.startGrow||r.endeBloom||r.umstellung){
     L.push('Veg <b>'+(veg!=null?wk(veg)+' Wo.':'?')+'</b>');
     L.push('Blüte <b>'+(bl>0?wk(bl)+' Wo.':'?')+'</b>');
   }
@@ -1584,7 +1586,7 @@ function plGrow1(r,Z,SD){Z=Z||plZelte();SD=SD||plStd();{
     /* Umstellung auf 12/12: festes Datum > Wuchs-Wochen > aus Ende Bloom zurückgerechnet > Standard */
     let e=plTs(r.endeBloom), est=false, fx=plTs(r.umstellung), f=fx!=null&&fx>a?fx:(r.wuchsWo!=null&&r.wuchsWo!==''&&+r.wuchsWo>=0?a+Math.round((aw+ +r.wuchsWo)*7)*DAYMS:(e!=null?e-bd:null));
     if(f==null||f<a)f=a+Math.round((aw+SD.wuchsWo)*7)*DAYMS;
-    if(e==null||e<=f){e=f+bd;est=true}
+    if(fx!=null&&fx>a){e=f+bd;est=false}else if(e==null||e<=f){e=f+bd;est=true}
     const az=Math.min(a+Math.round(aw*7)*DAYMS,f), isB=r.typ==='batch', isS=r.typ==='steckling', n=r.pflanzen>0?Math.round(+r.pflanzen):null, nK=isS?(n||1):1;
     const seedSet=r.samenlauf===true, seedAuto=isS?false:plSeedAuto(r), seed=seedSet||seedAuto;
     const sp=r.samenPfl>0?Math.round(+r.samenPfl):(isS?nK:SD.samenPfl), nS=isB?Math.min(sp,n||sp):isS?Math.min(sp,nK):1, nB=isB?Math.max(0,(n||SD.blueteN)-(seed?nS:0)):isS?(seed?nK-nS:nK):(seed?0:1);
@@ -1873,7 +1875,7 @@ function renderPlan(){
     else if(diff>0){const from=today, s0=plScore(G,LIM,from), seen=new Set();
       L.forEach(({g,q})=>{if(seen.has(g.id))return;seen.add(g.id);
         if(g.start>=today)for(let w=1;w<=16;w++){const d=w*7*DAYMS,G2=plShift(G,g.id,d);if(plMax(G2,k,s,t)<=lim){const s2=plScore(G2,LIM,from);if(s2>=s0)continue;const eb=plTs(g.r.endeBloom);
-          plSugs.push({id:g.id,txt:`${g.name} ${w} ${w===1?'Woche':'Wochen'} später starten`,sub:`Start ${dd(g.start+d)} statt ${dd(g.start)}${s2===0?' · dann nirgends mehr ein Engpass':' · anderswo bleibt noch etwas eng'}`,patch:Object.assign({startGrow:plIso(g.start+d)},eb!=null?{endeBloom:plIso(eb+d)}:{},Array.isArray(g.r.ablauf)?{ablauf:g.r.ablauf.map(st=>Object.assign({},st,plTs(st.bis)!=null?{bis:plIso(plTs(st.bis)+d)}:{},plTs(st.ab)!=null?{ab:plIso(plTs(st.ab)+d)}:{}))}:{})});break}}
+          plSugs.push({id:g.id,txt:`${g.name} ${w} ${w===1?'Woche':'Wochen'} später starten`,sub:`Start ${dd(g.start+d)} statt ${dd(g.start)}${s2===0?' · dann nirgends mehr ein Engpass':' · anderswo bleibt noch etwas eng'}`,patch:Object.assign({startGrow:plIso(g.start+d)},eb!=null?{endeBloom:plIso(eb+d)}:{},plTs(g.r.umstellung)!=null?{umstellung:plIso(plTs(g.r.umstellung)+d)}:{},Array.isArray(g.r.ablauf)?{ablauf:g.r.ablauf.map(st=>Object.assign({},st,plTs(st.bis)!=null?{bis:plIso(plTs(st.bis)+d)}:{},plTs(st.ab)!=null?{ab:plIso(plTs(st.ab)+d)}:{}))}:{})});break}}
         if(g.isB&&q.f&&q.c!=='s'&&!(q.pf!=null&&q.pf!==q.n)){const v=q.n-diff;if(v>=1){const G2=plGrows({id:g.id,patch:{[q.f]:v}});G2.forEach(x=>{const y=G.find(z=>z.id===x.id);x.col=y?y.col:'#999'});const s2=plScore(G2,LIM,from);
           if(plMax(G2,k,s,t)<=lim&&s2<s0)plSugs.push({id:g.id,txt:`${g.name} mit ${v} statt ${q.n} Pflanzen`,sub:`Feld «${PL_FLD[q.f]}» auf ${v}${s2===0?' · dann nirgends mehr ein Engpass':' · anderswo bleibt noch etwas eng'}`,patch:{[q.f]:v}})}}
       });
@@ -1894,10 +1896,9 @@ function renderPlan(){
         <div class="fld" style="margin-top:8px"><label for="pg-s">${g.isS?'Geschnitten am':'Start Grow'}</label><input id="pg-s" type="date" data-pgf="startGrow" value="${esc(r.startGrow)}"${ro}></div>
         ${abHtml(g.id)}
         ${g.ab?'':`<details class="pg-auto"><summary>Einzelne Werte ändern (Wochen, Umstellung, Schränke, Samenlauf)</summary>
-<div class="two"><div class="fld"><label for="pg-e">Ende Bloom</label><input id="pg-e" type="date" data-pgf="endeBloom" value="${esc(r.endeBloom)}"${ro}></div></div>
         <div class="two"><div class="fld"><label for="pg-aw">${g.isS?'Bewurzeln':'Anzucht'} (Wochen)</label><input id="pg-aw" type="number" step="0.5" min="0.5" data-pgf="anzWo" value="${esc(r.anzWo)}" placeholder="${SD.anzWo}"${ro}></div>
         <div class="fld"><label for="pg-ww">Wuchs (Wochen)</label><input id="pg-ww" type="number" step="0.5" min="0" data-pgf="wuchsWo" value="${esc(r.wuchsWo)}" placeholder="${SD.wuchsWo}"${ro}></div></div>
-        <div class="two"><div class="fld"><label for="pg-u">Umstellung 12/12 am</label><input id="pg-u" type="date" data-pgf="umstellung" value="${esc(r.umstellung)}"${ro}></div>
+        <div class="two"><div class="fld"><label for="pg-u">Beginn Blüte (12/12)</label><input id="pg-u" type="date" data-pgf="umstellung" value="${esc(r.umstellung)}"${ro}></div>
         <div class="fld"><label for="pg-bw">Blüte (Wochen)</label><input id="pg-bw" type="number" step="0.5" min="1" data-pgf="wochen" value="${esc(r.wochen)}" placeholder="${SD.bluetWo}"${ro}></div></div>
         <div class="two"><div class="fld"><label for="pg-wi">Wuchs im</label><select id="pg-wi" data-pgf="wuchsIn"${ro}>${blOpts(r.wuchsIn,'wuchs')}</select></div>
         <div class="fld"><label for="pg-b">Blüte im</label><select id="pg-b" data-pgf="bluteIn"${ro}>${blOpts(r.bluteIn)}</select></div></div>
@@ -1917,7 +1918,7 @@ function renderPlan(){
    ${eng.length?`<h3 class="pl-sub">Engpässe</h3><div class="hint">Antippen zeigt, welche Grows es sind und was hilft.</div><div class="sb-engl">${eng.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div>`:''}${engPast?`<div class="hint" style="margin-top:6px">${engPast} ${engPast===1?'früherer Engpass':'frühere Engpässe'}: in der Belegung antippen.</div>`:''}
    ${msgs.length?`<div class="sb-msg">${msgs.sort((a,b)=>a[1]-b[1]).map(([c,,t])=>`<div class="${c}">${t}</div>`).join('')}</div>`:''}
    <h3 class="pl-sub">Was als Nächstes kommt</h3>${ag||'<div class="hint" style="margin-top:6px">Nichts geplant.</div>'}
-   <div class="hint sb-np" style="margin-top:12px">Alles kommt aus «Start Grow», «Ende Bloom», «Blütezeit in Wochen», «Anzucht-Wochen», den Pflanzenzahlen (gesät, nach 1. und 2. Umtopfen, nach Outing), «Samenlauf» und «Samenpflanzen» der Einträge. Fehlt ein Datum, wird geschätzt (ca.). Grow-Namen antippen zum Planen.</div>
+   <div class="hint sb-np" style="margin-top:12px">Alles kommt aus «Start Grow», «Beginn Blüte», «Blütezeit in Wochen», «Anzucht-Wochen», den Pflanzenzahlen (gesät, nach 1. und 2. Umtopfen, nach Outing), «Samenlauf» und «Samenpflanzen» der Einträge. Fehlt ein Datum, wird geschätzt (ca.). Grow-Namen antippen zum Planen.</div>
    <div class="sb-np" style="margin-top:14px"><b>Schränke:</b> ${Z.map(z=>esc(z.name)+' ('+(z.ideal?z.ideal+'–':'')+z.max+')').join(' · ')}${canWrite?` <button type="button" class="btn" data-setup="2" style="margin-left:6px">⚙ Schränke und Standardwerte</button>`:''}</div>
    ${canWrite&&G.length?(()=>{const cnt=k=>k==='*'?G.length:G.filter(g=>g.P.some(q=>q.k===k)).length;
      if(!plClr)return `<div class="sb-np" style="margin-top:10px"><button type="button" class="btn" data-plclr="?">🧹 Planung leeren …</button></div>`;
@@ -2146,7 +2147,7 @@ function schnittSec(r){
     <div class="two"><div class="fld"><label>Geschnitten am</label><input type="date" data-sf="${x.nr}|datum" value="${esc(x.datum)}"${dis}></div>
     <div class="fld"><label>Anzahl Stecklinge</label><input type="number" min="1" step="1" placeholder="1" data-sf="${x.nr}|pflanzen" value="${esc(x.pflanzen)}"${dis}></div></div>
     <div class="two"><div class="fld"><label>Bewurzeln (Wochen)</label><input type="number" min="0.5" step="0.5" placeholder="${plStd().bewurzelnWo}" data-sf="${x.nr}|anzWo" value="${esc(x.anzWo)}"${dis}></div>
-    <div class="fld"><label>Ende Bloom</label><input type="date" data-sf="${x.nr}|endeBloom" value="${esc(x.endeBloom)}"${dis}></div></div>
+    <div class="fld"><label>Beginn Blüte (12/12)</label><input type="date" data-sf="${x.nr}|umstellung" value="${esc(x.umstellung)}"${dis}></div></div>
     <div class="two"><div class="fld"><label>in Töpfen (ab Wuchs)</label><input type="number" min="1" step="1" placeholder="je 1" data-sf="${x.nr}|toepfe" value="${esc(x.toepfe)}"${dis}></div><div class="fld"><label>Blüte im</label><select data-sf="${x.nr}|bluteIn"${dis}>${blOpts(x.bluteIn)}</select></div></div>
     ${isB?`<div class="fld"><label>Von Pflanze</label><input data-sf="${x.nr}|von" value="${esc(x.von)}" placeholder="z. B. Nr. 3 oder Ph5"${dis}></div>`:''}
     <div class="fld"><label>Notiz</label><input data-sf="${x.nr}|notiz" value="${esc(x.notiz)}"${dis}></div>
@@ -2175,14 +2176,16 @@ function viewHtml0(r){
     <div class="fld" style="margin-top:12px"><label for="f-wochen">Blütezeit in Wochen</label><input id="f-wochen" data-f="wochen" type="number" step="0.1" min="0" value="${esc(r.wochen)}"${dis}></div></div>
   ${schnittSec(r)}
   <div class="sec"><h4>Zeitraum</h4>${canWrite?`<div class="impl${r.imPlan===true?' on':''}"><button type="button" class="btn${r.imPlan===true?'':' primary'}" data-implan="${esc(r.id)}">${r.imPlan===true?'✓ In der Planung · entfernen':'📋 In Planung aufnehmen'}</button><span class="hint">${r.imPlan===true?'Erscheint in Planung und Agenda.':'Erscheint erst nach dem Aufnehmen in Planung und Agenda.'}</span></div>`:''}<div class="two"><div class="fld"><label for="f-startgrow">Start Grow</label><input id="f-startgrow" data-f="startGrow" type="date" value="${esc(r.startGrow)}"${dis}></div>
-    <div class="fld"${r.ablauf&&r.ablauf.length?' hidden':''}><label for="f-endebloom">Ende Bloom</label><input id="f-endebloom" data-f="endeBloom" type="date" value="${esc(r.endeBloom)}"${dis}></div></div>
+    <div class="fld"${r.ablauf&&r.ablauf.length?' hidden':''}><label for="f-umst">Beginn Blüte (12/12)</label><input id="f-umst" data-f="umstellung" type="date" value="${esc(r.umstellung)}"${dis}></div></div>
+    ${(()=>{if(r.ablauf&&r.ablauf.length)return '';const g=plTs(r.startGrow)!=null?plGrow1(r):null;if(!g)return '';const bwv=+r.wochen>0?+r.wochen:sortWo(r.sorte);
+      return `<div class="hint">${r.umstellung?`Ende Blüte: <b>${fmtDat(plIso(g.end))}</b> (${String(Math.round((g.end-g.flip)/DAYMS/7*2)/2).replace('.',',')} Wochen ${+r.wochen>0?'Blütezeit dieses Eintrags':bwv?'Blütezeit der Sorte':'Standard-Blütezeit'}).`:r.endeBloom?`Bisher eingetragen: Ende Bloom ${fmtDat(r.endeBloom)}. Trag den Beginn der Blüte ein, dann rechnet die App das Ende selbst.`:'Beginn der Blüte eintragen, das Ende rechnet die App mit der Blütezeit.'}</div>`})()}
     ${r.typ==='batch'||r.typ==='pflanze'?abHtml(r.id):''}
     <div${r.ablauf&&r.ablauf.length?' hidden':''}>
     <div class="two"><div class="fld"><label for="f-anzwo">Anzucht-Wochen</label><input id="f-anzwo" data-f="anzWo" type="number" step="0.5" min="1" max="10" placeholder="${plStd().anzWo}" value="${esc(r.anzWo)}"${dis}></div>
     ${r.typ==='batch'?`<div class="fld"><label for="f-u1wo">1. Umtopfen nach Wochen</label><input id="f-u1wo" data-f="umtopf1Wo" type="number" step="0.5" min="0.5" max="10" placeholder="${plStd().umtopf1Wo}" value="${esc(r.umtopf1Wo)}"${dis}></div>`:''}</div>
     <div class="two"><div class="fld"><label for="f-wuwo">Wuchs-Wochen (${esc(tn('wuchs'))})</label><input id="f-wuwo" data-f="wuchsWo" type="number" step="0.5" min="0" max="30" placeholder="${plStd().wuchsWo}" value="${esc(r.wuchsWo)}"${dis}></div>
-    <div class="fld"><label for="f-umst">Umstellung 12/12 am</label><input id="f-umst" data-f="umstellung" type="date" value="${esc(r.umstellung)}"${dis}></div></div>
-    <div class="hint">Ablauf: Start Grow → Anzucht-Wochen → Wuchs-Wochen → Umstellung 12/12 → Blüte. Ein Datum bei «Umstellung» geht vor den Wuchs-Wochen.</div>
+    <div></div></div>
+    <div class="hint">Ablauf: Start Grow → Anzucht-Wochen → Wuchs-Wochen → Blüte. Ein Datum bei «Beginn Blüte» geht vor den Wuchs-Wochen.</div>
     ${r.typ==='batch'?(()=>{const sd=plStd(),tO=r.toepfe>0?+r.toepfe:'',row=(id,lb,f,ph,tf,tph)=>`<div class="pp-row"><div class="pp-l">${lb}</div><div class="fld"><label for="f-${id}">Pflanzen</label><input id="f-${id}" data-f="${f}" type="number" step="1" min="${f==='pflanzen'?0:1}" placeholder="${ph}" value="${esc(r[f])}"${dis}></div><div class="fld"><label for="f-${id}t">in Töpfen</label><input id="f-${id}t" data-f="${tf}" type="number" step="1" min="1" placeholder="${tph}" value="${esc(r[tf])}"${dis}></div></div>`;
       return `<div class="hint" style="margin-top:8px">Pflanzen pro Schritt (leer = Standard). «in Töpfen» nur ausfüllen, wenn mehrere Pflanzen in einem Topf stehen; dann zählt der Platz nach Töpfen.</div>
       ${row('ges','Gesät','gesaet',sd.gesaet,'tG','je 1')}
@@ -2197,7 +2200,7 @@ function viewHtml0(r){
     </div>
     <div class="hint" style="margin-top:6px">Für die Schrankbelegung unter «📋 Planung».</div></div>
   <div class="sec"><h4>Duftkarte</h4><div class="dk-link"><button class="btn" type="button" data-duft="${esc(r.id)}">Duftkarte öffnen →</button><span class="dk-val">${duftAvg(r)==null?'Noch nicht bewertet.':'Duft-Ø <b>'+duftAvg(r).toFixed(1)+'</b> · '+duftPlants(r).length+' Pflanze'+(duftPlants(r).length===1?'':'n')+' · beste Summe <b>'+duftBest(r)+'</b> von '+DUFT_MAX}</span></div>${duftList(r)}<div class="hint" style="margin-top:6px">Der Batch wird pro Pflanze bewertet, dazu gibt es eine Zusammenfassung. Das ist die Bewertung des Endprodukts. Die Pflanze (Woche 5 bis 6) bewertest du oben bei den Merkmalen. Sobald dort Noten stehen, zählt der Duft-Ø als neunte Note im Gesamt-Ø.</div></div>
-  <div class="sec"><h4>Düngerplan</h4><a class="btn" href="${dgUrl(r)}">Düngerplan für diesen Eintrag öffnen →</a><div class="hint" style="margin-top:6px">Übernimmt Sorte, Start Grow bzw. Ende Bloom und Blütezeit. Die Datei Canna-bank_Duengerplan.html muss im selben Ordner liegen.</div></div>
+  <div class="sec"><h4>Düngerplan</h4><a class="btn" href="${dgUrl(r)}">Düngerplan für diesen Eintrag öffnen →</a><div class="hint" style="margin-top:6px">Übernimmt Sorte, Start Grow und Blütezeit. Die Datei Canna-bank_Duengerplan.html muss im selben Ordner liegen.</div></div>
   <div class="sec"><h4>Entscheid</h4><div class="seg">${ENT.map(e=>`<button type="button" class="${e[0]}" data-ent="${e[0]}" aria-pressed="${r.entscheid===e[0]}"${dis}>${e[1]}</button>`).join('')}</div>
     <div class="hint" style="margin-top:6px">Nochmal tippen setzt zurück auf «offen».</div></div>
   <div class="sec"><h4>Beschreibung</h4>
