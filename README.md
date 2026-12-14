@@ -72,6 +72,8 @@ Bei einer **einzelnen Pflanze** (der Mutter) und bei einem **Batch** gibt es den
 
 Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist, dazu die Agenda («Was als Nächstes kommt»).
 
+**Belegung:** Ein Raster mit Monaten. Jede Zahl ist die höchste Belegung in diesem Monat: grün passt, gelb über ideal, rot zu voll. Antippen zeigt den Schrank im Detail: jeder Grow in einer eigenen Spur übers Jahr, darunter die Liste mit Anzahl und Vorschlägen.
+
 - **Die Planung ist am Anfang leer.** Es erscheint nur, was du selbst aufnimmst:
   - im Eintrag unter «Zeitraum» mit «📋 In Planung aufnehmen», oder
   - in der Planung in der Liste «nicht in der Planung» mit «+ aufnehmen».

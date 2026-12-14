@@ -544,6 +544,19 @@ a.btn{text-decoration:none;color:var(--ink)}
 .ab-b{min-width:36px;padding:0 6px}.ab-f{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);gap:0 8px;margin-top:4px}
 .pg-auto{margin-top:12px}.pg-auto summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:6px 0}
 [hidden]{display:none!important}
+.bg{overflow-x:auto;margin:6px 0 0}
+.bg-r{display:grid;grid-template-columns:96px repeat(12,minmax(26px,1fr));gap:3px;margin-bottom:3px;min-width:420px}
+.bg-h span{font-size:11px;color:var(--muted);text-align:center;line-height:1.1}.bg-h small{display:block;font-size:10px}
+.bg-n{text-align:left;border:0;background:none;font:inherit;font-weight:700;font-size:13px;color:var(--ink);padding:0 4px 0 0;cursor:pointer;line-height:1.2}.bg-n small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.bg-c{border:0;border-radius:6px;min-height:38px;font:inherit;font-weight:700;font-size:14px;background:var(--surface2);color:var(--muted);cursor:pointer;padding:0;font-variant-numeric:tabular-nums}
+.bg-c.ok{background:#DCEBC8;color:#27500A}.bg-c.warn{background:#F8DFAE;color:#633806}.bg-c.bad{background:#F2B3B3;color:#791F1F}
+.bg-c.now{box-shadow:inset 0 0 0 2px var(--ink)}.bg-c.sel{outline:3px solid var(--accent);outline-offset:-3px}
+.ln{margin:10px 0 4px}.ln-r{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px;align-items:center;margin-top:4px}
+.ln-m{display:grid;grid-template-columns:repeat(12,1fr);font-size:10px;color:var(--muted);text-align:center}
+.ln-l{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:5px;align-items:center}
+.ln-b{position:relative;height:24px;background:var(--surface2);border-radius:5px;overflow:hidden}
+.ln-s{position:absolute;top:2px;bottom:2px;border-radius:4px;color:#fff;font-size:11px;font-weight:700;font-style:normal;padding-left:4px;line-height:20px;overflow:hidden}
+.ln-hl{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.08);box-shadow:inset 0 0 0 1.5px var(--accent)}.ln-now{position:absolute;top:0;bottom:0;width:2px;background:var(--bad)}
 .impl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
 .sb-addl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .sb-addl small{grid-column:1;color:var(--muted)}.sb-addl .btn{grid-column:2;grid-row:1/span 2}
@@ -1796,6 +1809,7 @@ function renderPlan(){
   const today=Date.UTC(d1.getFullYear(),d1.getMonth(),d1.getDate()), dd=t=>fmtDat(plIso(t)), dk=t=>{const x=new Date(t);return String(x.getUTCDate()).padStart(2,'0')+'.'+String(x.getUTCMonth()+1).padStart(2,'0')+'.'};
   const LIM=Object.fromEntries(Z.map(z=>[z.id,[+z.max||1,+z.ideal||0]])), dis=canWrite?'':' disabled';
   const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'], MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const MS=[...Array(12)].map((_,i)=>[Date.UTC(Y,M0+i,1),Date.UTC(Y,M0+i+1,1)]);
   const occ=(k,t)=>G.reduce((n,g)=>n+g.P.filter(q=>q.k===k&&q.a<=t&&q.b>t).reduce((m,q)=>m+q.n,0),0);
   const yl=()=>{let h='';for(let yy=new Date(lo).getUTCFullYear()+1;Date.UTC(yy,0,1)<hi;yy++)h+=`<i class="sb-yl" style="left:${pc(Date.UTC(yy,0,1))}%"></i>`;return h+(today>=lo&&today<hi?`<i class="sb-now" style="left:${pc(today)}%" title="heute"></i>`:'')};
   /* Farbe bleibt beim Verschieben gleich: Reihenfolge wie im Zuchtbuch, nicht nach Datum */
@@ -1818,7 +1832,6 @@ function renderPlan(){
         h+=`<i class="sb-w pol" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%" title="Pollen-Gefahr"></i>`;
         msgs.push(['pol',a,`<b>Pollen-Gefahr im ${esc(nm)}</b> ${dd(a)} bis ${dd(b)}: ${esc(w.g.name)} steht im Wuchs, während ${esc(pp.g.name)} ${pp.z?'blüht (Zwitter-Pollen möglich)':'bestäubt wird'}. Wuchs in einen anderen Schrank stellen.`])}));
     }
-    strips+=`<div class="sb-sn">${nm}<small>${id?id+'–'+mx:mx}</small></div><div class="sb-st" role="img" aria-label="Belegung ${nm}">${h}${yl()}</div>`;
     const o=occ(k,today), ts=[...new Set(G.flatMap(g=>g.P.filter(q=>q.k===k&&q.b>today).map(q=>q.b)))].sort((a,b)=>a-b), fr=o?ts.find(t=>occ(k,t)===0):null;
     now.push(`<b>${nm}</b> ${o?`${o} von ${mx}${fr?' · frei ab '+dd(fr):''}`:'frei'}`);
   });
@@ -1880,8 +1893,10 @@ function renderPlan(){
           if(plMax(G2,k,s,t)<=lim&&s2<s0)plSugs.push({id:g.id,txt:`${g.name} mit ${v} statt ${q.n} Pflanzen`,sub:`Feld «${PL_FLD[q.f]}» auf ${v}${s2===0?' · dann nirgends mehr ein Engpass':' · anderswo bleibt noch etwas eng'}`,patch:{[q.f]:v}})}}
       });
       sg=`<div class="sh-h">Was hilft</div>${plSugs.map((x,i)=>`<button type="button" class="sh-sug" data-plprev="${i}"><span>${esc(x.txt)}<small>${esc(x.sub)}</small></span><span class="go">Vorschau ›</span></button>`).join('')||'<div class="hint">Kein Vorschlag passt ohne neuen Engpass (Grows, die schon laufen, lassen sich nicht verschieben).</div>'}<div class="hint" style="margin-top:6px">Oder ein Reserve-Zelt für diese Zeit einplanen.</div>`}
+    const LG=G.filter(g=>g.P.some(q=>q.k===k&&q.b>lo&&q.a<hi));
+    const lanes=`<div class="ln"><div class="ln-r ln-h"><span></span><div class="ln-m">${MS.map(([a])=>`<span>${MON[new Date(a).getUTCMonth()].slice(0,1)}</span>`).join('')}</div></div>${LG.map(g=>`<div class="ln-r"><span class="ln-l" title="${esc(g.name)}"><b class="sb-gc" style="background:${g.col}"></b>${esc(g.name)}</span><div class="ln-b"><i class="ln-hl" style="left:${pc(s)}%;width:${Math.max(.5,pc(t)-pc(s))}%"></i>${g.P.filter(q=>q.k===k&&q.b>lo&&q.a<hi).map(q=>`<i class="ln-s" style="left:${pc(q.a)}%;width:${Math.max(.8,pc(q.b)-pc(q.a))}%;background:${g.col}" title="${esc(q.ph)}: ${dk(q.a)} bis ${dd(q.b)}, ${q.n}">${pc(q.b)-pc(q.a)>5?q.n:''}</i>`).join('')}${today>=lo&&today<hi?`<i class="ln-now" style="left:${pc(today)}%"></i>`:''}</div></div>`).join('')||'<div class="hint">In diesem Jahr ist nichts in diesem Schrank.</div>'}</div>`;
     sheet=`<div class="sb-sheet sb-np" role="region" aria-label="Aufschlüsselung"><div class="sh-top"><div><b>${esc(nm)}</b> · ${dk(s)} bis ${dd(t)}<small>${tot} von ${mx} Plätzen${id?` (ideal ${id})`:''}</small></div><button type="button" class="btn" data-plshut="1" aria-label="Schliessen">✕</button></div>
-      <div class="sh-bar">${bar}<i style="left:${Math.min(100,mx/Math.max(tot,mx)*100)}%"></i></div>${li}${dl}
+      ${lanes}<div class="sh-h">${dk(s)} bis ${dd(t)}</div>${li}${dl}
       ${est?`<div class="hint" style="margin-top:4px">* Feld leer, Standard: ${SD.gesaet} gesät, beim 1. Umtopfen ${SD.raus1} weniger, danach ${SD.wuchsN}. Im Eintrag unter «Zeitraum» eintragen.</div>`:''}${sg}</div>`}
   const notIn=[...runs.values()].filter(r=>(r.typ==='batch'||r.typ==='pflanze')&&r.imPlan!==true&&statOf(r)!=='abgeschlossen'&&(r.typ==='batch'||plTs(r.startGrow)!=null)).sort((a,b)=>String(a.sorte).localeCompare(String(b.sorte))||(a.order||0)-(b.order||0));
   const inNoDate=[...runs.values()].filter(r=>r.imPlan===true&&!plTs(r.startGrow));
@@ -1906,15 +1921,21 @@ function renderPlan(){
         <div class="hint">Direkt ins Blühzelt: Wuchs-Wochen 0, oder «Wuchs im» auf das Blühzelt stellen. Samenlauf mit 12/12 im Samen-Schrank: «Blüte im» auf den Samen-Schrank und «Samenlauf» ankreuzen.</div>
         </details>`}
         <div class="sh-btns" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn" data-plcard="${esc(g.mom)}">Eintrag öffnen</button>${canWrite&&!g.isS?`<button type="button" class="btn" data-implan="${esc(g.id)}">Aus Planung nehmen</button>`:''}${canWrite&&g.isS?`<button type="button" class="btn" data-splan="${esc(r._mom+'|'+r._nr)}">Aus Planung nehmen</button>`:''}</div></div>`}else plGrowSel=null}
+  /* Belegung als Monatsraster (Übersicht): Zahl = höchste Belegung im Monat. Antippen zeigt die Spuren pro Grow. */
+  let grid=`<div class="bg-r bg-h"><span></span>${MS.map(([a])=>{const x=new Date(a);return `<span>${MON[x.getUTCMonth()]}${x.getUTCMonth()===0?`<small>${String(x.getUTCFullYear()).slice(2)}</small>`:''}</span>`}).join('')}</div>`;
+  Z.forEach(z=>{const [mx,id]=LIM[z.id];
+    grid+=`<div class="bg-r"><button type="button" class="bg-n" data-plsel="${esc(z.id)}|${MS[0][0]}|${MS[11][1]}">${esc(z.name)}<small>${id?id+'–'+mx:mx} Plätze</small></button>${MS.map(([a,b])=>{const n=plMax(G,z.id,a,b),lv=n>mx?'bad':id&&n>id?'warn':n>0?'ok':'',cur=today>=a&&today<b,sl=plSel&&plSel.k===z.id&&plSel.s===a&&plSel.t===b;
+      return `<button type="button" class="bg-c ${lv}${cur?' now':''}${sl?' sel':''}" data-plsel="${esc(z.id)}|${a}|${b}" title="${esc(z.name)}, ${MONL[new Date(a).getUTCMonth()]}: höchstens ${n} von ${mx}">${n||'–'}</button>`}).join('')}</div>`});
   const nEst=inY.filter(g=>g.nEst);
   if(nEst.length)msgs.push(['warn',-1,`<b>Bei ${nEst.length} ${nEst.length===1?'Grow':'Grows'} fehlen Pflanzenzahlen.</b> Standard: ${SD.gesaet} gesät, beim 1. Umtopfen ${SD.raus1} weniger, danach ${SD.wuchsN}. <span class="hint">${esc(nEst.map(g=>g.name).join(', '))}</span>`]);
   const leg=`<span><i class="s-a"></i>Anzucht</span><span><i class="s-w"></i>Wuchs</span><span><i class="s-b"></i>Blüte</span><span><i class="s-s"></i>Samen</span><span><i class="lgm"></i>Medizin</span><span><i class="lgz"></i>Zucht</span>`;
   const body=`<div class="sb-yr"><button class="btn" type="button" data-plyear="-3" aria-label="3 Monate zurück">‹</button><b>${rng}</b><button class="btn" type="button" data-plyear="3" aria-label="3 Monate vor">›</button>${plOff?`<button class="btn" type="button" data-plyear="0">Heute</button>`:''}<button class="btn sb-np" type="button" data-plprint="1" style="margin-left:auto" aria-label="Drucken">🖨<span class="sb-pt"> Drucken</span></button><span class="sb-ponly">Stand ${dd(today)}</span></div>
    <div class="sb-msg sb-np" style="margin:0 0 12px"><div class="ok">Heute: ${now.join(' · ')}</div></div>
+   <div class="sb-sec" style="margin-top:4px">Belegung</div><div class="bg" role="table" aria-label="Belegung pro Monat">${grid}</div>
+   <div class="hint" style="margin:4px 0 10px">Zahl = höchste Belegung im Monat. Grün passt, gelb über ideal, rot zu voll. Antippen zeigt, welche Grows drin sind.</div>
    <div class="sb-g2"><div></div><div class="sb-mo">${months}</div>
-    <div class="sb-sec">Belegung</div><div class="sb-sec"></div>${strips}
     <div class="sb-sec">Grows</div><div class="sb-sec"></div>${rows||'<div></div><div class="hint">In diesem Zeitraum ist nichts mit «Start Grow» eingetragen.</div>'}</div>
-   <div class="sb-leg">${leg}<span><i class="lgc"></i>Belegung: Farbe = Grow</span><span><i class="lgo warn"></i>über ideal</span><span><i class="lgo bad"></i>zu voll</span><span><i class="sb-wl pol"></i>Pollen-Gefahr</span></div>
+   <div class="sb-leg">${leg}<span><i class="sb-wl pol"></i>Pollen-Gefahr</span></div>
    ${eng.length?`<h3 class="pl-sub">Engpässe</h3><div class="hint">Antippen zeigt, welche Grows es sind und was hilft.</div><div class="sb-engl">${eng.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div>`:''}${engPast?`<div class="hint" style="margin-top:6px">${engPast} ${engPast===1?'früherer Engpass':'frühere Engpässe'}: in der Belegung antippen.</div>`:''}
    ${msgs.length?`<div class="sb-msg">${msgs.sort((a,b)=>a[1]-b[1]).map(([c,,t])=>`<div class="${c}">${t}</div>`).join('')}</div>`:''}
    <h3 class="pl-sub">Was als Nächstes kommt</h3>${ag||'<div class="hint" style="margin-top:6px">Nichts geplant.</div>'}
