@@ -1511,7 +1511,7 @@ function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#
    12/12 = Ende Bloom minus Blütezeit. Fehlt etwas: Wuchs 6 Wochen, Blüte 9,5 Wochen (dann «ca.»).
    Die Plätze pro Schrank liegen im Eintrag «_plan» (schrank) und reisen mit jeder Sicherung mit. */
 /* Angezeigt werden 12 Monate ab 3 Monaten vor heute. ‹ › verschieben um 3 Monate, «Heute» setzt zurück. */
-const sOpen=new Set();
+const sOpen=new Set(), zrOpen=new Set();
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.dataset||!d.dataset.snk)return;const k=d.dataset.snk;if(d.open){sOpen.add(k);sOpen.delete('-'+k)}else{sOpen.delete(k);sOpen.add('-'+k)}},true);
 let plClr=null, plGrowSel=null, sDelAsk=null, planDoc=null, plOpen=false, plOff=0, plHtml='', plSel=null, plPrev=null, plSugs=[];
 /* Jeder Grow hat eine feste Farbe (Reihenfolge nach Start). */
@@ -2180,7 +2180,7 @@ function viewHtml0(r){
     ${(()=>{if(r.ablauf&&r.ablauf.length)return '';const g=plTs(r.startGrow)!=null?plGrow1(r):null;if(!g)return '';const bwv=+r.wochen>0?+r.wochen:sortWo(r.sorte);
       return `<div class="hint">${r.umstellung?`Ende Blüte: <b>${fmtDat(plIso(g.end))}</b> (${String(Math.round((g.end-g.flip)/DAYMS/7*2)/2).replace('.',',')} Wochen ${+r.wochen>0?'Blütezeit dieses Eintrags':bwv?'Blütezeit der Sorte':'Standard-Blütezeit'}).`:r.endeBloom?`Bisher eingetragen: Ende Bloom ${fmtDat(r.endeBloom)}. Trag den Beginn der Blüte ein, dann rechnet die App das Ende selbst.`:'Beginn der Blüte eintragen, das Ende rechnet die App mit der Blütezeit.'}</div>`})()}
     ${r.typ==='batch'||r.typ==='pflanze'?abHtml(r.id):''}
-    <div${r.ablauf&&r.ablauf.length?' hidden':''}>
+    <details class="pg-auto zr-auto" data-zr="${esc(r.id)}"${r.ablauf&&r.ablauf.length?' hidden':''}${zrOpen.has(r.id)?' open':''}><summary>Einzelne Werte ändern (Wochen, Schränke, Pflanzen, Samenlauf)</summary>
     <div class="two"><div class="fld"><label for="f-anzwo">Anzucht-Wochen</label><input id="f-anzwo" data-f="anzWo" type="number" step="0.5" min="1" max="10" placeholder="${plStd().anzWo}" value="${esc(r.anzWo)}"${dis}></div>
     ${r.typ==='batch'?`<div class="fld"><label for="f-u1wo">1. Umtopfen nach Wochen</label><input id="f-u1wo" data-f="umtopf1Wo" type="number" step="0.5" min="0.5" max="10" placeholder="${plStd().umtopf1Wo}" value="${esc(r.umtopf1Wo)}"${dis}></div>`:''}</div>
     <div class="two"><div class="fld"><label for="f-wuwo">Wuchs-Wochen (${esc(tn('wuchs'))})</label><input id="f-wuwo" data-f="wuchsWo" type="number" step="0.5" min="0" max="30" placeholder="${plStd().wuchsWo}" value="${esc(r.wuchsWo)}"${dis}></div>
@@ -2197,8 +2197,8 @@ function viewHtml0(r){
     <div class="fld"><label for="f-wuin">Wuchs im</label><select id="f-wuin" data-f="wuchsIn"${dis}>${blOpts(r.wuchsIn,'wuchs')}</select></div>
     <div class="fld"><label for="f-blin">Blüte im</label><select id="f-blin" data-f="bluteIn"${dis}>${blOpts(r.bluteIn)}</select></div></div>
     <label class="chkl"><input type="checkbox" data-f="samenlauf"${r.samenlauf?' checked':''}${dis}><span>Samenlauf<br><span class="hint">Samenpflanzen und Bestäuber bleiben im ${esc(tn('samen'))}.${!r.samenlauf&&plSeedAuto(r)?' Wird schon über Nachkommen als Samenlauf erkannt.':''}</span></span></label>
-    </div>
-    <div class="hint" style="margin-top:6px">Für die Schrankbelegung unter «📋 Planung».</div></div>
+    </details>
+    <div class="hint" style="margin-top:6px">Für die Schrankbelegung unter «📋 Planung». Die Blütezeit in Wochen trägst du bei den Merkmalen ein; ohne Eintrag nimmt die App die der Sorte.</div></div>
   <div class="sec"><h4>Duftkarte</h4><div class="dk-link"><button class="btn" type="button" data-duft="${esc(r.id)}">Duftkarte öffnen →</button><span class="dk-val">${duftAvg(r)==null?'Noch nicht bewertet.':'Duft-Ø <b>'+duftAvg(r).toFixed(1)+'</b> · '+duftPlants(r).length+' Pflanze'+(duftPlants(r).length===1?'':'n')+' · beste Summe <b>'+duftBest(r)+'</b> von '+DUFT_MAX}</span></div>${duftList(r)}<div class="hint" style="margin-top:6px">Der Batch wird pro Pflanze bewertet, dazu gibt es eine Zusammenfassung. Das ist die Bewertung des Endprodukts. Die Pflanze (Woche 5 bis 6) bewertest du oben bei den Merkmalen. Sobald dort Noten stehen, zählt der Duft-Ø als neunte Note im Gesamt-Ø.</div></div>
   <div class="sec"><h4>Düngerplan</h4><a class="btn" href="${dgUrl(r)}">Düngerplan für diesen Eintrag öffnen →</a><div class="hint" style="margin-top:6px">Übernimmt Sorte, Start Grow und Blütezeit. Die Datei Canna-bank_Duengerplan.html muss im selben Ordner liegen.</div></div>
   <div class="sec"><h4>Entscheid</h4><div class="seg">${ENT.map(e=>`<button type="button" class="${e[0]}" data-ent="${e[0]}" aria-pressed="${r.entscheid===e[0]}"${dis}>${e[1]}</button>`).join('')}</div>
@@ -2561,7 +2561,8 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t.tagName==='INPUT')form[t.dataset.a]=t.value});
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.matches)return;
-  if(d.matches('details.key')){if(d.open)openKeys.add(d.dataset.key);else openKeys.delete(d.dataset.key)}},true);
+  if(d.matches('details.key')){if(d.open)openKeys.add(d.dataset.key);else openKeys.delete(d.dataset.key)}
+  if(d.matches('details.zr-auto')){if(d.open)zrOpen.add(d.dataset.zr);else zrOpen.delete(d.dataset.zr)}},true);
 document.addEventListener('keydown',ev=>{if(lb){lbKey(ev);return}if(duftId){if(ev.key==='Escape')closeDuft();return}if(treeSorte){if(ev.key==='Escape')closeTree();return}if(plOpen){if(ev.key==='Escape'){if(plSel||plGrowSel){plSel=null;plPrev=null;plGrowSel=null;renderPlan()}else closePlan()}return}if(ev.key==='Escape'&&(sel||mode==='add'))closeLayer()});
 
 /* ---------- Start ---------- */
