@@ -27,6 +27,8 @@ function saveSettings(baseDir, s) {
   fs.writeFileSync(path.join(baseDir, 'Zuchtbuch-Einstellungen.json'), JSON.stringify(s, null, 2));
 }
 const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+// Sicherungsordner darf nicht im Datenordner liegen (und umgekehrt), sonst kopiert sich der Ordner in sich selbst
+const nested = (a, b) => { const x = path.resolve(a).toLowerCase() + path.sep, y = path.resolve(b).toLowerCase() + path.sep; return x.startsWith(y) || y.startsWith(x); };
 
 // "*:\Zuchtbuch-Daten" = auf jedem Laufwerk suchen, auf dem es den Ordner gibt (Stick mit wechselndem Buchstaben)
 function expandMirrors(list, primary, opt) {
@@ -41,9 +43,9 @@ function expandMirrors(list, primary, opt) {
         const p = path.join(roots(L), rest);
         let ok = false;
         try { ok = fs.statSync(p).isDirectory(); } catch (x) {}
-        if (ok && !same(p, primary) && !out.some(o => same(o, p))) out.push(p);
+        if (ok && !nested(p, primary) && !out.some(o => same(o, p))) out.push(p);
       }
-    } else if (!same(e, primary) && !out.some(o => same(o, e))) out.push(e);
+    } else if (!nested(e, primary) && !out.some(o => same(o, e))) out.push(e);
   }
   return out;
 }
