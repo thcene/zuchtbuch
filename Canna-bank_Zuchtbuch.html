@@ -1603,10 +1603,10 @@ function plGrow1(r,Z,SD){Z=Z||plZelte();SD=SD||plStd();{
       r.ablauf.forEach((st,i)=>{const ph=AB_PH[st.ph]?st.ph:'wuchs', wo=+st.wo>0?+st.wo:(ph==='wuchs'?(i===0?aw:SD.wuchsWo):ph==='samen'?bw+2:bw), ax=i>0?plTs(st.ab):null;
         if(ax!=null&&ax>=a)t0=ax;
         /* Ende: festes «bis» > Beginn der nächsten Station (wenn dort «ab» steht) > Dauer */
-        const nx=r.ablauf[i+1], nxa=nx?plTs(nx.ab):null, bx=plTs(st.bis), b=bx!=null&&bx>t0?bx:(nxa!=null&&nxa>t0?nxa:t0+Math.round(wo*7)*DAYMS), z=Z.find(x=>x.id===st.z)||null, zr=z?(z.rollen||[]):[], nm=z?z.name:'kein Schrank';
+        const nx=r.ablauf[i+1], nxa=nx?plTs(nx.ab):null, bx=plTs(st.bis), um=st.um&&f!=null&&ph!=='wuchs', b=bx!=null&&bx>t0?bx:(nxa!=null&&nxa>t0?nxa:um?Math.max(t0+DAYMS,f+bd+(ph==='samen'?14*DAYMS:0)):t0+Math.round(wo*7)*DAYMS), z=Z.find(x=>x.id===st.z)||null, zr=z?(z.rollen||[]):[], nm=z?z.name:'kein Schrank';
         const pf=st.n>0?Math.round(+st.n):(prev!=null?prev:(isB?(r.gesaet>0?Math.round(+r.gesaet):SD.gesaet):nK)), sam=ph==='bluete'&&st.sam>0?Math.min(pf,Math.round(+st.sam)):0, body=pf-sam;
         if(ph!=='wuchs'&&f==null)f=t0;
-        if(body>0)P.push({k:z?z.id:null,a:t0,b,n:body,pf:body,ph:nm+' · '+(st.lb?(isS?'Bewurzeln':'Anzucht'):AB_PH[ph]),c:ph==='samen'?'s':ph==='bluete'?(zr.includes('bluete')?'b':'x'):(zr.includes('anz')?'a':'w'),si:i,role:ph});
+        if(body>0)P.push({k:z?z.id:null,a:t0,b,n:body,pf:body,ph:nm+' · '+(st.lb?(isS?'Bewurzeln':'Anzucht'):AB_PH[ph]+(st.um?' (Umzug)':'')),c:ph==='samen'?'s':ph==='bluete'?(zr.includes('bluete')?'b':'x'):(zr.includes('anz')?'a':'w'),si:i,role:ph});
         if(sam){const sz=plZfor('samen',Z);P.push({k:sz?sz.id:null,a:t0,b:b+14*DAYMS,n:sam,pf:sam,ph:(sz?sz.name:'?')+' · Samen (bestäubt)',c:'s',si:i,role:'samen',par:true});seedN+=sam}
         if(ph==='samen')seedN+=pf;
         prev=pf;t0=b});
@@ -1793,16 +1793,18 @@ function abG(id){const r=/~S\d+$/.test(id)?schnittRuns().find(x=>x.id===id):runs
 const wk=ms=>Math.round(ms/DAYMS/7*2)/2;
 /* Ablauf immer von Hand: 1 Anzucht (Wochen, Schrank) → 2 Wuchs (ab wann, Schrank, optional) → 3 Blüte (ab wann, Schrank). Ende Blüte = Beginn + Blütezeit. */
 function ab3Of(rec,g){
-  const P=g.P.filter(q=>!q.par).sort((x,y)=>x.a-y.a), veg=P.filter(q=>q.role==='anz'||q.role==='wuchs'), bl=P.find(q=>q.role==='bluete')||P.find(q=>q.role==='samen'),
+  const P=g.P.filter(q=>!q.par).sort((x,y)=>x.a-y.a), veg=P.filter(q=>q.role==='anz'||q.role==='wuchs'), L=Array.isArray(rec.ablauf)?rec.ablauf:[], bi=L.findIndex(x=>x.ph!=='wuchs'&&!x.um), bl=(bi>=0&&P.find(q=>q.si===bi))||P.find(q=>q.role==='bluete')||P.find(q=>q.role==='samen'),
     sd=bl&&bl.role==='bluete'?g.P.find(q=>q!==bl&&q.role==='samen'&&q.a===bl.a):null, A=veg[0], W=veg[1];
   return {A:{z:A&&A.k||'',wo:A?wk(A.b-A.a):0,n:A?A.pf:null},W:W?{z:W.k||'',ab:plIso(W.a),n:W.pf}:{z:'',ab:'',n:null},
-    B:bl?{z:bl.k||'',ab:plIso(bl.a),n:bl.pf+(sd?sd.pf:0),sam:sd?sd.pf:null}:{z:'',ab:'',n:null,sam:null}}}
+    B:bl?{z:bl.k||'',ab:plIso(bl.a),n:bl.pf+(sd?sd.pf:0),sam:sd?sd.pf:null}:{z:'',ab:'',n:null,sam:null},
+    X:L.map((x,i)=>x.um?{z:x.z||'',ab:x.ab||'',n:x.n,si:i}:null).filter(Boolean)}}
 function ab3Build(S){const L=[{ph:'wuchs',lb:1,z:S.A.z,wo:S.A.wo,n:S.A.n}];if(S.W.z)L.push({ph:'wuchs',z:S.W.z,ab:S.W.ab,n:S.W.n});
-  const zb=plZelte().find(z=>z.id===S.B.z),rl=zb?zb.rollen||[]:[];L.push({ph:rl.includes('samen')&&!rl.includes('bluete')?'samen':'bluete',z:S.B.z,ab:S.B.ab,n:S.B.n,sam:S.B.sam>0?S.B.sam:null});return L}
+  const zb=plZelte().find(z=>z.id===S.B.z),rl=zb?zb.rollen||[]:[];L.push({ph:rl.includes('samen')&&!rl.includes('bluete')?'samen':'bluete',z:S.B.z,ab:S.B.ab,n:S.B.n,sam:S.B.sam>0?S.B.sam:null});
+  (S.X||[]).forEach(x=>{const zx=plZelte().find(z=>z.id===x.z),rx=zx?zx.rollen||[]:[];L.push({ph:rx.includes('samen')&&!rx.includes('bluete')?'samen':'bluete',um:1,z:x.z,ab:x.ab,n:x.n})});return L}
 function ab3Set(S,st,k,v,start){const add=wo=>plIso(start+Math.round(wo*7)*DAYMS);
   if(st==='A'&&k==='wo'){S.A.wo=v>0?v:0;if(S.W.z)S.W.ab=add(S.A.wo);else S.B.ab=add(S.A.wo);return}
   if(st==='W'&&k==='z'&&v&&!S.W.z)S.W.ab=add(S.A.wo);
-  S[st][k]=v}
+  (st[0]==='X'?S.X[+st.slice(1)]:S[st])[k]=v}
 function abHtml(id){
   const dd=t=>fmtDat(plIso(t)), rec=abRec(id), g=abG(id), ro=canWrite?'':' disabled';if(!rec)return '';
   if(!g)return `<div class="ab"><div class="sh-h">Ablauf</div><div class="hint">Erst «${/~S\d+$/.test(id)?'Geschnitten am':'Start Grow'}» eintragen, dann erscheint hier der Ablauf.</div></div>`;
@@ -1817,14 +1819,17 @@ function abHtml(id){
   const r2=row(2,'Nächste Station (Wuchs)',`<div class="fld"><label>Schrank</label><select data-ab3="W|z"${ro}>${zo(S.W.z,'– keine, direkt in die Blüte –')}</select></div>${S.W.z?`<div class="fld"><label>ab</label><input type="date" data-ab3="W|ab" value="${esc(S.W.ab)}"${ro}></div>${nf('W',S.W.n)}`:''}`,wq?`bis ${dd(wq.b)} · ${wk(wq.b-wq.a)} Wochen`:'');
   const r3=row(3,'Blüte (12/12)',`<div class="fld"><label>Schrank</label><select data-ab3="B|z"${ro}>${zo(S.B.z)}</select></div><div class="fld"><label>ab</label><input type="date" data-ab3="B|ab" value="${esc(S.B.ab)}"${ro}></div>${nf('B',S.B.n)}
     <div class="fld"><label>davon Samen</label><input type="number" min="0" step="1" data-ab3="B|sam" value="${esc(S.B.sam)}" placeholder="0"${ro}></div>`,(bq?`Ende ${dd(bq.b)} · ${wk(bq.b-bq.a)} Wochen (${bwSrc}). `:'')+'«davon Samen» kommen parallel zum Bestäuben in den Samen-Schrank.');
+  const rx=S.X.map((x,j)=>{const q=g.P.find(o=>o.si===x.si&&!o.par);return `<div class="ab-row"><div class="ab-h"><b class="ab-nr">${4+j}</b><b style="flex:1">Umzug während der Blüte</b>${canWrite?`<button type="button" class="btn ab-b" data-ab3del="${j}" aria-label="Umzug löschen">✕</button>`:''}</div>
+    <div class="ab-f"><div class="fld"><label>Schrank</label><select data-ab3="X${j}|z"${ro}>${zo(x.z)}</select></div><div class="fld"><label>ab</label><input type="date" data-ab3="X${j}|ab" value="${esc(x.ab)}"${ro}></div>${nf('X'+j,x.n)}</div>
+    ${q?`<div class="hint">bis ${dd(q.b)} · ${wk(q.b-q.a)} Wochen</div>`:''}</div>`}).join('')+(canWrite?`<button type="button" class="btn" data-ab3add="1" style="margin-top:8px">+ Umzug (z. B. ins Samenzelt und zurück)</button>`:'');
   const r4=isS||!canWrite||!runs.has(id)?'':`<div class="ab-row"><div class="ab-h"><b class="ab-nr">✂</b><b style="flex:1">Stecklinge schneiden → neue Linie</b></div>
     <div class="ab-f"><div class="fld"><label>geschnitten am</label><input type="date" data-ab3c="d" value="${plIso(g.start+28*DAYMS)}"></div><div class="fld"><label>Anzahl</label><input type="number" min="1" step="1" data-ab3c="n" placeholder="1"></div>
     <div class="fld"><label>&nbsp;</label><button type="button" class="btn" data-ab3cut="1">✂ Anlegen</button></div></div>
     <div class="hint">Vorschlag: Lebenswoche 5 (${dd(g.start+28*DAYMS)}). Die Stecklinge bekommen unter «Stecklinge» eine eigene Nummer mit eigenem Ablauf, den du gleich wie hier einträgst.</div></div>`;
   return `<div class="ab" data-abid="${esc(id)}"><div class="sh-h">Ablauf</div>
     ${on?'':`<div class="hint" style="margin-bottom:6px;color:var(--warn,#b7791f)">Noch nicht festgelegt, das ist nur ein Vorschlag. Sobald du ein Feld änderst oder «✓ So übernehmen» tippst, gilt genau das hier.${canWrite?` <button type="button" class="btn" data-ab3ok="1">✓ So übernehmen</button>`:''}</div>`}
-    ${bad?'<div class="hint" style="color:var(--bad)">Die Blüte beginnt vor dem Wuchs. Bitte Daten prüfen.</div>':''}
-    ${r1}${r2}${r3}${r4}</div>`;
+    ${bad||S.X.some((x,j)=>x.ab&&plTs(x.ab)<=plTs(j?S.X[j-1].ab:S.B.ab))?'<div class="hint" style="color:var(--bad)">Die Daten stimmen nicht in der Reihenfolge (jede Station muss später beginnen als die davor). Bitte prüfen.</div>':''}
+    ${r1}${r2}${r3}${rx}${r4}</div>`;
 }
 function abSet(id,L){if(/~S\d+$/.test(id))plSave(id,{ablauf:L});else save(id,{ablauf:L});if(plOpen)renderPlan()}
 function renderPlan(){
@@ -1867,7 +1872,7 @@ function renderPlan(){
         if(q.role!=='wuchs'&&pr.role==='wuchs')E.push({t:q.a,i:'🌙',c:q.c==='s'?'s':'b',x:q.k===pr.k?`${g.name}: 12/12 im ${zn(q.k)}`:`${g.name} → ${zn(q.k)}, 12/12`,s:pp(q)+raus+(g.isB&&!g.r.fem&&!g.r.seed&&q.role==='bluete'?' · Männchen sofort raus, sobald sichtbar':'')});
         else E.push({t:q.a,i:'➡',c:q.c==='s'?'s':q.c==='b'||q.c==='x'?'b':'w',x:q.k===pr.k?`${g.name}: nächste Station`:`${g.name} → ${zn(q.k)}`,s:pp(q)+raus})});
       g.P.filter(q=>q.par).forEach(q=>E.push({t:q.a,i:'🐝',c:'s',x:`${g.name}: ${q.pf} zum Bestäuben → ${zn(q.k)}`,s:'12/12'}));
-      g.P.filter(q=>q.role==='samen').forEach(q=>{E.push({t:q.a+14*DAYMS,i:'✿',c:'s',x:`Pollen fliegt: ${g.name}`,s:`ab jetzt kein Wuchs im ${zn(q.k)}`});E.push({t:q.b,i:'🫘',c:'s',x:`${g.name}: Samen ernten`,s:''})});
+      g.P.filter(q=>q.role==='samen').forEach((q,i)=>{if(!i)E.push({t:q.a+14*DAYMS,i:'✿',c:'s',x:`Pollen fliegt: ${g.name}`,s:`ab jetzt kein Wuchs im ${zn(q.k)}`});if(q.par||q===M[M.length-1])E.push({t:q.b,i:'🫘',c:'s',x:`${g.name}: Samen ernten`,s:''})});
       const L=M[M.length-1];if(L&&L.role==='bluete')E.push({t:L.b,i:'✂',c:'b',x:`${g.name} ernten`,s:''});
       return}
     E.push({t:g.start,i:'🌱',c:'a',x:g.isS?`${g.name}: Stecklinge schneiden`:`${g.name}: Start`,s:g.isB?`${g.nG} säen`:g.isS?`${g.nK} Stück, bewurzeln (${tn('anz')})`:tn('anz')});
@@ -1932,7 +1937,7 @@ function renderPlan(){
     wb+=`<div class="wb-r wb-z"><button type="button" class="wb-n" data-plsel="${esc(z.id)}|${wLo}|${wHi}">${esc(z.name)}<small>${id?id+'–':''}${mx} Plätze</small></button><div class="wb-o">${WK.map(([a,b])=>{const n=plMax(G,z.id,a,b),lv=n>mx?'bad':id&&n>id?'warn':n>0?'ok':'',cur=today>=a&&today<b,sl=plSel&&plSel.k===z.id&&plSel.s===a&&plSel.t===b;
       return `<button type="button" class="bg-c ${lv}${cur?' now':''}${sl?' sel':''}" data-plsel="${esc(z.id)}|${a}|${b}" title="${esc(z.name)}, ${dk(a)} bis ${dd(b-DAYMS)}: ${n} von ${mx}">${n||''}</button>`}).join('')}</div></div>`;
     const LG=G.filter(g=>g.P.some(q=>q.k===z.id&&q.b>wLo&&q.a<wHi));
-    wb+=LG.map(g=>`<div class="wb-r"><button type="button" class="sb-rn" data-plgrow="${esc(g.id)}" title="Planen"><b class="sb-gc" style="background:${g.col}"></b><span>${esc(g.name)}</span></button><div class="wb-t">${g.P.filter(q=>q.k===z.id&&q.b>wLo&&q.a<wHi).map(q=>{const l=wx(q.a),w=wx(q.b)-l,cut=(q.c==='b'||q.c==='x')&&q.b<=wHi;
+    wb+=LG.map(g=>`<div class="wb-r"><button type="button" class="sb-rn" data-plgrow="${esc(g.id)}" title="Planen"><b class="sb-gc" style="background:${g.col}"></b><span>${esc(g.name)}</span></button><div class="wb-t">${g.P.filter(q=>q.k===z.id&&q.b>wLo&&q.a<wHi).map(q=>{const l=wx(q.a),w=wx(q.b)-l,cut=(q.c==='b'||q.c==='x')&&q.b<=wHi&&!g.P.some(o=>!o.par&&o!==q&&o.a===q.b);
       return `<i class="${SC[q.c]}" style="left:${l}%;width:${w}%" title="${esc(g.name+' · '+PN[q.c]+' · '+q.n+' Pfl. · '+dd(q.a)+' bis '+dd(q.b))}"><span>${w>14?PN[q.c]+' · ':''}${q.n}</span>${cut&&w>4?'<em>✂</em>':''}</i>`}).join('')}${today>=wLo&&today<wHi?`<i class="wb-now" style="left:${wx(today)}%"></i>`:''}</div></div>`).join('')||'<div class="wb-r"><span></span><div class="wb-t wb-free">frei</div></div>'});
   const mY=t=>{const x=new Date(t);return MONL[x.getUTCMonth()]+' '+x.getUTCFullYear()}, wrng=mY(wLo)+' – '+mY(wHi-DAYMS);
   const nEst=inY.filter(g=>g.nEst);
@@ -2397,6 +2402,9 @@ document.addEventListener('click',ev=>{
   if(t.dataset.sdel){const [mid,nr]=t.dataset.sdel.split('|'),m=runs.get(mid);if(!m)return;
     if(sDelAsk!==t.dataset.sdel){sDelAsk=t.dataset.sdel;renderLayer(true);return}sDelAsk=null;save(mid,{schnitte:(m.schnitte||[]).filter(x=>x.nr!==+nr)});return}
   if(t.dataset.splan){ev.preventDefault();const [mid,nr]=t.dataset.splan.split('|'),m=runs.get(mid);if(!m)return;save(mid,{schnitte:(m.schnitte||[]).map(x=>x.nr===+nr?Object.assign({},x,{imPlan:x.imPlan!==true}):x)});return}
+  if(t.dataset.ab3add||t.dataset.ab3del!==undefined){const w=t.closest('[data-abid]');if(!w)return;const id=w.dataset.abid,rec=abRec(id),g=abG(id);if(!rec||!g)return;const S=ab3Of(rec,g);
+    if(t.dataset.ab3add){const lst=S.X.length?S.X[S.X.length-1]:S.B,sz=(plZfor('samen')||{}).id||'',cz=lst.z===sz?S.B.z:sz,a0=plTs(lst.ab);S.X.push({z:cz===lst.z?'':cz,ab:a0!=null?plIso(a0+14*DAYMS):'',n:null})}
+    else S.X.splice(+t.dataset.ab3del,1);abSet(id,ab3Build(S));return}
   if(t.dataset.ab3ok||t.dataset.ab3cut){const w=t.closest('[data-abid]');if(!w)return;const id=w.dataset.abid,rec=abRec(id),g=abG(id);if(!rec||!g)return;
     if(t.dataset.ab3ok){abSet(id,ab3Build(ab3Of(rec,g)));flash('Ablauf festgelegt.');return}
     const m=runs.get(id);if(!m)return;const d=(w.querySelector('[data-ab3c=d]')||{}).value||plIso(Date.now()),nv=+((w.querySelector('[data-ab3c=n]')||{}).value)||null;
