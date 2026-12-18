@@ -38,7 +38,7 @@ Updates: Beim Start schaut das Programm nach einer neuen Version und fragt nach.
 Beim ersten Start fragt die App in zwei kurzen Schritten nach deinem Setup:
 
 - Schränke: Wie viele Schränke oder Zelte du hast, wie sie heissen, welche Aufgabe sie haben (Anzucht, Wuchs, Blüte, Samen) und wie viele Plätze. Es gibt Vorlagen für 1, 2 oder 3 Zelte. Ein Schrank kann mehrere Aufgaben haben.
-- Deine üblichen Zahlen: wie viele Samen du säst, wie viele beim Umtopfen rausfliegen, wie lange Anzucht, Wuchs und Blüte dauern. Damit rechnet die Planung, wenn bei einem Eintrag nichts steht.
+- Deine üblichen Zahlen: wie viele Samen du säst, wie viele im Wuchs und in der Blüte stehen, wie lange Anzucht, Wuchs und Blüte dauern. Damit rechnet die Planung, wenn bei einem Eintrag nichts steht.
 
 Ändern kannst du das jederzeit in der Planung unter «⚙ Schränke und Standardwerte».
 
@@ -60,7 +60,7 @@ Bei einer einzelnen Pflanze (der Mutter) und bei einem Batch gibt es den Abschni
 
 - Die Mutter ist Ph3.0, der erste Schnitt Ph3.01, der zwölfte Ph3.12.
 - «✂ Neuen Schnitt anlegen» vergibt automatisch die nächste Nummer.
-- Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Beginn Blüte (12/12), in Töpfen, Blüte im Blüte- oder Samen-Schrank, Notiz und «Abgeschlossen».
+- Pro Schnitt trägst du ein: Datum, Anzahl, Bewurzeln (Wochen), Beginn Blüte (12/12), Blüte im Blüte- oder Samen-Schrank, Notiz und «Abgeschlossen».
 - Batch: Die Schnitte heissen B1.01, B1.02 … Im Feld «Von Pflanze» trägst du ein, von welcher Pflanze sie sind (z. B. Nr. 3), praktisch vor dem Outing oder der Selektion.
 - Samenlauf beim Schnitt: Häkchen «Samenlauf (Samen machen)» und «Davon für Samen». Diese Stecklinge kommen zum Bestäuben in den Samen-Schrank, die übrigen blühen normal für die Ernte.
 - Mutter macht Samen, Stecklinge für die Ernte: Bei der Mutter (oder dem Batch) unter «Zeitraum» «Samenlauf» ankreuzen, den Schnitt ohne Samenlauf lassen. Beide stehen getrennt in der Planung.
@@ -76,16 +76,16 @@ Belegung: Ein Raster mit Monaten. Jede Zahl ist die höchste Belegung in diesem 
 - Die Planung ist am Anfang leer. Es erscheint nur, was du selbst aufnimmst:
   - im Eintrag unter «Zeitraum» mit «📋 In Planung aufnehmen», oder
   - in der Planung in der Liste «nicht in der Planung» mit «+ aufnehmen».
+- Belegung pro Woche: Oben in der Planung laufen die Monate waagrecht, jeder Monat in 4 Wochen (1.–7., 8.–14., 15.–21., 22. bis Monatsende). Die Schränke stehen untereinander: Anzucht oben, Samen und Blüte unten. Pro Schrank zeigt die erste Zeile die höchste Belegung der Woche (grün passt, gelb über ideal, rot zu voll), darunter hat jeder Grow eine eigene Spur. So sieht man auch zwei oder drei Sorten gleichzeitig im selben Schrank. ‹ › blättert um 3 Monate.
 - Gerechnet wird mit den Angaben im Eintrag unter «Zeitraum»:
   - Zeiten: Start Grow → Anzucht-Wochen → Wuchs-Wochen → Beginn Blüte (12/12) → Ende. Trägst du den Beginn der Blüte ein, rechnet die App das Ende mit der Blütezeit (Eintrag, sonst Sorte, sonst Standard). Ein Datum bei «Beginn Blüte» geht vor den Wuchs-Wochen. Beispiel: 4 Wochen Anzucht, 5 Wochen Samenzelt, dann Blühzelt = Anzucht-Wochen 4, Wuchs-Wochen 5.
   - Direkt ins Blühzelt: Wuchs-Wochen 0. Oder Wuchs im Blühzelt und dort umstellen: «Wuchs im» auf das Blühzelt.
   - Samenlauf mit 12/12 im Samen-Schrank: «Blüte im» auf den Samen-Schrank und «Samenlauf» ankreuzen.
-  - Pflanzen pro Schritt: gesät, nach 1. Umtopfen, nach 2. Umtopfen (in den Wuchs-Schrank), nach Outing (in den Blüte-Schrank)
-  - Töpfe pro Schritt: bei jedem Schritt «in Töpfen», wenn mehrere Pflanzen in einem Topf stehen. Dann zählt der Platz nach Töpfen (z. B. 12 Pflanzen in 3 Töpfen = 3 Plätze).
+  - Pflanzen pro Phase: gesät (Anzucht), im Wuchs, in der Blüte (nach Outing)
   - Sonstiges: Blüte im Blüte- oder Samen-Schrank, Samenlauf
 - Leere Felder werden mit deinen üblichen Zahlen geschätzt und mit «geschätzt» oder «ca.» markiert.
 - Schränke und Standardwerte änderst du ganz unten in der Planung.
-- Ablauf selbst festlegen (Stationen): Im Fenster «Grow planen» oder im Eintrag unter «Zeitraum» auf «✎ Ablauf selbst festlegen». Dann legst du Station für Station fest: Schrank, Phase (Wuchs, Blüte, Samen), Pflanzen, Töpfe. Beim Wuchs gibst du «bis» ein, bei Blüte und Samen den Beginn «ab (12/12)». Das Ende der Blüte rechnet die App mit der Blütezeit: aus dem Eintrag, sonst dem Durchschnitt der Sorte, sonst dem Standard. Die Station davor endet automatisch dort, wo die Blüte beginnt. Beispiel: 1. Anzucht, Wuchs, bis 08.11. → 2. Samenzelt, Wuchs → 3. Blühzelt, Blüte, ab 13.12. Bei einer Blüte-Station kannst du «davon Samen» eintragen: so viele kommen parallel zum Bestäuben in den Samen-Schrank. «↺ Zurück zu automatisch» stellt wieder auf die einzelnen Felder um.
+- Ablauf selbst festlegen (Stationen): Im Fenster «Grow planen» oder im Eintrag unter «Zeitraum» auf «✎ Ablauf selbst festlegen». Dann legst du Station für Station fest: Schrank, Phase (Wuchs, Blüte, Samen), Pflanzen. Beim Wuchs gibst du «bis» ein, bei Blüte und Samen den Beginn «ab (12/12)». Das Ende der Blüte rechnet die App mit der Blütezeit: aus dem Eintrag, sonst dem Durchschnitt der Sorte, sonst dem Standard. Die Station davor endet automatisch dort, wo die Blüte beginnt. Beispiel: 1. Anzucht, Wuchs, bis 08.11. → 2. Samenzelt, Wuchs → 3. Blühzelt, Blüte, ab 13.12. Bei einer Blüte-Station kannst du «davon Samen» eintragen: so viele kommen parallel zum Bestäuben in den Samen-Schrank. «↺ Zurück zu automatisch» stellt wieder auf die einzelnen Felder um.
 - Grow-Namen antippen öffnet ein Fenster zum Planen: Start Grow, Ende Bloom und «Blüte im» (in welchem Schrank geblüht wird, z. B. Blühzelt oder Samenzelt). Dort siehst du auch den ganzen Ablauf mit Schränken.
 - Planung leeren: Ganz unten «🧹 Planung leeren …». Wahlweise alles oder nur ein Schrank. Die Einträge bleiben im Zuchtbuch und lassen sich wieder aufnehmen.
 - Engpässe: Antippen zeigt, welche Grows es sind, und macht Vorschläge (später starten, weniger Pflanzen). Gespeichert wird erst mit «Übernehmen».
