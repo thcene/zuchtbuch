@@ -1,5 +1,5 @@
 // Offline-Hülle für das Zuchtbuch. Bei jeder neuen Version VERSION hochzählen.
-const VERSION = 'zb-v65'; // muss gleich sein wie APP_VERSION in Canna-bank_Zuchtbuch.html
+const VERSION = 'zb-v66'; // muss gleich sein wie APP_VERSION in Canna-bank_Zuchtbuch.html
 const FILES = [
   './',
   './Canna-bank_Zuchtbuch.html',
