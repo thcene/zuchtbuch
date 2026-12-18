@@ -531,6 +531,15 @@ a.btn{text-decoration:none;color:var(--ink)}
 .pl-full .wb-t{background-image:linear-gradient(to right,var(--ink) 1px,transparent 1px),linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:calc(100% / 12) 100%,calc(100% / var(--nw)) 100%;background-blend-mode:normal}
 .pl-full .wb-t>i span{font-size:10px}
 .zbphone .pl-fb{display:none}
+.pl-flt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px}
+.pl-chip{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+.pl-chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.wb-t>i[data-plbar]{cursor:pointer}html:not(.zbphone) .wb-t>i[data-plbar]{cursor:grab}
+.wb-t>i.drag{cursor:grabbing;z-index:3;box-shadow:0 3px 10px rgba(0,0,0,.3);opacity:.9}
+.wb-r.dim .wb-t>i[data-plbar]{opacity:.22}.wb-r.dim .sb-rn{opacity:.45}
+.wb-r.hi .wb-t>i[data-plbar]{box-shadow:0 0 0 2px var(--ink)}.wb-r.hi .sb-rn{font-weight:700}
+.bg-c.idle{background:repeating-linear-gradient(135deg,var(--surface2) 0 4px,var(--line) 4px 6px)}
+#pl-dtip{position:absolute;z-index:99;background:var(--ink);color:var(--surface);font-size:12px;padding:3px 8px;border-radius:6px;pointer-events:none;white-space:nowrap}
 .pl-cols>div:not(:has(*)){display:none}
 .pl-full .pl-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:0 32px;align-items:start}
 .wb-r{display:grid;grid-template-columns:132px minmax(0,1fr);gap:0 8px;align-items:center;margin-bottom:3px}
@@ -1510,6 +1519,8 @@ const sOpen=new Set();
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.dataset||!d.dataset.snk)return;const k=d.dataset.snk;if(d.open){sOpen.add(k);sOpen.delete('-'+k)}else{sOpen.delete(k);sOpen.add('-'+k)}},true);
 let plClr=null, plGrowSel=null, sDelAsk=null, planDoc=null, plOpen=false, plOff=0, plHtml='', plSel=null, plPrev=null, plSugs=[];
 /* Vollbild (nur PC): ganzes Jahr in der Belegung */
+let plSorte=null, plHi=null, plWK=null;
+const isPhone=()=>document.documentElement.classList.contains('zbphone');
 let plFull=false;try{plFull=localStorage.getItem('zb-plfull')==='1'}catch(e){}
 const plFullOk=()=>!document.documentElement.classList.contains('zbphone')&&window.innerWidth>=900;
 /* Jeder Grow hat eine feste Farbe (Reihenfolge nach Start). */
@@ -1826,7 +1837,7 @@ function renderPlan(){
   const SC={'a':'s-a','w':'s-w','b':'s-b','s':'s-s','x':'s-b'};
   /* Agenda */
   const E=[];
-  G.forEach(g=>{const ca=g.est?'ca. ':'', q=c=>g.P.find(x=>x.c===c), w=q('w'), b=q('b')||q('x'), s=q('s'), bS=!!b&&b.c==='x', pp=x=>`${x.n} Pflanzen`;
+  G.filter(g=>!plSorte||g.sorte===plSorte).forEach(g=>{const ca=g.est?'ca. ':'', q=c=>g.P.find(x=>x.c===c), w=q('w'), b=q('b')||q('x'), s=q('s'), bS=!!b&&b.c==='x', pp=x=>`${x.n} Pflanzen`;
     if(g.ab){const M=g.P.filter(q=>!q.par), zn=k=>(plZelte().find(z=>z.id===k)||{name:'?'}).name;
       M.forEach((q,i)=>{const pr=M[i-1];
         if(!pr){E.push({t:q.a,i:'🌱',c:'a',x:g.isS?`${g.name}: Stecklinge schneiden`:`${g.name}: Start`,s:`${q.pf} ${g.isB?'säen':g.isS?'Stück':'Pflanzen'} · ${zn(q.k)}`});return}
@@ -1889,26 +1900,26 @@ function renderPlan(){
      Schränke von oben nach unten: Anzucht, Wuchs, Samen, Blüte. Oben pro Schrank die höchste Belegung der Woche (antippen = Aufschlüsselung),
      darunter eine eigene Spur pro Grow, damit mehrere Sorten gleichzeitig im selben Schrank sichtbar sind. */
   const FULL=plFull&&plFullOk(), WM=FULL?12:4, WK=[];for(let m=0;m<WM;m++){const mo=d1.getMonth()+plOff+m;[1,8,15,22].forEach((d,i)=>WK.push([Date.UTC(Y,mo,d),i<3?Date.UTC(Y,mo,d+7):Date.UTC(Y,mo+1,1),i]))}
-  const NW=WK.length, wLo=WK[0][0], wHi=WK[NW-1][1];
+  const NW=WK.length, wLo=WK[0][0], wHi=WK[NW-1][1];plWK=WK;
   const wx=t=>{if(t<=wLo)return 0;if(t>=wHi)return 100;const i=WK.findIndex(w=>t<w[1]),[a,b]=WK[i];return (i+(t-a)/(b-a))/NW*100};
   const RO={anz:0,wuchs:1,samen:2,bluete:3}, zRank=z=>Math.min(9,...(z.rollen||[]).map(x=>x in RO?RO[x]:9));
   const PN={a:'Anzucht',w:'Vegi',b:'Blüte',x:'Blüte',s:'Samen'};
   let wb=`<div class="wb-r wb-h"><span></span><div class="wb-m">${[...Array(WM)].map((_,m)=>{const x=new Date(Date.UTC(Y,d1.getMonth()+plOff+m,1));return `<span>${MONL[x.getUTCMonth()]} ${x.getUTCFullYear()}</span>`}).join('')}</div></div>
    <div class="wb-r wb-h"><span></span><div class="wb-w">${WK.map(w=>`<span>W${w[2]+1}</span>`).join('')}</div></div>`;
   [...Z].sort((a,b)=>zRank(a)-zRank(b)).forEach(z=>{const [mx,id]=LIM[z.id];
-    wb+=`<div class="wb-r wb-z"><button type="button" class="wb-n" data-plsel="${esc(z.id)}|${wLo}|${wHi}">${esc(z.name)}<small>${id?id+'–':''}${mx} Plätze</small></button><div class="wb-o">${WK.map(([a,b])=>{const n=plMax(G,z.id,a,b),lv=n>mx?'bad':id&&n>id?'warn':n>0?'ok':'',cur=today>=a&&today<b,sl=plSel&&plSel.k===z.id&&plSel.s===a&&plSel.t===b;
-      return `<button type="button" class="bg-c ${lv}${cur?' now':''}${sl?' sel':''}" data-plsel="${esc(z.id)}|${a}|${b}" title="${esc(z.name)}, ${dk(a)} bis ${dd(b-DAYMS)}: ${n} von ${mx}">${n||''}</button>`}).join('')}</div></div>`;
-    const LG=G.filter(g=>g.P.some(q=>q.k===z.id&&q.b>wLo&&q.a<wHi));
-    wb+=LG.map(g=>`<div class="wb-r"><button type="button" class="sb-rn" data-plgrow="${esc(g.id)}" title="Planen"><b class="sb-gc" style="background:${g.col}"></b><span>${esc(g.name)}</span></button><div class="wb-t">${g.P.filter(q=>q.k===z.id&&q.b>wLo&&q.a<wHi).map(q=>{const l=wx(q.a),w=wx(q.b)-l,cut=(q.c==='b'||q.c==='x')&&q.b<=wHi&&!g.P.some(o=>!o.par&&o!==q&&o.a===q.b);
-      return `<i class="${SC[q.c]}" style="left:${l}%;width:${w}%" title="${esc(g.name+' · '+PN[q.c]+' · '+q.n+' Pfl. · '+dd(q.a)+' bis '+dd(q.b))}"><span>${w>14?PN[q.c]+' · ':''}${q.n}</span>${cut&&w>4?'<em>✂</em>':''}</i>`}).join('')}${today>=wLo&&today<wHi?`<i class="wb-now" style="left:${wx(today)}%"></i>`:''}</div></div>`).join('')||'<div class="wb-r"><span></span><div class="wb-t wb-free">frei</div></div>'});
+    wb+=`<div class="wb-r wb-z"><button type="button" class="wb-n" data-plsel="${esc(z.id)}|${wLo}|${wHi}">${esc(z.name)}<small>${id?id+'–':''}${mx} Plätze</small></button><div class="wb-o">${WK.map(([a,b])=>{const n=plMax(G,z.id,a,b),lv=n>mx?'bad':id&&n>id?'warn':n>0?'ok':b>today?'idle':'',cur=today>=a&&today<b,sl=plSel&&plSel.k===z.id&&plSel.s===a&&plSel.t===b;
+      return `<button type="button" class="bg-c ${lv}${cur?' now':''}${sl?' sel':''}" data-plsel="${esc(z.id)}|${a}|${b}" title="${esc(z.name)}, ${dk(a)} bis ${dd(b-DAYMS)}: ${n?n+' von '+mx:'leer, Platz frei'}">${n||''}</button>`}).join('')}</div></div>`;
+    const LG=G.filter(g=>(!plSorte||g.sorte===plSorte)&&g.P.some(q=>q.k===z.id&&q.b>wLo&&q.a<wHi));
+    wb+=LG.map(g=>`<div class="wb-r${plHi?(plHi===g.id?' hi':' dim'):''}"><button type="button" class="sb-rn" data-plgrow="${esc(g.id)}" title="Planen"><b class="sb-gc" style="background:${g.col}"></b><span>${esc(g.name)}</span></button><div class="wb-t">${g.P.filter(q=>q.k===z.id&&q.b>wLo&&q.a<wHi).map(q=>{const l=wx(q.a),w=wx(q.b)-l,cut=(q.c==='b'||q.c==='x')&&q.b<=wHi&&!g.P.some(o=>!o.par&&o!==q&&o.a===q.b);
+      return `<i class="${SC[q.c]}" style="left:${l}%;width:${w}%" data-plbar="${esc(g.id)}|${q.a}" title="${esc(g.name+' · '+PN[q.c]+' · '+q.n+' Pfl. · '+dd(q.a)+' bis '+dd(q.b))}${canWrite&&!isPhone()?' · ziehen = verschieben':''}"><span>${w>14?PN[q.c]+' · ':''}${q.n}</span>${cut&&w>4?'<em>✂</em>':''}</i>`}).join('')}${today>=wLo&&today<wHi?`<i class="wb-now" style="left:${wx(today)}%"></i>`:''}</div></div>`).join('')||'<div class="wb-r"><span></span><div class="wb-t wb-free">frei</div></div>'});
   const mY=t=>{const x=new Date(t);return MONL[x.getUTCMonth()]+' '+x.getUTCFullYear()}, wrng=mY(wLo)+' – '+mY(wHi-DAYMS);
   const nEst=inY.filter(g=>g.nEst);
   if(nEst.length)msgs.push(['warn',-1,`<b>Bei ${nEst.length} ${nEst.length===1?'Grow':'Grows'} fehlen Pflanzenzahlen.</b> Standard: ${SD.gesaet} gesät, ${SD.wuchsN} im Wuchs, ${SD.blueteN} in der Blüte. <span class="hint">${esc(nEst.map(g=>g.name).join(', '))}</span>`]);
   const leg=`<span><i class="s-a"></i>Anzucht</span><span><i class="s-w"></i>Vegi</span><span><i class="s-b"></i>Blüte</span><span><i class="s-s"></i>Samen</span><span>✂ Ernte</span><span><i class="lgm"></i>Medizin</span><span><i class="lgz"></i>Zucht</span>`;
   const body=`<div class="sb-yr"><button class="btn" type="button" data-plyear="-3" aria-label="3 Monate zurück">‹</button><b>${wrng}</b><button class="btn" type="button" data-plyear="3" aria-label="3 Monate vor">›</button>${plOff?`<button class="btn" type="button" data-plyear="0">Heute</button>`:''}${plFullOk()?`<button class="btn sb-np pl-fb" type="button" data-plfull="1" style="margin-left:auto" aria-pressed="${FULL}">${FULL?'✕ Vollbild beenden':'⛶ Vollbild (ganzes Jahr)'}</button>`:''}<button class="btn sb-np" type="button" data-plprint="1" style="margin-left:${plFullOk()?'0':'auto'}" aria-label="Drucken">🖨<span class="sb-pt"> Drucken</span></button><span class="sb-ponly">Stand ${dd(today)}</span></div>
    <div class="sb-msg sb-np" style="margin:0 0 12px"><div class="ok">Heute: ${now.join(' · ')}</div></div>
-   <div class="sb-sec" style="margin-top:4px">Belegung pro Woche</div><div class="wb"><div class="wb-in" style="--nw:${NW};--nm:${WM}">${wb}</div></div>
-   <div class="hint" style="margin:4px 0 10px">Pro Schrank oben die höchste Belegung der Woche: grün passt, gelb über ideal, rot zu voll. Antippen zeigt, welche Grows drin sind. Darunter eine Spur pro Grow, Namen antippen zum Planen.</div>
+   <div class="sb-sec" style="margin-top:4px">Belegung pro Woche</div>${(()=>{const SO=[...new Set(G.map(g=>g.sorte))].sort();if(plSorte&&!SO.includes(plSorte))plSorte=null;return SO.length>1?`<div class="pl-flt sb-np"><button type="button" class="pl-chip${plSorte?'':' on'}" data-plsorte="">Alle</button>${SO.map(x=>`<button type="button" class="pl-chip${plSorte===x?' on':''}" data-plsorte="${esc(x)}">${esc(x)}</button>`).join('')}${plSorte?'<span class="hint">Belegung zählt weiter alle Sorten.</span>':''}</div>`:''})()}${plHi?`<div class="pl-flt sb-np"><span class="hint">Hervorgehoben: <b>${esc((G.find(g=>g.id===plHi)||{}).name||'')}</b></span><button type="button" class="pl-chip" data-plhi="">✕ aufheben</button></div>`:''}<div class="wb"><div class="wb-in" style="--nw:${NW};--nm:${WM}">${wb}</div></div>
+   <div class="hint" style="margin:4px 0 10px">Pro Schrank oben die höchste Belegung der Woche: grün passt, gelb über ideal, rot zu voll. Antippen zeigt, welche Grows drin sind. Darunter eine Spur pro Grow, Namen antippen zum Planen. Balken antippen hebt den Grow in allen Schränken hervor${isPhone()?'':', Balken mit der Maus ziehen verschiebt die Station (und alles danach)'}. Schraffiert = Schrank leer, Platz frei.</div>
    <div class="sb-leg">${leg}</div>
    <div class="pl-cols"><div>${eng.length?`<h3 class="pl-sub">Engpässe</h3><div class="hint">Antippen zeigt, welche Grows es sind und was hilft.</div><div class="sb-engl">${eng.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div>`:''}${engPast?`<div class="hint" style="margin-top:6px">${engPast} ${engPast===1?'früherer Engpass':'frühere Engpässe'}: in der Belegung antippen.</div>`:''}
    ${msgs.length?`<div class="sb-msg">${msgs.sort((a,b)=>a[1]-b[1]).map(([c,,t])=>`<div class="${c}">${t}</div>`).join('')}</div>`:''}
@@ -1937,7 +1948,31 @@ function renderPlan(){
   window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',set);
   if(window.ResizeObserver)new ResizeObserver(set).observe(h);set();on();
 })();
-function closePlan(){plOpen=false;plClr=null;plSel=null;plPrev=null;plGrowSel=null;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
+/* Planung: Balken antippen = Grow hervorheben; am PC mit der Maus ziehen = Station (und alles danach) verschieben. */
+(function(){
+  let D=null;
+  const inv=(f)=>{const W=plWK;if(!W)return null;const n=W.length,x=Math.min(Math.max(f,0),.99999)*n,i=Math.floor(x),[a,b]=W[i];return a+(x-i)*(b-a)};
+  const tip=(el,txt)=>{let t=document.getElementById('pl-dtip');if(!t){t=document.createElement('div');t.id='pl-dtip';document.body.appendChild(t)}if(!txt){t.remove();return}t.textContent=txt;const r=el.getBoundingClientRect();t.style.left=(r.left+window.scrollX)+'px';t.style.top=(r.top+window.scrollY-26)+'px'};
+  document.addEventListener('pointerdown',ev=>{const el=ev.target.closest&&ev.target.closest('#plan [data-plbar]');if(!el||ev.button!==0)return;
+    const tr=el.parentElement.getBoundingClientRect(),[gid,a]=el.dataset.plbar.split('|');
+    D={el,gid,a:+a,x0:ev.clientX,w:tr.width,l0:el.getBoundingClientRect().left-tr.left,move:false,can:canWrite&&!isPhone()&&ev.pointerType==='mouse',d:0};
+    if(D.can){el.setPointerCapture(ev.pointerId);ev.preventDefault()}});
+  document.addEventListener('pointermove',ev=>{if(!D||!D.can)return;const dx=ev.clientX-D.x0;if(!D.move&&Math.abs(dx)<5)return;D.move=true;
+    const t=inv((D.l0+dx)/D.w);if(t==null)return;D.d=Math.round((t-D.a)/DAYMS);D.el.style.transform=`translateX(${dx}px)`;D.el.classList.add('drag');
+    tip(D.el,(D.d>0?'+':'')+D.d+' Tage · ab '+fmtDat(plIso(D.a+D.d*DAYMS)))});
+  const end=ev=>{if(!D)return;const X=D;D=null;tip(null);
+    if(!X.move){plHi=plHi===X.gid?null:X.gid;renderPlan();return}
+    X.el.style.transform='';X.el.classList.remove('drag');if(!X.d){renderPlan();return}plMove(X.gid,X.a,X.d)};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',ev=>{if(D){D.el.style.transform='';D=null;tip(null)}});
+})();
+/* Station ab Zeitpunkt a um d Tage schieben, alle späteren Stationen mit. Erste Station = ganzer Grow (auch Start Grow). */
+function plMove(id,a,d){const rec=abRec(id),g=abG(id);if(!rec||!g)return;const S=ab3Of(rec,g);let i=S.findIndex(x=>x.a===a);if(i<0)i=S.reduce((k,x,j)=>x.a!=null&&x.a<=a?j:k,0);
+  const sh=v=>v?plIso(plTs(v)+d*DAYMS):v;
+  if(i===0){S.forEach((x,j)=>{if(j)x.ab=sh(x.ab)});plSave(id,{startGrow:sh(plIso(g.start)),ablauf:ab3Build(S)})}
+  else{const lo=i>1?plTs(S[i-1].ab):g.start, nu=plTs(S[i].ab)+d*DAYMS;if(nu<=lo){flash('So weit geht es nicht: die Station davor beginnt erst am '+fmtDat(plIso(lo))+'.');renderPlan();return}
+    S.forEach((x,j)=>{if(j>=i)x.ab=sh(x.ab)});abSet(id,ab3Build(S))}
+  plHi=id;flash((d>0?'+':'')+d+' Tage verschoben.');if(plOpen)renderPlan()}
+function closePlan(){plOpen=false;plHi=null;plClr=null;plSel=null;plPrev=null;plGrowSel=null;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
 function render(force){renderTabs();renderMain();if(sel||mode==='add')renderLayer(force);if(treeSorte)renderTree();if(duftId)renderDuft();if(plOpen)renderPlan()}
 window.__zbRerender=()=>{render(false);if(lb)lbRender()};
 function renderTabs(){
@@ -2379,11 +2414,13 @@ document.addEventListener('click',ev=>{
     try{G.forEach(g=>{if(g.isS){(moms[g.r._mom]=moms[g.r._mom]||[]).push(g.r._nr)}else if(runs.has(g.id))save(g.id,{imPlan:false})});
       Object.keys(moms).forEach(mid=>{const m=runs.get(mid);if(m)save(mid,{schnitte:(m.schnitte||[]).map(x=>moms[mid].includes(x.nr)?Object.assign({},x,{imPlan:false}):x)})})}finally{window.__zbBulk=false}
     flash(G.length+(G.length===1?' Grow':' Grows')+' aus der Planung genommen.');renderPlan();return}
-  if(t.dataset.plgrow){plGrowSel=t.dataset.plgrow;plSel=null;plPrev=null;renderPlan();const x=document.querySelector('#plan [data-plshut]');if(x)x.focus();return}
+  if(t.dataset.plgrow){plGrowSel=t.dataset.plgrow;plHi=t.dataset.plgrow;plSel=null;plPrev=null;renderPlan();const x=document.querySelector('#plan [data-plshut]');if(x)x.focus();return}
   if(t.dataset.plshut){plGrowSel=null;plSel=null;plPrev=null;renderPlan();return}
   if(t.dataset.plprev!==undefined){plPrev=plSugs[+t.dataset.plprev]||null;renderPlan();return}
   if(t.dataset.plno){plPrev=null;renderPlan();return}
   if(t.dataset.plok){const p=plPrev;plPrev=null;if(p){plSave(p.id,p.patch);flash('Übernommen: '+p.txt)}renderPlan();return}
+  if(t.dataset.plsorte!==undefined){plSorte=t.dataset.plsorte||null;renderPlan();return}
+  if(t.dataset.plhi!==undefined){plHi=t.dataset.plhi||null;renderPlan();return}
   if(t.dataset.plfull){plFull=!plFull;try{localStorage.setItem('zb-plfull',plFull?'1':'0')}catch(e){}renderPlan();return}
   if(t.dataset.plyear){const v=+t.dataset.plyear;plOff=v?plOff+v:0;renderPlan();return}
   if(t.dataset.plcard){const id=t.dataset.plcard;closePlan();openCard(id);return}
@@ -2855,7 +2892,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v66';
+const APP_VERSION='zb-v67';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
