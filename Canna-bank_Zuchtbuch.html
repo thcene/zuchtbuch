@@ -559,7 +559,15 @@ a.btn{text-decoration:none;color:var(--ink)}
 .wb-t>i span{position:absolute;left:4px;top:0;font-size:10.5px;line-height:20px;font-weight:700;white-space:nowrap}
 .wb-t .s-b span,.wb-t .s-s span,.wb-t em{color:#fff}.wb-t .s-a span,.wb-t .s-w span{color:#2B2A24}
 .wb-t em{position:absolute;right:3px;top:0;font-style:normal;font-size:11px;line-height:20px}
-.wb-now{position:absolute;top:0;bottom:0;width:2px;background:var(--accent)}
+.wb-now{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1px;background:#D0342C;border-radius:2px;z-index:2}
+.wb-w span.now{color:#D0342C;font-weight:700}
+html:not(.zbphone) .wb-r{grid-template-columns:180px minmax(0,1fr)}html:not(.zbphone) .sb-leg{margin-left:188px}html:not(.zbphone) .wb-t{height:30px}html:not(.zbphone) .wb-t>i span{font-size:12.5px;line-height:26px}html:not(.zbphone) .wb-t em{line-height:26px;font-size:12.5px}html:not(.zbphone) .wb-t>i.stl span{line-height:20px;top:3px}
+html:not(.zbphone) .wb-m span{font-size:14px}html:not(.zbphone) .wb-n,html:not(.zbphone) .sb-rn span{font-size:14px}
+.pl-li{margin:4px 0 0}.pl-lz{margin-top:12px}.pl-lz>b{display:block;font-size:15px;margin-bottom:4px}.pl-lz>b small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.pl-le{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:6px solid #999;border-radius:0 8px 8px 0;padding:7px 10px;margin:0 0 6px;cursor:pointer}
+.pl-le.stl{background-image:repeating-linear-gradient(135deg,transparent 0 7px,var(--surface2) 7px 13px)}
+.pl-le b{font-size:14px}.pl-le small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.pl-le .nw{float:right;font-size:11px;font-weight:700;color:#fff;background:#D0342C;border-radius:6px;padding:1px 6px}
+.pl-le.ph-a{border-left-color:#C9B78F}.pl-le.ph-w{border-left-color:#5B9BD5}.pl-le.ph-b,.pl-le.ph-x{border-left-color:#3F7F52}.pl-le.ph-s{border-left-color:#6E52A8}
 .wb-free{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
 @media (max-width:520px){.wb-r{grid-template-columns:100px minmax(0,1fr)}}
 @media print{.wb-t,.wb-t>i,.wb-o .bg-c{-webkit-print-color-adjust:exact;print-color-adjust:exact}.wb-in{min-width:0}}
@@ -1572,7 +1580,7 @@ const sOpen=new Set();
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.dataset||!d.dataset.snk)return;const k=d.dataset.snk;if(d.open){sOpen.add(k);sOpen.delete('-'+k)}else{sOpen.delete(k);sOpen.add('-'+k)}},true);
 let plClr=null, plGrowSel=null, sDelAsk=null, planDoc=null, plOpen=false, plOff=0, plHtml='', plSel=null, plPrev=null, plSugs=[];
 /* Vollbild (nur PC): ganzes Jahr in der Belegung */
-let plSorte=null, plHi=null, plWK=null;
+let plSorte=null, plHi=null, plWK=null, plList=null;
 const isPhone=()=>document.documentElement.classList.contains('zbphone');
 let plFull=false;try{plFull=localStorage.getItem('zb-plfull')==='1'}catch(e){}
 const plFullOk=()=>!document.documentElement.classList.contains('zbphone')&&window.innerWidth>=900;
@@ -1958,20 +1966,25 @@ function renderPlan(){
   const RO={anz:0,wuchs:1,samen:2,bluete:3}, zRank=z=>Math.min(9,...(z.rollen||[]).map(x=>x in RO?RO[x]:9));
   const PN={a:'Anzucht',w:'Vegi',b:'Blüte',x:'Blüte',s:'Samen'};
   let wb=`<div class="wb-r wb-h"><span></span><div class="wb-m">${[...Array(WM)].map((_,m)=>{const x=new Date(Date.UTC(Y,d1.getMonth()+plOff+m,1));return `<span>${MONL[x.getUTCMonth()]} ${x.getUTCFullYear()}</span>`}).join('')}</div></div>
-   <div class="wb-r wb-h"><span></span><div class="wb-w">${WK.map(w=>`<span>W${w[2]+1}</span>`).join('')}</div></div>`;
+   <div class="wb-r wb-h"><span></span><div class="wb-w">${WK.map(w=>`<span${today>=w[0]&&today<w[1]?' class="now"':''}>W${w[2]+1}</span>`).join('')}</div></div>`;
   [...Z].sort((a,b)=>zRank(a)-zRank(b)).forEach(z=>{const [mx,id]=LIM[z.id];
     wb+=`<div class="wb-r wb-z"><button type="button" class="wb-n" data-plsel="${esc(z.id)}|${wLo}|${wHi}">${esc(z.name)}<small>${id?id+'–':''}${mx} Plätze</small></button><div class="wb-o">${WK.map(([a,b])=>{const n=plMax(G,z.id,a,b),lv=n>mx?'bad':id&&n>id?'warn':n>0?'ok':b>today?'idle':'',cur=today>=a&&today<b,sl=plSel&&plSel.k===z.id&&plSel.s===a&&plSel.t===b;
       return `<button type="button" class="bg-c ${lv}${cur?' now':''}${sl?' sel':''}" data-plsel="${esc(z.id)}|${a}|${b}" title="${esc(z.name)}, ${dk(a)} bis ${dd(b-DAYMS)}: ${n?n+' von '+mx:'leer, Platz frei'}">${n||''}</button>`}).join('')}</div></div>`;
     const LG=G.filter(g=>(!plSorte||g.sorte===plSorte)&&g.P.some(q=>q.k===z.id&&q.b>wLo&&q.a<wHi));
     wb+=LG.map(g=>`<div class="wb-r${plHi?(plHi===g.id?' hi':' dim'):''}"><button type="button" class="sb-rn" data-plgrow="${esc(g.id)}" title="Planen"><b class="sb-gc" style="background:${g.col}"></b><span>${esc(g.name)}</span></button><div class="wb-t">${g.P.filter(q=>q.k===z.id&&q.b>wLo&&q.a<wHi).map(q=>{const l=wx(q.a),w=wx(q.b)-l,cut=(q.c==='b'||q.c==='x')&&q.b<=wHi&&!g.P.some(o=>!o.par&&o!==q&&o.a===q.b);
-      return `<i class="${SC[q.c]}${g.isS?' stl':''}" style="left:${l}%;width:${w}%" data-plbar="${esc(g.id)}|${q.a}" title="${esc(g.name+' · '+PN[q.c]+' · '+q.n+(g.isS?' Stecklinge':' Pfl.')+' · '+dd(q.a)+' bis '+dd(q.b))}${canWrite&&!isPhone()?' · ziehen = verschieben':''}"><span>${w>14?PN[q.c]+' · ':''}${q.n}</span>${cut&&w>4?'<em>✂</em>':''}</i>`}).join('')}${today>=wLo&&today<wHi?`<i class="wb-now" style="left:${wx(today)}%"></i>`:''}</div></div>`).join('')||'<div class="wb-r"><span></span><div class="wb-t wb-free">frei</div></div>'});
+      return `<i class="${SC[q.c]}${g.isS?' stl':''}" style="left:${l}%;width:${w}%" data-plbar="${esc(g.id)}|${q.a}" title="${esc(g.name+' · '+PN[q.c]+' · '+q.n+(g.isS?' Stecklinge':' Pfl.')+' · '+dd(q.a)+' bis '+dd(q.b))}${canWrite&&!isPhone()?' · ziehen = verschieben':''}"><span>${w>14?PN[q.c]+' · ':''}${q.n}${w>9?(g.isS?' Stl.':' Pfl.'):''}</span>${cut&&w>4?'<em>✂</em>':''}</i>`}).join('')}${today>=wLo&&today<wHi?`<i class="wb-now" style="left:${wx(today)}%"></i>`:''}</div></div>`).join('')||'<div class="wb-r"><span></span><div class="wb-t wb-free">frei</div></div>'});
+  const PHONE=isPhone(), LIST=PHONE&&plList!==false;
+  let lst='';if(LIST){[...Z].sort((a,b)=>zRank(a)-zRank(b)).forEach(z=>{const [mx,id]=LIM[z.id];
+    const E=[];G.filter(g=>!plSorte||g.sorte===plSorte).forEach(g=>g.P.forEach(q=>{if(q.k===z.id&&q.b>q.a&&q.b>Math.max(wLo,today)&&q.a<wHi)E.push([g,q])}));E.sort((x,y)=>x[1].a-y[1].a);
+    const nN=plMax(G,z.id,today,today+DAYMS);lst+=`<div class="pl-lz"><b>${esc(z.name)}<small${nN>mx?' style="color:#D0342C;font-weight:700"':''}>jetzt ${nN} von ${mx}${nN>mx?' · zu voll':id&&nN>id?' · über ideal':''}</small></b>${E.map(([g,q])=>{const on=today>=q.a&&today<q.b;
+      return `<button type="button" class="pl-le ph-${q.c}${g.isS?' stl':''}" data-plgrow="${esc(g.id)}">${on?'<span class="nw">jetzt</span>':''}<b>${esc(g.name)}</b> · ${PN[q.c]} · ${q.n} ${g.isS?'Stl.':'Pfl.'}<small>${on?'bis '+dd(q.b):dk(q.a)+' bis '+dd(q.b)}</small></button>`}).join('')||'<div class="hint">frei</div>'}</div>`})}
   const mY=t=>{const x=new Date(t);return MONL[x.getUTCMonth()]+' '+x.getUTCFullYear()}, wrng=mY(wLo)+' – '+mY(wHi-DAYMS);
   const nEst=inY.filter(g=>g.nEst);
   if(nEst.length)msgs.push(['warn',-1,`<b>Bei ${nEst.length} ${nEst.length===1?'Grow':'Grows'} fehlen Pflanzenzahlen.</b> Standard: ${SD.gesaet} gesät, ${SD.wuchsN} im Wuchs, ${SD.blueteN} in der Blüte. <span class="hint">${esc(nEst.map(g=>g.name).join(', '))}</span>`]);
   const leg=`<span><i class="s-a"></i>Anzucht</span><span><i class="s-w"></i>Vegi</span><span><i class="s-b"></i>Blüte</span><span><i class="s-s"></i>Samen</span><span><i class="lgs"></i>Stecklinge</span><span><i class="lgi"></i>leer</span><span>✂ Ernte</span><span><i class="lgm"></i>Medizin</span><span><i class="lgz"></i>Zucht</span>`;
   const body=`<div class="sb-yr"><button class="btn" type="button" data-plyear="-3" aria-label="3 Monate zurück">‹</button><b>${wrng}</b><button class="btn" type="button" data-plyear="3" aria-label="3 Monate vor">›</button>${plOff?`<button class="btn" type="button" data-plyear="0">Heute</button>`:''}${plFullOk()?`<button class="btn sb-np pl-fb" type="button" data-plfull="1" style="margin-left:auto" aria-pressed="${FULL}">${FULL?'✕ Vollbild beenden':'⛶ Vollbild (ganzes Jahr)'}</button>`:''}<button class="btn sb-np" type="button" data-plprint="1" style="margin-left:${plFullOk()?'0':'auto'}" aria-label="Drucken">🖨<span class="sb-pt"> Drucken</span></button><span class="sb-ponly">Stand ${dd(today)}</span></div>
    <div class="sb-msg sb-np" style="margin:0 0 12px"><div class="ok">Heute: ${now.join(' · ')}</div></div>
-   <div class="sb-sec" style="margin-top:4px">Belegung pro Woche</div>${(()=>{const SO=[...new Set(G.map(g=>g.sorte))].sort();if(plSorte&&!SO.includes(plSorte))plSorte=null;return SO.length>1?`<div class="pl-flt sb-np"><button type="button" class="pl-chip${plSorte?'':' on'}" data-plsorte="">Alle</button>${SO.map(x=>`<button type="button" class="pl-chip${plSorte===x?' on':''}" data-plsorte="${esc(x)}">${esc(x)}</button>`).join('')}${plSorte?'<span class="hint">Belegung zählt weiter alle Sorten.</span>':''}</div>`:''})()}${plHi?`<div class="pl-flt sb-np"><span class="hint">Hervorgehoben: <b>${esc((G.find(g=>g.id===plHi)||{}).name||'')}</b></span><button type="button" class="pl-chip" data-plhi="">✕ aufheben</button></div>`:''}<div class="wb"><div class="wb-in" style="--nw:${NW};--nm:${WM}">${wb}</div></div>
+   <div class="sb-sec" style="margin-top:4px">Belegung pro Woche</div>${(()=>{const SO=[...new Set(G.map(g=>g.sorte))].sort();if(plSorte&&!SO.includes(plSorte))plSorte=null;return SO.length>1?`<div class="pl-flt sb-np"><button type="button" class="pl-chip${plSorte?'':' on'}" data-plsorte="">Alle</button>${SO.map(x=>`<button type="button" class="pl-chip${plSorte===x?' on':''}" data-plsorte="${esc(x)}">${esc(x)}</button>`).join('')}${plSorte?'<span class="hint">Belegung zählt weiter alle Sorten.</span>':''}</div>`:''})()}${plHi?`<div class="pl-flt sb-np"><span class="hint">Hervorgehoben: <b>${esc((G.find(g=>g.id===plHi)||{}).name||'')}</b></span><button type="button" class="pl-chip" data-plhi="">✕ aufheben</button></div>`:''}${PHONE?`<div class="pl-flt sb-np"><button type="button" class="pl-chip${LIST?' on':''}" data-pllist="1">☰ Liste</button><button type="button" class="pl-chip${LIST?'':' on'}" data-pllist="0">▦ Raster</button></div>`:''}${LIST?`<div class="pl-li">${lst}</div>`:`<div class="wb"><div class="wb-in" style="--nw:${NW};--nm:${WM}">${wb}</div></div>`}
    <div class="hint" style="margin:4px 0 10px">Pro Schrank oben die höchste Belegung der Woche: grün passt, gelb über ideal, rot zu voll. Antippen zeigt, welche Grows drin sind. Darunter eine Spur pro Grow, Namen antippen zum Planen. Balken antippen hebt den Grow in allen Schränken hervor${isPhone()?'':', Balken mit der Maus ziehen verschiebt die Station (und alles danach)'}. Schraffierte Balken = Stecklinge, volle Balken = aus Samen. Gepunktet = Schrank leer, Platz frei.</div>
    <div class="sb-leg">${leg}</div>
    <div class="pl-cols"><div>${eng.length?`<h3 class="pl-sub">Engpässe</h3><div class="hint">Antippen zeigt, welche Grows es sind und was hilft.</div><div class="sb-engl">${eng.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div>`:''}${engPast?`<div class="hint" style="margin-top:6px">${engPast} ${engPast===1?'früherer Engpass':'frühere Engpässe'}: in der Belegung antippen.</div>`:''}
@@ -2476,6 +2489,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.plno){plPrev=null;renderPlan();return}
   if(t.dataset.plok){const p=plPrev;plPrev=null;if(p){plSave(p.id,p.patch);flash('Übernommen: '+p.txt)}renderPlan();return}
   if(t.dataset.plsorte!==undefined){plSorte=t.dataset.plsorte||null;renderPlan();return}
+  if(t.dataset.pllist){plList=t.dataset.pllist==='1';renderPlan();return}
   if(t.dataset.plhi!==undefined){plHi=t.dataset.plhi||null;renderPlan();return}
   if(t.dataset.plfull){plFull=!plFull;try{localStorage.setItem('zb-plfull',plFull?'1':'0')}catch(e){}renderPlan();return}
   if(t.dataset.plyear){const v=+t.dataset.plyear;plOff=v?plOff+v:0;renderPlan();return}
@@ -2952,7 +2966,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v69';
+const APP_VERSION='zb-v70';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
