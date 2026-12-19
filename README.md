@@ -67,6 +67,7 @@ Bei einer **einzelnen Pflanze** (der Mutter) und bei einem **Batch** gibt es den
 - **Mutter macht Samen, Stecklinge für die Ernte:** Bei der Mutter (oder dem Batch) unter «Zeitraum» «Samenlauf» ankreuzen, den Schnitt ohne Samenlauf lassen. Beide stehen getrennt in der Planung.
 - Mit «In Planung» kommt ein Schnitt als eigener Grow in die Planung.
 - **⭐ Zuchtpflanze aus einem Batch:** Im Batch unter «⭐ Zuchtpflanzen aus diesem Batch» Name (z. B. Ph4) und Geschlecht wählen, «⭐ Als Zuchtpflanze übernehmen». Geht jederzeit, nicht erst bei der Ernte. Die Pflanze bekommt eine eigene Karte mit den Eltern des Batches und steht im ⭐ Zuchtstamm (Knopf oben bzw. «Stamm» unten am Handy), auch wenn der Batch fertig ist.
+- **📷 Galerie:** Alle Fotos aus allen Einträgen auf einer Seite. Filter nach Sorte, ordnen nach Eintrag oder nach Monat, oben die neuesten Fotos. Pro Eintrag 12 Fotos, «+ weitere» klappt auf. Foto antippen = gross, mit ‹ › durch alle Fotos blättern, «Zum Eintrag» springt zur Karte. Handy: unten «Fotos».
 - **Zuchtstamm:** Verzeichnis aller ausgewählten Mütter und Väter aus allen Sorten. Status «aktiv» (Steckling/Pflanze da) oder «ausgemustert» (bleibt für Stammbaum und Inzucht). Beim Kreuzen stehen aktive Zuchtpflanzen mit ⭐ zuoberst. Fem-Batch: alle Weibchen; als Vater nur umgedreht über «Fem-Kreuzung».
 
 ---
@@ -74,6 +75,8 @@ Bei einer **einzelnen Pflanze** (der Mutter) und bei einem **Batch** gibt es den
 ## 4. Planung
 
 Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist, dazu die Agenda («Was als Nächstes kommt»).
+
+- **Was als Nächstes kommt:** Pro Tag eine Karte mit grossem Datum, «heute / morgen / in 3 Tagen» und allen Terminen des Tages. Farbpunkt = Grow, Antippen = Grow planen. Zuerst die nächsten 8 Tage mit Terminen, «Alle … zeigen» klappt den Rest auf.
 
 **Belegung:** Ein Raster mit Monaten. Jede Zahl ist die höchste Belegung in diesem Monat: grün passt, gelb über ideal, rot zu voll. Antippen zeigt den Schrank im Detail: jeder Grow in einer eigenen Spur übers Jahr, darunter die Liste mit Anzahl und Vorschlägen.
 
