@@ -640,7 +640,7 @@ a.btn{text-decoration:none;color:var(--ink)}
       <h1>Canna-bank</h1>
       <div class="tag">Zuchtbuch · Die Pflanzen lügen nicht, die Notizen schon mal.</div>
     </div></div>
-    <div class="hdr-act"><button class="btn" id="btnDet" type="button" aria-pressed="false">Details auf Karten: aus</button><button class="btn" id="btnAct" type="button" aria-pressed="false">Nur aktive: aus</button><button class="btn primary" id="btnAdd" type="button">+ Neue Pflanze / Batch</button></div>
+    <div class="hdr-act"><button class="btn" id="btnDet" type="button" aria-pressed="false">Details auf Karten: aus</button><button class="btn" id="btnAct" type="button" aria-pressed="false">Nur aktive: aus</button><button class="btn" id="btnStamm" type="button">⭐ Zuchtstamm</button><button class="btn primary" id="btnAdd" type="button">+ Neue Pflanze / Batch</button></div>
   </header>
   <div id="notice"></div>
   <nav class="tabs" id="tabs" aria-label="Sorten"></nav>
@@ -937,12 +937,61 @@ function shideAct(n){
   flash(v?'«'+n+'» liegt jetzt unter «Eltern» (Tab-Leiste ganz rechts). Stammbaum und Inzucht rechnen weiter mit.':'«'+n+'» ist wieder eine normale Sorte mit eigenem Tab.');
 }
 function sorten(){const m=new Map();[...runs.values()].sort((a,b)=>(a.order||0)-(b.order||0)).forEach(r=>{if(!m.has(r.sorte))m.set(r.sorte,[]);m.get(r.sorte).push(r)});return m}
-const role=r=>role0(r)+(r.fem?' · Fem':'');
+const role=r=>role0(r)+(r.fem?' · Fem':'')+(r.zucht==='aktiv'?' · ⭐ Zucht':'');
 function role0(r){
   if(r.typ==='batch')return 'Batch · '+(GLABEL[r.gen]||'');
   const all=[...runs.values()];
   const m=all.some(x=>x.mutter===r.id), v=all.some(x=>x.vater===r.id);
   return m&&v?'♀♂ Elter':m?'♀ Mutter':v?'♂ Vater':'Pflanze';
+}
+/* ---------- Zuchtstamm: ausgewählte Eltern, losgelöst vom Batch ----------
+   Eine Pflanze aus einem Batch wird zur eigenen Karte (typ pflanze) mit ausBatch, sex ('f'/'m'), zucht ('aktiv'/'aus').
+   Eltern und Genetik kommen vom Batch, damit Stammbaum und Inzucht stimmen. Geht über alle Sorten. */
+const phNo=p=>{const m=String(p.pheno||p.id).match(/(\d+)\s*$/);return m?+m[1]:null};
+function sexOf(p){if(p.sex==='f'||p.sex==='m')return p.sex;if(p.fem)return 'f';const n=phNo(p);return n==null?'':(n%2?'f':'m')}
+const isZs=p=>p.typ==='pflanze'&&(p.zucht==='aktiv'||p.zucht==='aus');
+const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let zsF=null;
+function zsNext(b,sex){const used=new Set([...runs.values()].filter(x=>x.typ==='pflanze'&&x.sorte===b.sorte&&x.gen===b.gen).map(phNo).filter(n=>n!=null));let n=sex==='m'?2:1;while(used.has(n))n+=2;return 'Ph'+n}
+function zsBatchSec(b){
+  const L=[...runs.values()].filter(x=>x.ausBatch===b.id).sort((p,q)=>(p.order||0)-(q.order||0));
+  const fem=!!seedOf(b).fem;
+  if(!zsF||zsF.bid!==b.id){const sx=fem?'f':'m';zsF={bid:b.id,sex:sx,name:zsNext(b,sx)}}
+  const list=L.length?`<div class="lin" style="margin-bottom:10px">${L.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}"${x.zucht==='aus'?' style="opacity:.55"':''}>${sexOf(x)==='f'?'♀':sexOf(x)==='m'?'♂':'?'} ${esc(x.pheno||x.id)}${x.zucht==='aus'?' · ausgemustert':''}</button>`).join('')}</div>`:'';
+  const f=canWrite?`<div class="two"><div class="fld"><label for="zs-name">Name der Pflanze</label><input id="zs-name" data-zsn="1" value="${esc(zsF.name)}"></div>
+    <div class="fld"><span class="lbl">Geschlecht</span><div class="radio"><button type="button" data-zsx="f" aria-pressed="${zsF.sex==='f'}">♀ Weibchen</button><button type="button" data-zsx="m" aria-pressed="${zsF.sex==='m'}">♂ Männchen</button></div></div></div>
+    <button type="button" class="btn primary" data-zsadd="${esc(b.id)}">⭐ Als Zuchtpflanze übernehmen</button>
+    <div class="hint" style="margin-top:6px">${fem?'Fem-Batch: alles Weibchen. Als Vater geht so eine Pflanze nur umgedreht (beim Kreuzen «Fem-Kreuzung» anschalten).':'Vorschlag nach deiner Regel: gerade Nummer = ♂, ungerade = ♀.'} Jederzeit möglich, nicht erst bei der Ernte. Die Pflanze bekommt eine eigene Karte und bleibt im ⭐ Zuchtstamm, auch wenn der Batch fertig ist.</div>`:'';
+  return `<div class="sec"><h4>⭐ Zuchtpflanzen aus diesem Batch</h4>${list}${f}</div>`;
+}
+function zsPlantSec(r){
+  if(r.typ!=='pflanze')return '';
+  if(!isZs(r))return canWrite?`<div class="sec"><h4>⭐ Zuchtstamm</h4><button type="button" class="btn" data-zsset="zucht|aktiv">⭐ In den Zuchtstamm aufnehmen</button></div>`:'';
+  const dis=canWrite?'':' disabled', sx=sexOf(r), b=r.ausBatch&&runs.get(r.ausBatch);
+  return `<div class="sec"><h4>⭐ Zuchtstamm</h4>
+    ${r.ausBatch||r.zuchtAb?`<div class="lin" style="margin-bottom:8px">${r.ausBatch?`<span class="hint">Aus Batch:</span>${b?`<button type="button" class="chip" data-open="${esc(b.id)}">${esc(b.id)}</button>`:`<span class="chip">${esc(r.ausBatch)}</span>`}`:''}${r.zuchtAb?`<span class="hint">ausgewählt am ${esc(fmtDat(r.zuchtAb))}</span>`:''}</div>`:''}
+    <div class="two"><div class="fld"><span class="lbl">Geschlecht</span><div class="radio"><button type="button" data-zsset="sex|f" aria-pressed="${sx==='f'}"${dis}>♀ Weibchen</button><button type="button" data-zsset="sex|m" aria-pressed="${sx==='m'}"${dis}>♂ Männchen</button></div></div>
+    <div class="fld"><span class="lbl">Status</span><div class="radio"><button type="button" data-zsset="zucht|aktiv" aria-pressed="${r.zucht==='aktiv'}"${dis}>aktiv</button><button type="button" data-zsset="zucht|aus" aria-pressed="${r.zucht==='aus'}"${dis}>ausgemustert</button></div></div></div>
+    <div class="hint" style="margin-top:6px">aktiv = Steckling oder Pflanze ist da. Ausgemustert bleibt für Stammbaum und Inzucht erhalten.</div></div>`;
+}
+function stammHtml(){
+  const L=[...runs.values()].filter(isZs).sort((a,b)=>(a.zucht==='aus')-(b.zucht==='aus')||String(a.sorte).localeCompare(String(b.sorte))||(a.order||0)-(b.order||0));
+  const row=x=>`<button type="button" class="chip" data-open="${esc(x.id)}"${x.zucht==='aus'?' style="opacity:.55"':''}>${esc(x.id)} · F${x.gen}${x.ausBatch?' · aus '+esc(x.ausBatch):''}${x.zucht==='aus'?' · ausgemustert':''}</button>`;
+  const grp=(t,s)=>{const l=L.filter(x=>sexOf(x)===s);if(s===''&&!l.length)return '';return `<div class="sec"><h4>${t} · ${l.filter(x=>x.zucht==='aktiv').length} aktiv</h4>${l.length?`<div class="lin">${l.map(row).join('')}</div>`:'<div class="hint">Noch keine.</div>'}</div>`};
+  return `<div class="d-head"><div><h2 class="d-id" tabindex="-1" id="dhead" style="font-family:var(--f-head)">⭐ Zuchtstamm</h2><div class="d-sub">Ausgewählte Eltern aus allen Sorten und Batches</div></div><button class="x" type="button" data-close aria-label="Schliessen">×</button></div>
+  ${grp('♀ Mütter','f')}${grp('♂ Väter','m')}${grp('Geschlecht offen','')}
+  <div class="hint">Neue Zuchtpflanze: Batch öffnen → «⭐ Zuchtpflanzen aus diesem Batch». Beim Kreuzen («+ Neue Pflanze / Batch») stehen die aktiven mit ⭐ zuoberst, aus allen Sorten. Der Zuchtstamm ist nur ein Verzeichnis, eigene Arbeitsschritte gibt es hier keine.</div>`;
+}
+async function zsCreate(bid){
+  const b=runs.get(bid);if(!b||!db||!canWrite||!zsF)return;
+  const name=String(zsF.name||'').trim().replace(/\s+/g,'');if(!name){flash('Name fehlt noch.');return}
+  const id=[kuerzel(b.sorte),'F'+b.gen,name].join('-').replace(/[^A-Za-z0-9_.\-]/g,'');
+  if(runs.has(id)){flash(id+' gibt es schon. Bitte anderen Namen wählen.');return}
+  const order=Math.max(-1,...[...runs.values()].map(r=>r.order||0))+1, seed={};
+  ['fem','bx','selb'].forEach(k=>{if(b[k]!==undefined&&b[k]!==''&&b[k]!==null)seed[k]=b[k]});
+  const doc={id,order,sorte:b.sorte,linie:b.linie,gen:b.gen,typ:'pflanze',bnr:null,status:'',pheno:name,mutter:b.mutter||'',vater:b.vater||'',muetter2:(b.muetter2||[]).slice(),vaeter2:(b.vaeter2||[]).slice(),...seed,genetik:b.genetik||'',prod:b.prod||'',jahr:b.jahr||'',methode:'',wochen:b.wochen??null,aromen:'',farbe:'',notiz:'',ratings:{vital:null,zwitter:null,uniform:null,wuchs:null,bluete:null,harz:null,aroma:null,stretch:null},startGrow:b.startGrow||'',endeBloom:'',entscheid:'',...(b.eltern?{eltern:true}:{}),ausBatch:b.id,sex:zsF.sex,zucht:'aktiv',zuchtAb:isoToday()};
+  try{await db.doc('runs/'+id).set(doc);runs.set(id,doc);runsVer++;zsF=null;render(true);flash('⭐ '+id+' steht jetzt als '+(doc.sex==='f'?'Mutter ♀':'Vater ♂')+' im Zuchtstamm.')}
+  catch(e){flash('Speichern hat nicht geklappt ('+((e&&e.code)||'Fehler')+').')}
 }
 /* ---------- Inzucht: Rechnung aus dem Stammbaum ----------
    F eines Eintrags = Verwandtschaft von Mutter und Vater (Kinship, Henderson/Wright).
@@ -2197,6 +2246,7 @@ function viewHtml0(r){
   <div class="sec"><h4>Abstammung</h4><div class="lin">
     ${r.mutter||r.vater?`<span>♀</span>${r.mutter?chip(r.mutter):'<span class="hint">?</span>'}<span>×</span><span>♂</span>${r.vater?chip(r.vater):'<span class="hint">?</span>'}`:`<span class="hint">${esc(r.genetik||'Herkunft unbekannt')}${r.prod?' · '+esc(r.prod):''}</span>`}
   </div>${kids.length?`<div class="lin" style="margin-top:8px"><span class="hint">Nachkommen:</span>${kids.map(k=>chip(k.id)).join('')}</div>`:''}</div>
+  ${r.typ==='batch'?zsBatchSec(r):zsPlantSec(r)}
   ${elternHtml(r)}${inzHtml(r)}${anteileHtml(r)}
   <div class="sec"><h4>Merkmale (1 schwach, 5 stark)</h4><div class="hint" style="margin-bottom:6px">Faustregel: 3 = normal. Eine 5 gibt es nur, wenn es nichts zu meckern gibt. Im Zweifel die kleinere Note. Nicht beobachtet = leer lassen. Nochmal auf dieselbe Note tippen setzt zurück.</div>${TRAITS.map(t=>dots(r,t)).join('')}${dots(r,STRETCH_T)}
     <div class="fld" style="margin-top:12px"><label for="f-wochen">Blütezeit in Wochen</label><input id="f-wochen" data-f="wochen" type="number" step="0.1" min="0" value="${esc(r.wochen)}"${dis}></div></div>
@@ -2222,10 +2272,11 @@ function addHtml(){
   const f=form, s=sorten();
   const names=[...s.keys()];
   const lines=[...new Set([...runs.values()].filter(r=>r.sorte===f.sorte).map(r=>r.linie))];
-  const parents=[...runs.values()].filter(r=>r.typ==='pflanze').sort((a,b)=>(b.sorte===f.sorte)-(a.sorte===f.sorte)||(a.order||0)-(b.order||0));
+  const zr=p=>p.zucht==='aktiv'?0:p.zucht==='aus'?2:1;
+  const parents=[...runs.values()].filter(r=>r.typ==='pflanze').sort((a,b)=>(b.sorte===f.sorte)-(a.sorte===f.sorte)||zr(a)-zr(b)||(a.order||0)-(b.order||0));
   const groups=[...new Set(parents.map(p=>p.sorte))];
   const phNum=p=>{const m=String(p.pheno||p.id).match(/(\d+)\s*$/);return m?+m[1]:null};
-  const opts=(sel0,sex)=>'<option value="">–</option>'+groups.map(g=>`<optgroup label="${esc(g)}${g===f.sorte?' (diese Sorte)':''}">${parents.filter(p=>{if(p.id===sel0)return true;const n=phNum(p);return n==null||(sex==='f'?n%2===1:n%2===0)}).filter(p=>p.sorte===g).map(p=>`<option value="${esc(p.id)}"${p.id===sel0?' selected':''}>${esc(p.id)} · F${p.gen}${p.linie?' · '+esc(p.linie):''}</option>`).join('')}</optgroup>`).join('');
+  const opts=(sel0,sex)=>'<option value="">–</option>'+groups.map(g=>`<optgroup label="${esc(g)}${g===f.sorte?' (diese Sorte)':''}">${parents.filter(p=>{if(p.id===sel0)return true;const x=sexOf(p);return !x||x===sex}).filter(p=>p.sorte===g).map(p=>`<option value="${esc(p.id)}"${p.id===sel0?' selected':''}>${p.zucht==='aktiv'?'⭐ ':''}${esc(p.id)} · F${p.gen}${p.linie?' · '+esc(p.linie):''}${p.zucht==='aus'?' · ausgemustert':''}</option>`).join('')}</optgroup>`).join('');
   return `<div class="d-head"><div><h2 class="d-id" tabindex="-1" id="dhead" style="font-family:var(--f-head)">Neuer Eintrag</h2><div class="d-sub">Pflanze oder Batch in eine Generation einsetzen</div></div><button class="x" type="button" data-close aria-label="Schliessen">×</button></div>
   ${plannedSec(f)}
   <div class="two"><div class="fld"><label for="a-sorte">Sorte</label><input id="a-sorte" data-a="sorte" list="dl-sorte" value="${esc(f.sorte)}"><datalist id="dl-sorte">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
@@ -2243,13 +2294,14 @@ function addHtml(){
 }
 function renderLayer(force){
   const L=$('#layer');
-  if(!sel&&mode!=='add'){L.innerHTML='';return}
+  if(!sel&&mode!=='add'&&mode!=='stamm'){L.innerHTML='';return}
   const open=L.firstChild!=null;
   const ae=document.activeElement;
   if(open&&!force&&ae&&L.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
   const fid=(ae&&L.contains(ae)&&ae.id)?ae.id:null;
   let body='';
   if(mode==='add')body=addHtml();
+  else if(mode==='stamm')body=stammHtml();
   else{const r=runs.get(sel);if(!r){sel=null;L.innerHTML='';return}body=viewHtml(r)}
   const scroll=L.querySelector('.drawer')?L.querySelector('.drawer').scrollTop:0;
   L.innerHTML=`<div class="scrim" data-close></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Sortenkarte">${body}</aside>`;
@@ -2463,8 +2515,12 @@ document.addEventListener('click',ev=>{
     openAdd(ln,g);form.sorte=so;form.typ='batch';
     if(last){form.mutter=last.mutter||'';form.vater=last.vater||'';form.muetter2=(last.muetter2||[]).slice();form.vaeter2=(last.vaeter2||[]).slice();form.genetik=last.genetik||''}
     renderLayer(true);return}
-  if(t.dataset.femx!==undefined&&form){form.femx=!form.femx;if(form.femx&&form.vater){const p=runs.get(form.vater);if(p&&/(\d+)\s*$/.test(String(p.pheno||p.id))&&(+RegExp.$1)%2===0)form.vater=''}renderLayer(true);return}
+  if(t.dataset.femx!==undefined&&form){form.femx=!form.femx;if(form.femx&&form.vater){const p=runs.get(form.vater);if(p&&sexOf(p)==='m')form.vater=''}renderLayer(true);return}
   if(t.dataset.actb){const id=t.dataset.actb,r=runs.get(id);if(!r||!canWrite)return;const d=new Date(),iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');form=null;mode='view';sel=id;confirmDel=false;$('#layer').innerHTML='';save(id,{startGrow:r.startGrow||iso,status:''});flash(id+' läuft jetzt.');return}
+  if(t.id==='btnStamm'){mode='stamm';sel=null;form=null;confirmDel=false;$('#layer').innerHTML='';renderLayer(true);return}
+  if(t.dataset.zsx&&zsF){zsF.sex=t.dataset.zsx;const b=runs.get(zsF.bid);if(b&&(/^Ph\d+$/i.test(zsF.name||'')||!zsF.name))zsF.name=zsNext(b,zsF.sex);renderLayer(true);return}
+  if(t.dataset.zsadd){zsCreate(t.dataset.zsadd);return}
+  if(t.dataset.zsset&&sel){const [k,v]=t.dataset.zsset.split('|'),r=runs.get(sel);if(!r)return;const pt={[k]:v};if(k==='zucht'&&!r.zuchtAb)pt.zuchtAb=isoToday();if(k==='zucht'&&!r.sex&&sexOf(r))pt.sex=sexOf(r);save(sel,pt);return}
   if(t.id==='btnAdd'){openAdd();return}
   if(t.dataset.add){openAdd(t.dataset.add,+t.dataset.g);return}
   if(t.dataset.erw){erwAll=!erwAll;renderLayer(true);return}
@@ -2570,7 +2626,7 @@ document.addEventListener('change',ev=>{
     if(k==='gen'||k==='sorte'||k==='mutter'||k==='vater'||k==='fem'){renderLayer(true)}
   }
 });
-document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t.tagName==='INPUT')form[t.dataset.a]=t.value});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t.tagName==='INPUT')form[t.dataset.a]=t.value;if(t.dataset.zsn&&zsF)zsF.name=t.value});
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.matches)return;
   if(d.matches('details.key')){if(d.open)openKeys.add(d.dataset.key);else openKeys.delete(d.dataset.key)}},true);
 document.addEventListener('keydown',ev=>{if(lb){lbKey(ev);return}if(duftId){if(ev.key==='Escape')closeDuft();return}if(treeSorte){if(ev.key==='Escape')closeTree();return}if(plOpen){if(ev.key==='Escape'){if(plSel||plGrowSel){plSel=null;plPrev=null;plGrowSel=null;renderPlan()}else closePlan()}return}if(ev.key==='Escape'&&(sel||mode==='add'))closeLayer()});
@@ -2686,8 +2742,8 @@ let deepDone=false;
     });
     document.body.appendChild(box)};
   (function(){const n=document.createElement('nav');n.id='zbnav';n.setAttribute('aria-label','Navigation');
-    n.innerHTML='<button type="button" data-n="top"><span>🌱</span>Zuchtbuch</button><button type="button" data-n="dg"><span>🧪</span>Dünger</button><button type="button" data-n="add" class="main"><span>＋</span>Neu</button><button type="button" data-n="exp"><span>💾</span>Sichern</button><button type="button" data-n="imp"><span>📂</span>Laden</button>';
-    const map={dg:'btnDg',add:'btnAdd',exp:'btnExp',imp:'btnImp'};
+    n.innerHTML='<button type="button" data-n="top"><span>🌱</span>Zuchtbuch</button><button type="button" data-n="dg"><span>🧪</span>Dünger</button><button type="button" data-n="stamm"><span>⭐</span>Stamm</button><button type="button" data-n="add" class="main"><span>＋</span>Neu</button><button type="button" data-n="exp"><span>💾</span>Sichern</button><button type="button" data-n="imp"><span>📂</span>Laden</button>';
+    const map={dg:'btnDg',add:'btnAdd',exp:'btnExp',imp:'btnImp',stamm:'btnStamm'};
     n.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const k=b.dataset.n;if(k==='top'){window.scrollTo({top:0,behavior:'smooth'});return}const t=document.getElementById(map[k]);if(t)t.click()});
     document.body.appendChild(n)})();
   document.getElementById('btnExp').onclick=()=>window.__zbLocal.exportJson();
@@ -2892,7 +2948,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v67';
+const APP_VERSION='zb-v68';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
