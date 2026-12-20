@@ -68,6 +68,7 @@ Bei einer **einzelnen Pflanze** (der Mutter) und bei einem **Batch** gibt es den
 - Mit «In Planung» kommt ein Schnitt als eigener Grow in die Planung.
 - **⭐ Zuchtpflanze aus einem Batch:** Im Batch unter «⭐ Zuchtpflanzen aus diesem Batch» Name (z. B. Ph4) und Geschlecht wählen, «⭐ Als Zuchtpflanze übernehmen». Geht jederzeit, nicht erst bei der Ernte. Die Pflanze bekommt eine eigene Karte mit den Eltern des Batches und steht im ⭐ Zuchtstamm (Knopf oben bzw. «Stamm» unten am Handy), auch wenn der Batch fertig ist.
 - **📷 Galerie:** Alle Fotos aus allen Einträgen auf einer Seite. Filter nach Sorte, ordnen nach Eintrag oder nach Monat, oben die neuesten Fotos. Pro Eintrag 12 Fotos, «+ weitere» klappt auf. Foto antippen = gross, mit ‹ › durch alle Fotos blättern, «Zum Eintrag» springt zur Karte. Handy: unten «Fotos».
+- **Fotogrösse:** Fotos werden mit 3072 Pixeln an der langen Seite gespeichert (WebP, Qualität 85, etwa 1 MB). Für besondere Bilder vor dem Foto «⭐ Super-Foto» anhaken: volle Grösse, WebP 90 (etwa 2–3 MB). Der Haken geht nach dem Speichern von selbst wieder aus.
 - **Zuchtstamm:** Verzeichnis aller ausgewählten Mütter und Väter aus allen Sorten. Status «aktiv» (Steckling/Pflanze da) oder «ausgemustert» (bleibt für Stammbaum und Inzucht). Beim Kreuzen stehen aktive Zuchtpflanzen mit ⭐ zuoberst. Fem-Batch: alle Weibchen; als Vater nur umgedreht über «Fem-Kreuzung».
 
 ---

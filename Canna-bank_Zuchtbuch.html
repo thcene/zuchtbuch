@@ -1307,18 +1307,23 @@ function picCard(r){
   const I=window.__zbImg, u=I?I.get(list[0]):null;
   return `<div class="c-pic">${u?`<img src="${u}" alt="">`:(u===''?'Bild lädt …':'Bild nicht verfügbar')}${list.length>1?`<b class="c-cnt">${list.length} Bilder</b>`:''}</div>`;
 }
+let zbSuper=false;
+function zbSuperOn(){return zbSuper}
+window.zbSuperOn=zbSuperOn;
+function zbSuperOff(){if(!zbSuper)return;zbSuper=false;document.querySelectorAll('input[data-super]').forEach(i=>{i.checked=false})}
+const superChk=dis=>`<label class="chkl" title="Volle Auflösung, WebP 90. Braucht etwa 3-mal so viel Platz. Schaltet sich nach dem Speichern wieder aus."><input type="checkbox" data-super="1"${zbSuper?' checked':''}${dis}><span>⭐ Super-Foto (volle Grösse, für besondere Bilder)</span></label>`;
 function picHtml(r){
   const I=window.__zbImg, ok=!!(I&&I.ready()), list=picsOf(r);
   if(window.zbPhone&&window.zbPhone()){
     const dis0=canWrite?'':' disabled';
-    return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${list.length?`<div class="gal">${list.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'in OneDrive'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Kleine Vorschau. Das volle Foto liegt in OneDrive (Zuchtbuch-Daten › Bilder) und am PC.</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-pic="cam"${dis0} style="min-height:48px">📷 Foto aufnehmen</button><button class="btn" type="button" data-pic="gal"${dis0} style="min-height:48px">Aus Galerie</button></div><div class="hint" style="margin-top:6px">Nach dem Foto kommt «In OneDrive ablegen». Dort wählst du einmal den Ordner dein Sync-Ordner › Zuchtbuch-Daten › Bilder.</div><input type="file" id="piccam" accept="image/*" capture="environment" hidden><input type="file" id="picgal" accept="image/*" multiple hidden></div>`;
+    return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${list.length?`<div class="gal">${list.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'in OneDrive'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Kleine Vorschau. Das volle Foto liegt in OneDrive (Zuchtbuch-Daten › Bilder) und am PC.</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-pic="cam"${dis0} style="min-height:48px">📷 Foto aufnehmen</button><button class="btn" type="button" data-pic="gal"${dis0} style="min-height:48px">Aus Galerie</button></div>${superChk(dis0)}<div class="hint" style="margin-top:6px">Nach dem Foto kommt «In OneDrive ablegen». Dort wählst du einmal den Ordner dein Sync-Ordner › Zuchtbuch-Daten › Bilder.</div><input type="file" id="piccam" accept="image/*" capture="environment" hidden><input type="file" id="picgal" accept="image/*" multiple hidden></div>`;
   }
   let body;
   if(!list.length)body='<div class="pic-empty">Noch kein Bild.</div>';
   else if(!ok)body='<div class="pic-empty">Die Bilder liegen im Speicherordner. Ordner verbinden, dann erscheinen sie.</div>';
   else body=`<div class="gal">${list.map((n,i)=>{const u=I.get(n);return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'fehlt'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Antippen zum Vergrössern. Zoomen mit Mausrad, + und − oder zwei Fingern. Verschieben mit Ziehen.</div>`;
   const dis=(canWrite&&ok)?'':' disabled';
-  return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${body}<div style="margin-top:8px"><button class="btn" type="button" data-pic="pick"${dis}>+ Bilder hinzufügen</button></div>${ok?'':'<div class="hint" style="margin-top:6px">Bilder liegen im Speicherordner. Zuerst oben den Ordner verbinden (Edge oder Chrome).</div>'}<input type="file" id="picfile" accept="image/*" multiple hidden></div>`;
+  return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${body}<div style="margin-top:8px"><button class="btn" type="button" data-pic="pick"${dis}>+ Bilder hinzufügen</button></div>${superChk(dis)}${ok?'':'<div class="hint" style="margin-top:6px">Bilder liegen im Speicherordner. Zuerst oben den Ordner verbinden (Edge oder Chrome).</div>'}<input type="file" id="picfile" accept="image/*" multiple hidden></div>`;
 }
 function pheno(id,so){const r=runs.get(id);return r?((so&&r.sorte!==so)?r.id:(r.pheno||r.id)):id}
 window.zbFlash=t=>flash(t);function flash(t){const f=$('#flash');f.textContent=t;f.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>{f.hidden=true},4000)}
@@ -2716,11 +2721,13 @@ async function pqGo(){
 }
 document.addEventListener('change',ev=>{
   const t=ev.target;
+  if(t.dataset&&t.dataset.super){zbSuper=t.checked;document.querySelectorAll('input[data-super]').forEach(i=>{i.checked=zbSuper});if(zbSuper)flash('Super-Foto an: das nächste Foto wird in voller Grösse gespeichert.');return}
   if((t.id==='glcam'||t.id==='glpick')&&duftId&&duftTab!=='sum'&&t.files&&t.files.length){
     const id=duftId,pi=duftTab,f=t.files[0];t.value='';
     (async()=>{
       if(window.zbPhone&&window.zbPhone()){const m=await window.__zbImg.make(id,f);pq.push({id,pi,name:m.name,file:new File([m.blob],m.name,{type:m.blob.type||'image/jpeg'}),thumb:m.thumb});pqRender()}
       else{const n=await window.__zbImg.put(id,f);glasFotoSet(id,pi,n);flash('Glas-Foto gespeichert.')}
+      zbSuperOff();
     })().catch(()=>flash('Das Foto lässt sich nicht speichern. Ist der Ordner verbunden?'));
     return;
   }
@@ -2728,7 +2735,7 @@ document.addEventListener('change',ev=>{
     const id=sel,files=[...t.files];t.value='';
     (async()=>{
       for(const f of files){const m=await window.__zbImg.make(id,f);pq.push({id,name:m.name,file:new File([m.blob],m.name,{type:m.blob.type||'image/jpeg'}),thumb:m.thumb})}
-      pqRender();
+      zbSuperOff();pqRender();
     })().catch(()=>flash('Das Foto lässt sich nicht verarbeiten.'));
     return;
   }
@@ -2738,6 +2745,7 @@ document.addEventListener('change',ev=>{
     (async()=>{
       const names=[];
       for(const f of files)names.push(await window.__zbImg.put(id,f));
+      zbSuperOff();
       const r=runs.get(id);
       save(id,{bilder:picsOf(r).concat(names),bild:''});
       flash(names.length>1?names.length+' Bilder gespeichert.':'Bild gespeichert.');
@@ -3014,16 +3022,24 @@ let deepDone=false;
     }
     return '';
   };
+  // Fotos: normal 3072 px lange Seite, WebP 85. Super-Foto: volle Grösse, WebP 90 (max. 16 MP wegen Handy-Browsern).
+  async function zbEnc(bmp){
+    const sup=!!(window.zbSuperOn&&window.zbSuperOn());
+    let sc=sup?1:Math.min(1,3072/Math.max(bmp.width,bmp.height));
+    if(sup){const px=bmp.width*bmp.height;if(px>16000000)sc=Math.sqrt(16000000/px)}
+    const q=sup?0.90:0.85;
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    let blob=await new Promise(r=>c.toBlob(r,'image/webp',q));if(!blob||blob.type!=='image/webp')blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
+    return {blob,ext:blob.type==='image/webp'?'.webp':'.jpg'};
+  }
   window.__zbImg={
     ready(){return !!dir},
     get(name){if(!dir)return window.zbThumbGet?window.zbThumbGet(name):null;if(urls.has(name))return urls.get(name);return load(name,'bilder',name)},
     logo(name){if(!dir)return null;const k='L:'+name;if(urls.has(k))return urls.get(k);return load(k,'logo',name)},
     async make(id,file){
       const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
-      const sc=Math.min(1,2048/Math.max(bmp.width,bmp.height));
-      const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
-      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-      let blob=await new Promise(r=>c.toBlob(r,'image/webp',0.82));if(!blob||blob.type!=='image/webp')blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));const ext=blob.type==='image/webp'?'.webp':'.jpg';
+      const {blob,ext}=await zbEnc(bmp);
       const name=id.replace(/[^A-Za-z0-9_.\-]/g,'_')+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+ext;
       const tsc=Math.min(1,300/Math.max(bmp.width,bmp.height));
       const tc=document.createElement('canvas');tc.width=Math.round(bmp.width*tsc);tc.height=Math.round(bmp.height*tsc);
@@ -3034,10 +3050,7 @@ let deepDone=false;
     async put(id,file){
       if(!dir)throw new Error('kein Ordner');
       const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
-      const sc=Math.min(1,2048/Math.max(bmp.width,bmp.height));
-      const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
-      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-      let blob=await new Promise(r=>c.toBlob(r,'image/webp',0.82));if(!blob||blob.type!=='image/webp')blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));const ext=blob.type==='image/webp'?'.webp':'.jpg';
+      const {blob,ext}=await zbEnc(bmp);
       const name=id.replace(/[^A-Za-z0-9_.\-]/g,'_')+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+ext;
       const d=await sub('bilder');
       const w=await (await d.getFileHandle(name,{create:true})).createWritable();
@@ -3082,7 +3095,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v73';
+const APP_VERSION='zb-v74';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
