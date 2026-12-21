@@ -344,7 +344,7 @@ function buildMenu() {
 }
 function createWindow() {
   win = new BrowserWindow({
-    show: false, width: 1400, height: 900, title: 'Canna-bank Zuchtbuch', icon: path.join(__dirname, 'icon.png'), backgroundColor: '#F4EEDF',
+    show: false, width: 1400, height: 900, title: 'Canna-bank Zuchtbuch', icon: path.join(__dirname, 'icon.png'), backgroundColor: '#FAFAF7',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: false, nodeIntegration: false, sandbox: false }
   });
   win.on('page-title-updated', e => { e.preventDefault(); updateTitle(); });
