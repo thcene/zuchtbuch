@@ -96,6 +96,12 @@ function readVault() {
   cfg.vaultExists = !!cfg.vault;
   cfg.dataEnc = !!(cfg.vault && cfg.vault.data);
 }
+/* Schlüssel fürs Natel: einmal anlegen, sobald entsperrt ist */
+function ensurePhoneKey() {
+  if (!cfg.master || !cfg.vault || cfg.vault.natel) return;
+  vault.addPhoneKey(cfg.vault, cfg.master); writeVault(); log('Natel-Schlüssel angelegt');
+  if (win) win.webContents.send('zb:natel', cfg.vault.natel);
+}
 async function tryUnlock() {
   readVault();
   if (!cfg.vault) return;
@@ -228,11 +234,11 @@ async function reloadAfterChange() { loadCfg(); startupSync(); await tryUnlock()
 /* ---------- Stick: einstecken genügt ----------
    Alle 4 s schauen, ob ein Sicherungsordner dazugekommen ist. Dann, und danach jede Minute, wird alles Fehlende kopiert,
    auch Fotos, die OneDrive inzwischen vom Natel gebracht hat. */
-let stickInfo = '', stickBusy = false, stickSeen = [], stickLast = 0;
+let stickInfo = '', stickBusy = false, stickSeen = [], stickLast = 0, sweepLast = 0;
 async function stickTick(force) {
   if (stickBusy || !cfg || !win || pwWin) return null;
   stickBusy = true;
-  const c = cfg, sum = { ordner: 0, fotos: 0, andere: 0, fehler: 0, exe: false };
+  const c = cfg, sum = { ordner: 0, fotos: 0, andere: 0, fehler: 0, wartet: 0, exe: false };
   try {
     const on = stick.online(c), neu = on.filter(m => !stickSeen.includes(m)), changed = neu.length || on.length !== stickSeen.length;
     if (changed) {
@@ -247,22 +253,28 @@ async function stickTick(force) {
       if (win) { win.webContents.send('zb:mirrors', on); if (reload) win.reload(); }
       if (!on.length) { stickInfo = ''; updateTitle(); }
     }
+    if (cfg === c && c.master && (force || neu.length || Date.now() - sweepLast > 20000)) {
+      sweepLast = Date.now(); ensurePhoneKey();
+      let n = 0;
+      for (const m of [c.primary].concat(on)) { const r = await stick.sweep(m, c); n += r.n; if (r.fehler) log('Verschlüsseln in ' + m + ': ' + r.fehler + ' Dateien nicht möglich (' + r.grund + ')'); }
+      if (n) { log(n + ' offene Dateien verschlüsselt'); stickLast = 0; }
+    }
     if (!on.length || !(force || neu.length || Date.now() - stickLast > 60000)) return sum;
     stickLast = Date.now();
     if (neu.length || force) { stickInfo = ' · Stick wird aktualisiert, noch nicht abziehen …'; updateTitle(); }
     for (const m of on) {
       try {
-        const r = await stick.push(c.primary, m);
-        sum.ordner++; sum.fotos += r.fotos; sum.andere += r.andere; sum.fehler += r.fehler;
+        const r = await stick.push(c.primary, m, c);
+        sum.ordner++; sum.fotos += r.fotos; sum.andere += r.andere; sum.fehler += r.fehler; sum.wartet += r.wartet;
         if (r.fehler) log('Stick ' + m + ': ' + r.fehler + ' Dateien nicht kopiert (' + r.grund + ')');
         if (app.isPackaged && await stick.pushExe(process.env.PORTABLE_EXECUTABLE_FILE, m)) { sum.exe = true; log('Zuchtbuch.exe auf dem Stick erneuert: ' + m); }
       } catch (e) { sum.fehler++; log('Stick ' + m + ': ' + (e && e.message)); }
     }
     const t = new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
-    stickInfo = sum.fehler ? ' · Stick NICHT vollständig (siehe Log)' : ' · Stick aktuell ' + t;
+    stickInfo = sum.fehler ? ' · Stick NICHT vollständig (siehe Log)' : sum.wartet ? ' · Stick: ' + sum.wartet + ' warten auf Entsperren' : ' · Stick aktuell ' + t;
     updateTitle();
     if (win && (neu.length || sum.fotos || sum.exe)) win.webContents.send('zb:flash', sum.fehler ? 'Stick nicht vollständig: ' + sum.fehler + ' Datei(en) fehlen noch. Ich versuche es in einer Minute nochmal.'
-      : 'Stick ist aktuell. ' + (sum.fotos ? sum.fotos + (sum.fotos === 1 ? ' neues Foto' : ' neue Fotos') + ' kopiert.' : 'Alle Fotos sind schon drauf.'));
+      : sum.wartet ? sum.wartet + ' neue Datei(en) sind noch offen und kommen erst auf den Stick, wenn du die Fotos entsperrst.' : 'Stick ist aktuell. ' + (sum.fotos ? sum.fotos + (sum.fotos === 1 ? ' neues Foto' : ' neue Fotos') + ' kopiert.' : 'Alle Fotos sind schon drauf.'));
   } catch (e) { log('Stick-Abgleich: ' + (e && e.message)); sum.fehler++; }
   finally { stickBusy = false; }
   return sum;
@@ -271,6 +283,7 @@ async function stickNow() {
   const r = await stickTick(true);
   if (!r) { dialog.showMessageBox(win, { message: 'Der Stick wird gerade schon aktualisiert.' }); return; }
   dialog.showMessageBox(win, r.fehler ? { type: 'warning', message: 'Nicht alles kopiert.', detail: r.fehler + ' Datei(en) fehlen. Details in Zuchtbuch-Log.txt.' }
+    : r.wartet ? { message: r.wartet + ' Datei(en) warten.', detail: 'Sie sind noch nicht verschlüsselt. Zuerst die Fotos entsperren (Menü «Fotos»), dann kommen sie auf den Stick.' }
     : r.ordner ? { message: 'Stick ist aktuell.', detail: r.fotos + ' Foto(s) und ' + r.andere + ' andere Datei(en) kopiert.' }
       : { message: 'Kein Stick gefunden.', detail: 'Stick einstecken. Beim ersten Mal: Menü «Datei» → «Sicherungsordner hinzufügen» und das Laufwerk vom Stick wählen.' });
 }
@@ -361,7 +374,7 @@ if (!app.requestSingleInstanceLock()) {
   try { app.setLoginItemSettings({ openAtLogin: false }); } catch (e) {} /* kein Autostart mit Windows */
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   ipcMain.on('zb:cfg', e => {
-    e.returnValue = { primary: cfg.primary, mirrors: cfg.mirrors, raw: cfg.raw, vaultExists: cfg.vaultExists, dataEnc: !!cfg.dataEnc, master: cfg.master ? cfg.master.toString('hex') : null };
+    e.returnValue = { primary: cfg.primary, mirrors: cfg.mirrors, raw: cfg.raw, vaultExists: cfg.vaultExists, dataEnc: !!cfg.dataEnc, natel: (cfg.vault && cfg.vault.natel) || null, master: cfg.master ? cfg.master.toString('hex') : null };
   });
   app.whenReady().then(async () => {
     try {

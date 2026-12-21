@@ -29,6 +29,22 @@ function isEnc(buf) { return !!buf && buf.length >= MAGIC.length + 28 && buf.sub
 function encrypt(master, buf) { const e = aesEnc(master, buf); return Buffer.concat([MAGIC, e.iv, e.tag, e.ct]); }
 function decrypt(master, buf) { const o = MAGIC.length; return aesDec(master, buf.subarray(o, o + 12), buf.subarray(o + 12, o + 28), buf.subarray(o + 28)); }
 
+/* Fotos vom Natel: Das Natel kennt nur den öffentlichen Schlüssel und kann damit verschlüsseln, aber nicht öffnen.
+   Der private Schlüssel liegt im Tresor, verschlüsselt mit dem Hauptschlüssel.
+   Aufbau: ZBPUB1 | Länge (2 Bytes) | AES-Schlüssel (RSA-OAEP) | iv (12) | Daten + tag (16) */
+const PMAGIC = Buffer.from('ZBPUB1');
+function isPub(buf) { return !!buf && buf.length > PMAGIC.length + 2 + 28 && buf.subarray(0, PMAGIC.length).equals(PMAGIC); }
+function addPhoneKey(vault, master) {
+  const k = crypto.generateKeyPairSync('rsa', { modulusLength: 3072, publicKeyEncoding: { type: 'spki', format: 'der' }, privateKeyEncoding: { type: 'pkcs8', format: 'der' } });
+  vault.natel = { pub: b64(k.publicKey), priv: pack(aesEnc(master, k.privateKey)) };
+}
+function decryptPub(natel, master, buf) {
+  let o = PMAGIC.length; const n = buf.readUInt16BE(o); o += 2;
+  const key = crypto.createPrivateKey({ key: open(master, natel.priv), format: 'der', type: 'pkcs8' });
+  const aes = crypto.privateDecrypt({ key, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, buf.subarray(o, o + n)); o += n;
+  return aesDec(aes, buf.subarray(o, o + 12), buf.subarray(buf.length - 16), buf.subarray(o + 12, buf.length - 16));
+}
+
 /* Tresor */
 const kdf = (pw, salt) => crypto.scryptSync(String(pw).normalize('NFKC'), salt, 32, KDF);
 function wrapPw(master, pw) {
@@ -64,4 +80,4 @@ function findKeyFiles(roots) {
   return out;
 }
 
-module.exports = { KEYFILE, isEnc, encrypt, decrypt, createVault, newKeyFile, addKey, unlockPassword, unlockKey, changePassword, findKeyFiles };
+module.exports = { isPub, addPhoneKey, decryptPub, KEYFILE, isEnc, encrypt, decrypt, createVault, newKeyFile, addKey, unlockPassword, unlockKey, changePassword, findKeyFiles };

@@ -123,6 +123,8 @@ Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist
 
 - **App (Browser):** «Passwortschutz» verschlüsselt die Daten auf diesem Gerät. Passwort vergessen heisst: Daten löschen und eine Sicherung laden.
 - **Windows-Programm:** Menü «Fotos» → «Foto-Schutz einrichten». Fotos werden verschlüsselt und gehen mit Passwort oder einem USB-Stick als Schlüssel auf. Stick weg **und** Passwort vergessen heisst: Fotos verloren.
+- **Fotos vom Natel verschlüsseln:** Am PC den Foto-Schutz einrichten, dann «Sichern (Datei)» und diese Datei am Natel laden. Ab dann verschlüsselt das Natel jedes Foto, bevor es in OneDrive landet. Offene Fotos, die schon da sind, verschlüsselt das PC-Programm, sobald es entsperrt ist. Auf den Stick kommt mit Foto-Schutz nichts Offenes.
+- **Zuchtdaten verschlüsseln:** Windows-Programm, Menü «Fotos» → «Zuchtdaten auch verschlüsseln». Am Natel: «Passwortschutz». Die Datei von «Sichern» bleibt immer offen.
 
 ---
 
