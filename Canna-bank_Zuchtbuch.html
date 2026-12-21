@@ -767,11 +767,15 @@ html.zb-fl .fg-t img{filter:blur(16px) saturate(.5)}
   window.claude={use:async n=>n==='db'?localDb:null};
   let tomb={};try{tomb=JSON.parse(localStorage.getItem('zb-tomb')||'{}')||{}}catch(e){tomb={}}
   const saveTomb=()=>{try{localStorage.setItem('zb-tomb',JSON.stringify(tomb))}catch(e){}};
+  /* Öffentlicher Foto-Schlüssel: reist in Sicherungen vom PC aufs Natel. Damit kann man nur verschlüsseln, nicht öffnen. */
+  const keyDoc=()=>window.__ZB_FOTOPUB?[{id:'_fotokey',sorte:'_',typ:'meta',pub:window.__ZB_FOTOPUB}]:[];
+  const keyTake=all=>{const k=all.find(d=>d&&d.id==='_fotokey'&&d.typ==='meta'&&typeof d.pub==='string');
+    if(!k||window.__ZB_DESKTOP)return;try{if(localStorage.getItem('zb-fotokey')===k.pub)return;localStorage.setItem('zb-fotokey',k.pub);alert('🔒 Foto-Schutz ist jetzt auch hier an: Neue Fotos werden verschlüsselt, bevor sie in OneDrive landen.')}catch(e){}};
   window.__zbLocal={
     onPersist:null,
     get stickOnly(){return stickOnly},
     lock(){stickOnly=true;try{localStorage.removeItem(KEY);localStorage.setItem('zb-stick-only','1')}catch(e){}},
-    jsonText(){return JSON.stringify(Object.values(store).sort((a,b)=>(a.order||0)-(b.order||0)),null,1)},
+    jsonText(){return JSON.stringify(Object.values(store).sort((a,b)=>(a.order||0)-(b.order||0)).concat(keyDoc()),null,1)},
     loadText(text){
       const j=JSON.parse(text);const arr=(Array.isArray(j)?j:Object.values(j)).filter(keepDoc);
       if(!arr.length||!arr.every(d=>d&&d.id&&d.sorte))throw new Error('format');
@@ -795,6 +799,7 @@ html.zb-fl .fg-t img{filter:blur(16px) saturate(.5)}
     exportJson(){
       const arr=Object.values(store).sort((a,b)=>(a.order||0)-(b.order||0));
       if(Object.keys(tomb).length)arr.push({id:'_geloescht',sorte:'_',typ:'meta',tomb});
+      arr.push(...keyDoc());
       const blob=new Blob([JSON.stringify(arr,null,1)],{type:'application/json'});
       const d=new Date(),p2=n=>String(n).padStart(2,'0'),wo=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'Natel':'PC-Browser',fname='zuchtbuch-sicherung_'+wo+'_'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'_'+p2(d.getHours())+'-'+p2(d.getMinutes())+'.json';
       const say=t=>{try{window.zbFlash(t)}catch(e){}};
@@ -815,6 +820,7 @@ html.zb-fl .fg-t img{filter:blur(16px) saturate(.5)}
         const j=JSON.parse(r.result);const all=Array.isArray(j)?j:Object.values(j);
         const meta=all.find(d=>d&&d.typ==='meta'&&d.tomb);const arr0=all.filter(keepDoc);
         if(!arr0.length||!arr0.every(d=>d&&d.id&&d.sorte))throw new Error('format');
+        keyTake(all);
         const ftomb=(meta&&meta.tomb)||{};
         const strip=o=>{const c=Object.assign({},o);delete c._mod;return JSON.stringify(c)};
         const have=Object.keys(store).length;
@@ -858,6 +864,7 @@ html.zb-fl .fg-t img{filter:blur(16px) saturate(.5)}
   window.__zbLocal.restoreSnap=function(t){return snapList().then(async rows=>{const r=rows.find(x=>x.t===t);if(!r)return false;snapNow('Vor dem Wiederherstellen');
     const arr=JSON.parse(await decText(r.text));store={};arr.forEach(d=>store[d.id]=d);Object.keys(store).forEach(id=>{if(tomb[id]){delete tomb[id]}});saveTomb();migrate(store);persist();emit();return true})};
   function startSnap(){snapList().then(rows=>{if(!rows.length||Date.now()-rows[0].t>3600e3)snapNow('Beim Start')})}
+  if(window.__ZB_DATAENC&&window.__zbSeal)setTimeout(()=>reencSnaps(async t=>/^(ZBM1|ZBE1):/.test(t)?t:encText(t)),1500);
   setTimeout(()=>{if(!locked)startSnap()},2500);
 
   /* ---------- Passwortschutz ---------- */
@@ -870,8 +877,8 @@ html.zb-fl .fg-t img{filter:blur(16px) saturate(.5)}
   async function decT(key,blob){const p=blob.split(':');const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p[1])},key,unb64(p[2]));return new TextDecoder().decode(pt)}
   let wq=Promise.resolve();
   function persistEnc(){const text=JSON.stringify(store),k=ckey;wq=wq.then(async()=>{localStorage.setItem(KEY,await encT(k,text))}).catch(()=>{})}
-  async function encText(text){return(lockCfg&&ckey)?encT(ckey,text):text}
-  async function decText(text){return(typeof text==='string'&&text.startsWith('ZBE1:')&&ckey)?decT(ckey,text):text}
+  async function encText(text){if(window.__ZB_DATAENC&&window.__zbSeal)return 'ZBM1:'+window.__zbSeal(text);return(lockCfg&&ckey)?encT(ckey,text):text}
+  async function decText(text){if(typeof text==='string'&&text.startsWith('ZBM1:'))return window.__zbUnseal(text.slice(5));return(typeof text==='string'&&text.startsWith('ZBE1:')&&ckey)?decT(ckey,text):text}
   async function reencSnaps(fn){try{const db=await snapDb();const rows=await new Promise(res=>{const r=db.transaction('s').objectStore('s').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>res([])});
     for(const r of rows){try{r.text=await fn(r.text)}catch(e){continue}await new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=res;tx.onerror=res})}}catch(e){}}
   async function unlock(pw){
@@ -1328,7 +1335,7 @@ function picHtml(r){
   const I=window.__zbImg, ok=!!(I&&I.ready()), list=picsOf(r);
   if(window.zbPhone&&window.zbPhone()){
     const dis0=canWrite?'':' disabled';
-    return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${list.length?`<div class="gal">${list.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'in OneDrive'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Kleine Vorschau. Das volle Foto liegt in OneDrive (Zuchtbuch-Daten › Bilder) und am PC.</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-pic="cam"${dis0} style="min-height:48px">📷 Foto aufnehmen</button><button class="btn" type="button" data-pic="gal"${dis0} style="min-height:48px">Aus Galerie</button></div>${superChk(dis0)}<div class="hint" style="margin-top:6px">Nach dem Foto kommt «In OneDrive ablegen». Dort wählst du einmal den Ordner dein Sync-Ordner › Zuchtbuch-Daten › Bilder.</div><input type="file" id="piccam" accept="image/*" capture="environment" hidden><input type="file" id="picgal" accept="image/*" multiple hidden></div>`;
+    return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${list.length?`<div class="gal">${list.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'in OneDrive'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Kleine Vorschau. Das volle Foto liegt in OneDrive (Zuchtbuch-Daten › Bilder) und am PC.</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-pic="cam"${dis0} style="min-height:48px">📷 Foto aufnehmen</button><button class="btn" type="button" data-pic="gal"${dis0} style="min-height:48px">Aus Galerie</button></div>${superChk(dis0)}<div class="hint" style="margin-top:6px">${pqKey()?'🔒 Neue Fotos werden verschlüsselt, bevor sie in OneDrive landen.':'🔓 Fotos gehen offen in OneDrive. Zum Verschlüsseln: am PC «Fotos» → «Foto-Schutz einrichten», dort «Sichern», hier «Laden».'}</div><div class="hint" style="margin-top:6px">Nach dem Foto kommt «In OneDrive ablegen». Dort wählst du einmal den Ordner dein Sync-Ordner › Zuchtbuch-Daten › Bilder.</div><input type="file" id="piccam" accept="image/*" capture="environment" hidden><input type="file" id="picgal" accept="image/*" multiple hidden></div>`;
   }
   let body;
   if(!list.length)body='<div class="pic-empty">Noch kein Bild.</div>';
@@ -2710,6 +2717,19 @@ async function zbThumbDel(name){try{zbTU.delete(name);const db=await zbThumbDb()
 window.zbPhone=()=>!window.showDirectoryPicker||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 window.zbThumbGet=zbThumbGet;window.zbThumbDel=zbThumbDel;
 let pq=[];
+/* Foto fürs Ablegen vorbereiten. Mit Foto-Schlüssel wird es hier auf dem Natel verschlüsselt (AES-256, Schlüssel mit RSA verpackt). */
+const pqKey=()=>{try{return localStorage.getItem('zb-fotokey')}catch(e){return null}};
+async function pqFile(m){
+  let blob=m.blob;const k=pqKey();
+  if(k){
+    const pub=await crypto.subtle.importKey('spki',Uint8Array.from(atob(k),c=>c.charCodeAt(0)),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+    const raw=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const aes=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+    const wrap=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,raw)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,await blob.arrayBuffer());
+    blob=new Blob([new TextEncoder().encode('ZBPUB1'),new Uint8Array([wrap.length>>8,wrap.length&255]),wrap,iv,ct],{type:m.blob.type});
+  }
+  return new File([blob],m.name,{type:m.blob.type||'image/jpeg'});
+}
 function pqRender(){
   let b=document.getElementById('pqbar');
   if(!pq.length){if(b)b.remove();return}
@@ -2737,7 +2757,7 @@ document.addEventListener('change',ev=>{
   if((t.id==='glcam'||t.id==='glpick')&&duftId&&duftTab!=='sum'&&t.files&&t.files.length){
     const id=duftId,pi=duftTab,f=t.files[0];t.value='';
     (async()=>{
-      if(window.zbPhone&&window.zbPhone()){const m=await window.__zbImg.make(id,f);pq.push({id,pi,name:m.name,file:new File([m.blob],m.name,{type:m.blob.type||'image/jpeg'}),thumb:m.thumb});pqRender()}
+      if(window.zbPhone&&window.zbPhone()){const m=await window.__zbImg.make(id,f);pq.push({id,pi,name:m.name,file:await pqFile(m),thumb:m.thumb});pqRender()}
       else{const n=await window.__zbImg.put(id,f);glasFotoSet(id,pi,n);flash('Glas-Foto gespeichert.')}
       zbSuperOff();
     })().catch(()=>flash('Das Foto lässt sich nicht speichern. Ist der Ordner verbunden?'));
@@ -2746,7 +2766,7 @@ document.addEventListener('change',ev=>{
   if((t.id==='piccam'||t.id==='picgal')&&sel&&t.files&&t.files.length){
     const id=sel,files=[...t.files];t.value='';
     (async()=>{
-      for(const f of files){const m=await window.__zbImg.make(id,f);pq.push({id,name:m.name,file:new File([m.blob],m.name,{type:m.blob.type||'image/jpeg'}),thumb:m.thumb})}
+      for(const f of files){const m=await window.__zbImg.make(id,f);pq.push({id,name:m.name,file:await pqFile(m),thumb:m.thumb})}
       zbSuperOff();pqRender();
     })().catch(()=>flash('Das Foto lässt sich nicht verarbeiten.'));
     return;
@@ -3128,7 +3148,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v75';
+const APP_VERSION='zb-v76';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;

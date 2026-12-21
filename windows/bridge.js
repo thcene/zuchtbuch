@@ -31,6 +31,11 @@ module.exports = function makeBridge(cfg, master, onStatus) {
     stat: async r => store.stat(cfg.primary, r),
     read: async r => {
       let b = store.read(cfg.primary, r);
+      if (b && isPhoto(r) && vault.isPub(b)) {              // vom Natel verschlüsselt, noch nicht umgewandelt
+        if (!master || !cfg.natel) return store.read(cfg.primary, prevRel(r));
+        try { b = vault.decryptPub(cfg.natel, master, Buffer.from(b)); } catch (e) { return null; }
+        return b;
+      }
       if (b && (isPhoto(r) || isData(r)) && vault.isEnc(b)) {
         if (!master) return isPhoto(r) ? store.read(cfg.primary, prevRel(r)) : null;
         try { b = vault.decrypt(master, b); } catch (e) { return null; }
