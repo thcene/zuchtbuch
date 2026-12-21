@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron')
 const path = require('path');
 const fs = require('fs');
 const store = require('./store');
+const stick = require('./stick');
 const vault = require('./vault');
 const update = require('./update');
 
@@ -40,14 +41,16 @@ function loadCfg() {
   how = '';
   return cfg;
 }
-function startupSync() {
-  try {
-    return store.startup(cfg, text => dialog.showMessageBoxSync({
+function askNewer(text) {
+  return dialog.showMessageBoxSync({
       type: 'question', title: 'Neuerer Stand gefunden', message: text,
       detail: 'Nein heisst: Dein jetziger Stand bleibt. Der neuere wird als Version im Ordner «Speicher» abgelegt, damit nichts verloren geht.',
       buttons: ['Neueren Stand übernehmen', 'Nein, meinen jetzigen behalten'], defaultId: 0, cancelId: 1
-    }) === 0, path.join(__dirname, 'seed-daten'));
-  } catch (e) { return ''; }
+    }) === 0;
+}
+function startupSync() {
+  try { return store.startup(cfg, askNewer, path.join(__dirname, 'seed-daten')); }
+  catch (e) { log('Abgleich beim Start: ' + (e && e.message)); return ''; }
 }
 function saveSettings() { store.saveSettings(base, cfg.settings); }
 
@@ -216,11 +219,61 @@ async function changePw() {
 }
 function updateTitle() {
   if (!win) return;
-  win.setTitle('Canna-bank Zuchtbuch' + (cfg.vaultExists ? (cfg.master ? (cfg.dataEnc ? ' · Daten und Fotos entsperrt (' : ' · Fotos entsperrt (') + how + ')' : ' · Fotos gesperrt') : ''));
+  win.setTitle('Canna-bank Zuchtbuch' + (cfg.vaultExists ? (cfg.master ? (cfg.dataEnc ? ' · Daten und Fotos entsperrt (' : ' · Fotos entsperrt (') + how + ')' : ' · Fotos gesperrt') : '') + stickInfo);
 }
 
 /* ---------- Sicherungsordner ---------- */
-async function reloadAfterChange() { loadCfg(); startupSync(); await tryUnlock(); if (win) { win.reload(); } }
+async function reloadAfterChange() { loadCfg(); startupSync(); await tryUnlock(); if (win) { win.reload(); } stickTick(true); }
+
+/* ---------- Stick: einstecken genügt ----------
+   Alle 4 s schauen, ob ein Sicherungsordner dazugekommen ist. Dann, und danach jede Minute, wird alles Fehlende kopiert,
+   auch Fotos, die OneDrive inzwischen vom Natel gebracht hat. */
+let stickInfo = '', stickBusy = false, stickSeen = [], stickLast = 0;
+async function stickTick(force) {
+  if (stickBusy || !cfg || !win || pwWin) return null;
+  stickBusy = true;
+  const c = cfg, sum = { ordner: 0, fotos: 0, andere: 0, fehler: 0, exe: false };
+  try {
+    const on = stick.online(c), neu = on.filter(m => !stickSeen.includes(m)), changed = neu.length || on.length !== stickSeen.length;
+    if (changed) {
+      let reload = false;
+      stickSeen = on;
+      for (const m of neu) {
+        const j = store.findJson(m), pj = store.findJson(c.primary);
+        if (store.isNewer(j, pj) && store.resolveNewer(c, { root: m, ...j }, pj, askNewer)) { reload = true; log('Neueren Stand vom Stick übernommen: ' + m); }
+      }
+      c.mirrors = on;
+      if (neu.length) log('Sicherungsordner da: ' + neu.join('; '));
+      if (win) { win.webContents.send('zb:mirrors', on); if (reload) win.reload(); }
+      if (!on.length) { stickInfo = ''; updateTitle(); }
+    }
+    if (!on.length || !(force || neu.length || Date.now() - stickLast > 60000)) return sum;
+    stickLast = Date.now();
+    if (neu.length || force) { stickInfo = ' · Stick wird aktualisiert, noch nicht abziehen …'; updateTitle(); }
+    for (const m of on) {
+      try {
+        const r = await stick.push(c.primary, m);
+        sum.ordner++; sum.fotos += r.fotos; sum.andere += r.andere; sum.fehler += r.fehler;
+        if (r.fehler) log('Stick ' + m + ': ' + r.fehler + ' Dateien nicht kopiert (' + r.grund + ')');
+        if (app.isPackaged && await stick.pushExe(process.env.PORTABLE_EXECUTABLE_FILE, m)) { sum.exe = true; log('Zuchtbuch.exe auf dem Stick erneuert: ' + m); }
+      } catch (e) { sum.fehler++; log('Stick ' + m + ': ' + (e && e.message)); }
+    }
+    const t = new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+    stickInfo = sum.fehler ? ' · Stick NICHT vollständig (siehe Log)' : ' · Stick aktuell ' + t;
+    updateTitle();
+    if (win && (neu.length || sum.fotos || sum.exe)) win.webContents.send('zb:flash', sum.fehler ? 'Stick nicht vollständig: ' + sum.fehler + ' Datei(en) fehlen noch. Ich versuche es in einer Minute nochmal.'
+      : 'Stick ist aktuell. ' + (sum.fotos ? sum.fotos + (sum.fotos === 1 ? ' neues Foto' : ' neue Fotos') + ' kopiert.' : 'Alle Fotos sind schon drauf.'));
+  } catch (e) { log('Stick-Abgleich: ' + (e && e.message)); sum.fehler++; }
+  finally { stickBusy = false; }
+  return sum;
+}
+async function stickNow() {
+  const r = await stickTick(true);
+  if (!r) { dialog.showMessageBox(win, { message: 'Der Stick wird gerade schon aktualisiert.' }); return; }
+  dialog.showMessageBox(win, r.fehler ? { type: 'warning', message: 'Nicht alles kopiert.', detail: r.fehler + ' Datei(en) fehlen. Details in Zuchtbuch-Log.txt.' }
+    : r.ordner ? { message: 'Stick ist aktuell.', detail: r.fotos + ' Foto(s) und ' + r.andere + ' andere Datei(en) kopiert.' }
+      : { message: 'Kein Stick gefunden.', detail: 'Stick einstecken. Beim ersten Mal: Menü «Datei» → «Sicherungsordner hinzufügen» und das Laufwerk vom Stick wählen.' });
+}
 async function addMirror() {
   const r = await dialog.showOpenDialog(win, { title: 'Sicherungsordner wählen (z. B. OneDrive-Ordner oder Stick)', properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return;
@@ -252,6 +305,7 @@ function buildMenu() {
     { label: 'Datei', submenu: [
       { label: 'Sicherungsordner hinzufügen …', click: addMirror },
       { label: 'Sicherungsordner entfernen …', click: removeMirror },
+      { label: 'Stick jetzt aktualisieren', click: () => stickNow().catch(e => fail('Stick', e)) },
       { type: 'separator' },
       { label: 'Datenordner öffnen', click: () => shell.openPath(cfg.primary) },
       { label: 'Einstellungen-Datei öffnen', click: () => shell.openPath(path.join(base, 'Zuchtbuch-Einstellungen.json')) },
@@ -323,6 +377,8 @@ if (!app.requestSingleInstanceLock()) {
       buildMenu(); createWindow(); log('Fenster angelegt (Version ' + app.getVersion() + ')');
       /* Nach dem Start still auf GitHub nach einer neuen Version schauen */
       setTimeout(() => update.check(win, { silent: true, log }), 8000);
+      win.webContents.once('did-finish-load', () => setTimeout(() => stickTick(true), 1500));
+      setInterval(() => stickTick(false), 4000);
       /* Gesperrt: alle 4 s nach dem Schlüssel-Stick schauen. Steckt er, gehen die Fotos von selbst auf. */
       setInterval(() => {
         try {

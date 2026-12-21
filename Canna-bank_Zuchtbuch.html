@@ -780,6 +780,18 @@ html.zb-fl .fg-t img{filter:blur(16px) saturate(.5)}
       if(lockCfg){if(ckey)persistEnc()}else if(!stickOnly){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
       emit();
     },
+    /* Fotos vom Natel zuordnen. «_mod» bleibt, damit beim Zusammenführen kein neuerer Eintrag vom Natel verliert. */
+    addPics(names){
+      if(locked)return 0;
+      const key=id=>id.replace(/[^A-Za-z0-9_.\-]/g,'_'),by={},used=new Set();let n=0;
+      Object.values(store).forEach(d=>{if(!d||d.typ==='meta')return;(by[key(d.id)]=by[key(d.id)]||[]).push(d);
+        (Array.isArray(d.bilder)?d.bilder:[]).concat(d.bild||[],d.bilderWeg||[]).forEach(x=>used.add(x))});
+      names.slice().sort().forEach(x=>{const m=/^(.+)-[0-9a-z]{9,11}\.(webp|jpe?g|png)$/i.exec(x);if(!m||used.has(x))return;
+        const L=by[m[1]];if(!L||L.length!==1)return;const d=L[0];
+        d.bilder=(Array.isArray(d.bilder)?d.bilder:(d.bild?[d.bild]:[])).concat([x]);d.bild='';n++});
+      if(n){persist();emit()}
+      return n;
+    },
     exportJson(){
       const arr=Object.values(store).sort((a,b)=>(a.order||0)-(b.order||0));
       if(Object.keys(tomb).length)arr.push({id:'_geloescht',sorte:'_',typ:'meta',tomb});
@@ -2519,7 +2531,7 @@ function lbAct(a){
   else if(a==='del'){
     const id=lb.id, r=runs.get(id), list=picsOf(r), name=list[lb.idx];
     if(name&&window.__zbImg)window.__zbImg.remove(name);
-    save(id,{bilder:list.filter((_,i)=>i!==lb.idx),bild:''});
+    save(id,{bilder:list.filter((_,i)=>i!==lb.idx),bild:'',bilderWeg:(r.bilderWeg||[]).concat(name||[])});
     lb.s=1;lb.x=0;lb.y=0;
     lbRender();
   }
@@ -2955,10 +2967,27 @@ let deepDone=false;
     const A=window.__zbApp; if(!A||!dir)return;
     for(const l of A.logos()){try{const ref=await window.__zbImg.logoPut(l.name,l.field,l.data);A.setLogoRef(l.name,l.field,ref)}catch(e){}}
   }
+  /* Neue Dateien im Ordner Bilder (vom Natel über OneDrive) ihrem Eintrag zuordnen. Der Eintrag steht im Dateinamen. */
+  let synced=false,picBusy=false,picSeen=new Set();const mine=new Set();
+  async function pullPics(){
+    if(!dir||!synced||picBusy)return;picBusy=true;
+    try{
+      const d=await sub('bilder',false);if(!d)return;
+      const L=[];for await(const [n,h] of d.entries())if(h.kind==='file'&&!mine.has(n))L.push(n);
+      let re=false;L.forEach(n=>{if(!picSeen.has(n)&&urls.get(n)===null){urls.delete(n);re=true}});picSeen=new Set(L);
+      const n=window.__zbLocal.addPics(L);
+      if(n&&window.zbFlash)window.zbFlash(n===1?'1 neues Foto vom Natel ist da.':n+' neue Fotos vom Natel sind da.');
+      if(re&&window.__zbRerender)window.__zbRerender();
+    }catch(e){}finally{picBusy=false}
+  }
+  setInterval(pullPics,30000);window.addEventListener('focus',()=>setTimeout(pullPics,500));
   async function sync(){
-    subs={};
+    synced=false;subs={};
     let text=null;
-    try{const sp=await sub('speicher',false);if(sp)text=await readText(sp,FILE)}catch(e){}
+    try{const sp=await sub('speicher',false);if(sp){text=await readText(sp,FILE);
+      /* Datei ist da, aber nicht lesbar (z. B. OneDrive offline): nie mit einem leeren Stand überschreiben */
+      if(text===null){let da=false;try{await sp.getFileHandle(FILE);da=true}catch(e){}
+        if(da){dir=null;setMsg('Das Zuchtbuch im Ordner ist gerade nicht lesbar (OneDrive offline?). Nichts wurde überschrieben.','Nochmal versuchen',pick);return}}}}catch(e){}
     if(!text)text=await readText(dir,FILE);   /* alte Ablage direkt im Hauptordner */
     /* Eine leere Liste «[]» (vom ersten Start) ist kein Fehler: dann bleibt der jetzige Stand und wird gespeichert. */
     let emptyList=false;try{const j=JSON.parse(text||'null');emptyList=!!j&&(Array.isArray(j)?!j.length:(typeof j==='object'&&!Object.keys(j).length))}catch(e){}
@@ -2970,6 +2999,7 @@ let deepDone=false;
     await writeNow();
     urls.clear();if(window.__zbRerender)window.__zbRerender();
     await migrateLogos();
+    synced=true;setTimeout(pullPics,1000);
   }
   async function pick(){
     try{dir=await window.showDirectoryPicker({id:'czb',mode:'readwrite'});subs={};await hPut(dir);await sync()}
@@ -3052,6 +3082,7 @@ let deepDone=false;
       const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
       const {blob,ext}=await zbEnc(bmp);
       const name=id.replace(/[^A-Za-z0-9_.\-]/g,'_')+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+ext;
+      mine.add(name);
       const d=await sub('bilder');
       const w=await (await d.getFileHandle(name,{create:true})).createWritable();
       await w.write(blob);await w.close();
@@ -3081,6 +3112,8 @@ let deepDone=false;
   };
   if(window.zbPhone&&window.zbPhone()){
     setMsg('Handy-Modus: Daten liegen in der App. Stand vom PC: «Sicherung laden». Nach dem Eintragen: «Sichern (Datei)» in OneDrive ablegen.',null);
+  }else if(window.__ZB_DESKTOP){
+    pick(); /* PC-Programm: der Datenordner steht fest, darum ohne Nachfrage verbinden */
   }else{
     setMsg((window.__zbLocal.stickOnly?'Das Zuchtbuch liegt nur auf deinem Stick und ist noch nicht verbunden. ':'Noch kein Speicherort. ')+'Wähle einen USB-Stick oder einen Ordner mit Bilder, Logo und Speicher. Dann speichert das Zuchtbuch dort automatisch.','Stick / Ordner wählen',pick);
     hGet().then(async h=>{
@@ -3095,7 +3128,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v74';
+const APP_VERSION='zb-v75';
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;

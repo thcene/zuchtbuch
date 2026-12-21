@@ -9,6 +9,9 @@ const cfg = ipcRenderer.sendSync('zb:cfg');
 const master = cfg.master ? Buffer.from(cfg.master, 'hex') : null;
 let last = store.mirrorText(cfg, []);
 const bridge = makeBridge(cfg, master, t => { last = t; });
+/* Stick eingesteckt oder abgezogen: neue Sicherungsordner gelten sofort, ohne Neustart */
+ipcRenderer.on('zb:mirrors', (e, m) => { cfg.mirrors = m; last = store.mirrorText(cfg, []); });
+ipcRenderer.on('zb:flash', (e, t) => { try { if (window.zbFlash) window.zbFlash(t); } catch (x) {} });
 window.__ZB_DESKTOP = true;
 window.__zbSaveBackup = (n, t) => ipcRenderer.invoke('zb:saveBackup', n, t);
 window.__zbRefocus = () => ipcRenderer.send('zb:refocus');
