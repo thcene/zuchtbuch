@@ -36,6 +36,8 @@ WICHTIG
  - Die Cloud-Version und die Stick-Version NIE gleichzeitig starten, auch nicht auf zwei PCs gleichzeitig.
    Sonst ueberschreibt der spaetere Stand den anderen.
  - Alltag laeuft ueber die Cloud-Version (Sync-Ordner). Der Stick wird dabei mitgeschrieben.
+ - Stick waehrend dem Arbeiten einstecken genuegt: Das Programm merkt es und kopiert Fotos und Stand von selbst.
+   Erst abziehen, wenn oben im Fenstertitel "Stick aktuell" steht.
  - Liegt in einem Sicherungsordner ein neuerer Stand, fragt das Programm beim Start nach.
    Auch bei "Nein" geht nichts verloren: der neuere Stand wird als Version im Ordner "Speicher" abgelegt.
 

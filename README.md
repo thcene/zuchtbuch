@@ -114,6 +114,8 @@ Oben «📋 Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist
 - Immer nur auf **einem** Gerät gleichzeitig eintragen, sonst überschreibt ein Stand den anderen.
 - **Frühere Stände:** Die App macht selbst Kopien (beim Start, vor dem Löschen, vor dem Laden). Dort holst du alte Stände zurück.
 - **Windows-Programm:** Menü «Datei» → «Sicherungsordner hinzufügen» schreibt zusätzlich in einen zweiten Ordner mit, z. B. auf einen USB-Stick.
+- **Stick:** einmal «Datei» → «Sicherungsordner hinzufügen» und das Laufwerk vom Stick wählen. Danach genügt Einstecken, solange das Programm läuft (oder beim nächsten Start): Fehlende Fotos und der neuste Stand werden von selbst kopiert, danach jede Minute. Oben im Fenstertitel steht «Stick aktuell». Erst dann abziehen. Liegt eine Zuchtbuch.exe auf dem Stick, wird sie auch erneuert. Von Hand: «Datei» → «Stick jetzt aktualisieren».
+- **Fotos vom Natel:** Im Eintrag «📷 Foto aufnehmen», dann «In OneDrive ablegen» (Ordner Zuchtbuch-Daten › Bilder). Den Dateinamen nicht ändern. Das PC-Programm ordnet die Fotos von selbst dem richtigen Eintrag zu und nimmt sie auf den Stick mit. Der Eintrag muss dafür am PC schon vorhanden sein.
 
 ---
 

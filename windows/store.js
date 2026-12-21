@@ -155,6 +155,25 @@ function copyTree(src, dst) {
 const stampOf = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()); };
 const dateText = ms => new Date(ms).toLocaleString('de-CH');
 
+// Neuerer Stand auf dem Stick? Gleicher Inhalt zählt nicht (Sticks verschieben die Uhrzeit gern um eine Stunde)
+function isNewer(j, pj) {
+  if (!j || !pj || j.mtime <= pj.mtime + 2500) return false;
+  try { return !fs.readFileSync(j.file).equals(fs.readFileSync(pj.file)); } catch (e) { return false; }
+}
+function keepVersion(j, dir) {
+  const snap = path.join(dir, 'zuchtbuch-daten_' + stampOf(j.mtime) + '.json');
+  if (!fs.existsSync(snap)) fs.copyFileSync(j.file, snap);
+}
+// Fragt nach und übernimmt den neueren Stand. Der andere bleibt immer als Version im Ordner «Speicher».
+function resolveNewer(cfg, best, pj, ask) {
+  const yes = ask ? ask('Im Sicherungsordner «' + best.root + '» liegt ein neuerer Stand (' + dateText(best.mtime) + ') als im Datenordner (' + dateText(pj.mtime) + ').') : false;
+  if (yes) { keepVersion(pj, pj.dir); copyTree(best.root, cfg.primary); return true; }
+  keepVersion(best, pj.dir);
+  const t = new Date(Math.max(Date.now(), best.mtime + 5000));
+  fs.utimesSync(pj.file, t, t);                             // jetziger Stand gilt, der Stick zieht nach
+  return false;
+}
+
 // ask(text) -> true = neueren Stand übernehmen
 function startup(cfg, ask, seedDir) {
   fs.mkdirSync(cfg.primary, { recursive: true });
@@ -173,23 +192,10 @@ function startup(cfg, ask, seedDir) {
   } else if (best && !pj) {
     copyTree(best.root, cfg.primary);
     info = 'Datenordner war leer, Stand aus «' + best.root + '» geholt.';
-  } else if (best && pj && best.mtime > pj.mtime + 2000) {
-    const yes = ask ? ask('Im Sicherungsordner «' + best.root + '» liegt ein neuerer Stand (' + dateText(best.mtime) + ') als im Datenordner (' + dateText(pj.mtime) + ').') : false;
-    if (yes) { copyTree(best.root, cfg.primary); info = 'Neueren Stand aus «' + best.root + '» übernommen.'; }
-    else {
-      // den neueren Stand nicht verlieren: als Version im Speicher-Ordner ablegen
-      try {
-        const snap = path.join(pj.dir, 'zuchtbuch-daten_' + stampOf(best.mtime) + '.json');
-        if (!fs.existsSync(snap)) fs.copyFileSync(best.file, snap);
-      } catch (e) {}
-      info = 'Neueren Stand aus «' + best.root + '» als Version abgelegt.';
-    }
+  } else if (best && pj && isNewer(best, pj)) {
+    info = resolveNewer(cfg, best, pj, ask) ? 'Neueren Stand aus «' + best.root + '» übernommen.' : 'Neueren Stand aus «' + best.root + '» als Version abgelegt.';
   }
-  pushAll(cfg);
-  return info;
-}
-function pushAll(cfg) {
-  for (const m of cfg.mirrors) { try { ensureRoot(m); copyTree(cfg.primary, m); } catch (e) {} }
+  return info;                                              // auf den Stick kopiert danach stick.js im Hintergrund
 }
 
-module.exports = { loadSettings, saveSettings, expandMirrors, resolve, list, stat, read, mkdir, remove, writeAll, mirrorText, startup, pushAll, copyTree, findJson, JSON_NAME, SNAP_RE };
+module.exports = { loadSettings, saveSettings, expandMirrors, resolve, list, stat, read, mkdir, remove, writeAll, mirrorText, startup, copyTree, findJson, famOf, ensureRoot, isNewer, resolveNewer, JSON_NAME, SNAP_RE };
