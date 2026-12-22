@@ -899,6 +899,17 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
   const keyDoc=()=>window.__ZB_FOTOPUB?[{id:'_fotokey',sorte:'_',typ:'meta',pub:window.__ZB_FOTOPUB}]:[];
   const keyTake=all=>{const k=all.find(d=>d&&d.id==='_fotokey'&&d.typ==='meta'&&typeof d.pub==='string');
     if(!k||window.__ZB_DESKTOP)return;try{if(localStorage.getItem('zb-fotokey')===k.pub)return;localStorage.setItem('zb-fotokey',k.pub);alert('Foto-Schutz ist jetzt auch hier an: Neue Fotos werden verschlüsselt, bevor sie in OneDrive landen.')}catch(e){}};
+  /* Logos liegen am PC als Dateien im Ordner Logo. In die Sicherung kommen sie als Bild mit («_logos»), damit das Natel sie zeigen kann. */
+  async function logoDoc(){
+    const I=window.__zbImg;if(!I||!I.ready()||!I.logoBlob)return [];
+    const L={};let voll=true;
+    for(const d of Object.values(store))for(const k of ['logo','logoBig']){
+      const v=d&&d.typ!=='meta'&&d[k],key=d&&d.sorte+'|'+k;if(!v||key in L)continue;
+      if(!/^file:/.test(v)){L[key]=v;continue}
+      try{const b=await I.logoBlob(v.slice(5));L[key]=await new Promise((res,rej)=>{const q=new FileReader();q.onload=()=>res(q.result);q.onerror=rej;q.readAsDataURL(b)})}catch(e){voll=false}
+    }
+    return [{id:'_logos',sorte:'_',typ:'meta',t:Date.now(),voll,logos:L}];
+  }
   window.__zbLocal={
     onPersist:null,
     get stickOnly(){return stickOnly},
@@ -924,10 +935,11 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       if(n){persist();emit()}
       return n;
     },
-    exportJson(){
+    exportJson(){return logoDoc().catch(()=>[]).then(x=>this.exportFile(x))},
+    exportFile(extra){
       const arr=Object.values(store).sort((a,b)=>(a.order||0)-(b.order||0));
       if(Object.keys(tomb).length)arr.push({id:'_geloescht',sorte:'_',typ:'meta',tomb});
-      arr.push(...keyDoc());
+      arr.push(...keyDoc(),...extra);
       const blob=new Blob([JSON.stringify(arr,null,1)],{type:'application/json'});
       const d=new Date(),p2=n=>String(n).padStart(2,'0'),wo=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'Natel':'PC-Browser',fname='zuchtbuch-sicherung_'+wo+'_'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'_'+p2(d.getHours())+'-'+p2(d.getMinutes())+'.json';
       const say=t=>{try{window.zbFlash(t)}catch(e){}};
@@ -948,7 +960,7 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
         const j=JSON.parse(r.result);const all=Array.isArray(j)?j:Object.values(j);
         const meta=all.find(d=>d&&d.typ==='meta'&&d.tomb);const arr0=all.filter(keepDoc);
         if(!arr0.length||!arr0.every(d=>d&&d.id&&d.sorte))throw new Error('format');
-        keyTake(all);
+        keyTake(all);if(window.zbLogosTake)window.zbLogosTake(all.find(d=>d&&d.id==='_logos'&&d.typ==='meta'));
         const ftomb=(meta&&meta.tomb)||{};
         const strip=o=>{const c=Object.assign({},o);delete c._mod;return JSON.stringify(c)};
         const have=Object.keys(store).length;
@@ -1486,10 +1498,15 @@ function save(id,patch){
 }
 
 /* ---------- Sortenlogo und Stammbaum ---------- */
+let natelLogos={t:0,logos:{}}; // Logos aus der letzten Sicherung vom PC, für Geräte ohne Datenordner
 let treeSorte=null;
 function hue(t){let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return h}
 function initials(t){const w=String(t).split(/[^A-Za-z0-9ÄÖÜäöü]+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:String(t).replace(/[^A-Za-z0-9ÄÖÜäöü]/g,'').slice(0,2)).toUpperCase()}
-function logoOf(name,big){const k=big?'logoBig':'logo';for(const r of runs.values())if(r.sorte===name&&r[k]){const v=r[k];return /^file:/.test(v)?((window.__zbImg&&window.__zbImg.logo&&window.__zbImg.logo(v.slice(5)))||''):v}return ''}
+function logoOf(name,big){
+  const k=big?'logoBig':'logo',I=window.__zbImg;
+  if(!(I&&I.ready())&&natelLogos.logos[name+'|'+k])return natelLogos.logos[name+'|'+k];
+  for(const r of runs.values())if(r.sorte===name&&r[k]){const v=r[k];return /^file:/.test(v)?((I&&I.logo&&I.logo(v.slice(5)))||''):v}
+  return ''}
 function logoHtml(name,px,sq,big){
   const u=(big&&logoOf(name,true))||logoOf(name), st=`width:${px}px;height:${px}px;font-size:${Math.round(px*.4)}px`, q=sq?' sq':'';
   return u?`<span class="lg${q}" style="${st}"><img src="${esc(u)}" alt=""></span>`:`<span class="lg${q}" style="${st};background:${sCol(name)}" aria-hidden="true">${esc(initials(name))}</span>`;
@@ -2852,6 +2869,15 @@ function zbThumbGet(name){
 }
 async function zbThumbPut(name,blob){try{const db=await zbThumbDb();db.transaction('th','readwrite').objectStore('th').put(blob,name);zbTU.set(name,URL.createObjectURL(blob));zbTL.add(name)}catch(e){}}
 async function zbThumbDel(name){try{zbTU.delete(name);const db=await zbThumbDb();db.transaction('th','readwrite').objectStore('th').delete(name)}catch(e){}}
+/* Logos aus einer Sicherung übernehmen. Eine ältere Sicherung ersetzt keine neueren Logos. */
+window.zbLogosTake=async d=>{
+  const I=window.__zbImg;if(!d||!d.logos||typeof d.logos!=='object'||(I&&I.ready())||(d.t||0)<natelLogos.t)return;
+  const L=d.voll===false?Object.assign({},natelLogos.logos):{};
+  for(const k in d.logos)if(/^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(d.logos[k]))L[k]=d.logos[k];
+  natelLogos={t:d.t||0,logos:L};render(true);
+  try{const db=await zbThumbDb();db.transaction('th','readwrite').objectStore('th').put(natelLogos,'_logos')}catch(e){}
+};
+zbThumbDb().then(db=>{const q=db.transaction('th').objectStore('th').get('_logos');q.onsuccess=()=>{if(q.result&&q.result.logos&&q.result.t>natelLogos.t){natelLogos=q.result;if(loaded)render(true)}}}).catch(()=>{});
 window.zbPhone=()=>!window.showDirectoryPicker||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 window.zbThumbGet=zbThumbGet;window.zbThumbDel=zbThumbDel;
 let pq=[];
@@ -3065,7 +3091,7 @@ let deepDone=false;
   <h4>Natel und PC abgleichen</h4>
   <ol><li>Auf dem einen Gerät <b>Sichern</b>. Der Dateiname sagt, woher sie kommt (Natel oder PC-Browser).</li>
   <li>Datei in OneDrive ablegen.</li>
-  <li>Auf dem anderen Gerät <b>Laden</b>. Die App zeigt dir vorher, was neu, gleich oder geändert ist. Pro Eintrag gewinnt die neuere Version.</li></ol>
+  <li>Auf dem anderen Gerät <b>Laden</b>. Die App zeigt dir vorher, was neu, gleich oder geändert ist. Pro Eintrag gewinnt die neuere Version. Die Logos kommen in der Sicherung vom PC mit.</li></ol>
   <p>Immer nur an einem Gerät gleichzeitig arbeiten, sonst gibt es Streit zwischen Natel und PC.</p>
   <h4>Wenn etwas schiefgeht</h4>
   <ul><li><b>Frühere Stände:</b> Die App macht selbst Kopien (beim Start, vor dem Löschen, vor dem Laden). Dort holst du alte Stände zurück.</li>
@@ -3291,6 +3317,7 @@ let deepDone=false;
     ready(){return !!dir},
     get(name){if(!dir)return window.zbThumbGet?window.zbThumbGet(name):null;if(urls.has(name))return urls.get(name);return load(name,'bilder',name)},
     logo(name){if(!dir)return null;const k='L:'+name;if(urls.has(k))return urls.get(k);return load(k,'logo',name)},
+    async logoBlob(name){const d=await sub('logo',false);return (await d.getFileHandle(name)).getFile()},
     async make(id,file){
       const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
       const {blob,ext}=await zbEnc(bmp);
@@ -3352,7 +3379,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v77';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
+const APP_VERSION='zb-v78';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
