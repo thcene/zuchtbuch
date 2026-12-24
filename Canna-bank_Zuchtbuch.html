@@ -139,7 +139,7 @@ button.trn:hover,button.trn:focus-visible{border-color:var(--accent);outline:2px
 .hdr-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lg.sq{border-radius:22%}
 @media (max-width:760px){.applogo{height:64px}}
-.lb{position:fixed;inset:0;z-index:25;background:rgba(8,12,10,.95);display:flex;flex-direction:column;color:#EAF1ED}
+.lb{position:fixed;inset:0;z-index:25;background:#0B100D;display:flex;flex-direction:column;color:#EAF1ED}
 .lb-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
 .lb-t{font-family:var(--f-mono);font-size:12px}
 .lb-btns{display:flex;gap:6px;flex-wrap:wrap}
@@ -147,8 +147,10 @@ button.trn:hover,button.trn:focus-visible{border-color:var(--accent);outline:2px
 .lb-btns button:hover{background:rgba(255,255,255,.2)}
 .lb-btns button.danger{color:#F29080;border-color:#F29080}
 .lb-stage{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;padding-bottom:env(safe-area-inset-bottom,0px)}
-.lb-stage img{max-width:100%;max-height:100%;user-select:none;-webkit-user-drag:none;transform-origin:center center;will-change:transform}
+.lb-stage img{width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;transform-origin:center center;will-change:transform}
 .lb-msg{color:#9DB0A6}
+.lb-klein{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));font-size:14px;color:#C9D6CF}
+.lb-klein button{flex:none;min-height:44px;padding:0 14px;border-radius:4px;border:1px solid rgba(255,255,255,.28);background:#EAF1ED;color:#0B100D;font-weight:600}
 .lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border-radius:4px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font-size:30px;line-height:1}
 .lb-nav.prev{left:max(8px,env(safe-area-inset-left,0px))}
 .lb-nav.next{right:max(8px,env(safe-area-inset-right,0px))}
@@ -1021,16 +1023,44 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
   async function decText(text){if(typeof text==='string'&&text.startsWith('ZBM1:'))return window.__zbUnseal(text.slice(5));return(typeof text==='string'&&text.startsWith('ZBE1:')&&ckey)?decT(ckey,text):text}
   async function reencSnaps(fn){try{const db=await snapDb();const rows=await new Promise(res=>{const r=db.transaction('s').objectStore('s').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>res([])});
     for(const r of rows){try{r.text=await fn(r.text)}catch(e){continue}await new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=res;tx.onerror=res})}}catch(e){}}
+  /* Foto-Vorschauen und Logos auf diesem Gerät: eigener Zufallsschlüssel, mit dem Passwort-Schlüssel verpackt (lockCfg.fk).
+     So muss beim Passwortwechsel kein Foto neu verschlüsselt werden. Eintrag: {e:1,t:Typ,iv,ct}, der Name ist mitgesichert. */
+  let fk=null,fkAus=false;
+  const fkImp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+  async function fkLoad(){
+    if(!lockCfg.fk){const w=await encT(ckey,b64(crypto.getRandomValues(new Uint8Array(32))));
+      let c=null;try{c=JSON.parse(localStorage.getItem('zb-lock')||'null')}catch(e){}
+      if(c&&c.salt===lockCfg.salt&&c.fk)lockCfg=c;else{lockCfg.fk=w;localStorage.setItem('zb-lock',JSON.stringify(lockCfg))}}
+    fk=await fkImp(unb64(await decT(ckey,lockCfg.fk)));
+  }
+  async function picSeal(name,v){
+    if(!lockCfg||fkAus)return v;
+    if(!fk)throw new Error('gesperrt');
+    const blob=v instanceof Blob,iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(name)},fk,blob?await v.arrayBuffer():new TextEncoder().encode(JSON.stringify(v)));
+    return {e:1,t:blob?(v.type||'image/jpeg'):'json',iv,ct};
+  }
+  async function picOpen(name,r){
+    if(!r||!r.e)return r;
+    if(!fk)throw new Error('gesperrt');
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv,additionalData:new TextEncoder().encode(name)},fk,r.ct);
+    return r.t==='json'?JSON.parse(new TextDecoder().decode(pt)):new Blob([pt],{type:r.t});
+  }
+  window.__zbLocal.picSeal=picSeal;window.__zbLocal.picOpen=picOpen;
+  window.__zbLocal.picReady=()=>!lockCfg||!!fk;
+  const picSweep=async()=>{if(window.zbThumbSweep)await window.zbThumbSweep(!!lockCfg&&!fkAus)};
+  const picStart=()=>{try{window.dispatchEvent(new Event('zb-fotos-offen'))}catch(e){}picSweep().catch(()=>{})};
   async function unlock(pw){
     let key;try{key=await derive(pw,lockCfg.salt,lockCfg.it)}catch(e){return false}
     try{if(encBlob){store=JSON.parse(await decT(key,encBlob))}else{await decT(key,lockCfg.check)}}catch(e){return false}
-    ckey=key;locked=false;migrate(store);emit();startSnap();return true}
+    ckey=key;try{await fkLoad()}catch(e){fk=null}
+    locked=false;migrate(store);emit();startSnap();picStart();return true}
   async function verify(pw){try{const k=await derive(pw,lockCfg.salt,lockCfg.it);await decT(k,lockCfg.check);return k}catch(e){return null}}
   async function newCfg(pw){const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const key=await derive(pw,salt,IT);return{key,cfg:{salt,it:IT,check:await encT(key,'ok')}}}
   window.__zbLocal.lockOn=()=>!!lockCfg;
-  window.__zbLocal.lockEnable=async pw=>{if(lockCfg||!(window.crypto&&crypto.subtle))return false;const n=await newCfg(pw);lockCfg=n.cfg;ckey=n.key;localStorage.setItem('zb-lock',JSON.stringify(lockCfg));persistEnc();await wq;await reencSnaps(t=>encT(ckey,t));return true};
-  window.__zbLocal.lockDisable=async pw=>{if(!lockCfg)return false;const old=await verify(pw);if(!old)return false;await reencSnaps(async t=>t.startsWith('ZBE1:')?decT(old,t):t);lockCfg=null;ckey=null;localStorage.removeItem('zb-lock');await wq;localStorage.setItem(KEY,JSON.stringify(store));return true};
-  window.__zbLocal.lockChange=async(oldPw,newPw)=>{if(!lockCfg)return false;const old=await verify(oldPw);if(!old)return false;const n=await newCfg(newPw);
+  window.__zbLocal.lockEnable=async pw=>{if(lockCfg||!(window.crypto&&crypto.subtle))return false;const n=await newCfg(pw);lockCfg=n.cfg;ckey=n.key;localStorage.setItem('zb-lock',JSON.stringify(lockCfg));persistEnc();await wq;await reencSnaps(t=>encT(ckey,t));try{await fkLoad();await picSweep()}catch(e){}return true};
+  window.__zbLocal.lockDisable=async pw=>{if(!lockCfg)return false;const old=await verify(pw);if(!old)return false;fkAus=true;try{await picSweep()}catch(e){fkAus=false;return false}await reencSnaps(async t=>t.startsWith('ZBE1:')?decT(old,t):t);lockCfg=null;ckey=null;fk=null;fkAus=false;localStorage.removeItem('zb-lock');await wq;localStorage.setItem(KEY,JSON.stringify(store));return true};
+  window.__zbLocal.lockChange=async(oldPw,newPw)=>{if(!lockCfg)return false;const old=await verify(oldPw);if(!old)return false;const n=await newCfg(newPw);if(lockCfg.fk)n.cfg.fk=await encT(n.key,await decT(old,lockCfg.fk));
     await reencSnaps(async t=>t.startsWith('ZBE1:')?encT(n.key,await decT(old,t)):encT(n.key,t));lockCfg=n.cfg;ckey=n.key;localStorage.setItem('zb-lock',JSON.stringify(lockCfg));persistEnc();await wq;return true};
   window.__zbLocal.snapText=r=>decText(r.text);
   function showLock(){
@@ -1038,7 +1068,7 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       o.innerHTML='<form style="width:min(380px,100%);display:flex;flex-direction:column;gap:12px;text-align:center"><div style="font-size:44px"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></div><b style="font-size:22px">Zuchtbuch gesperrt</b><input type="password" id="zbpw" autocomplete="current-password" placeholder="Passwort" style="min-height:52px;font-size:18px;padding:0 14px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--surface,#fff);color:inherit"><div id="zberr" style="color:#b3261e;min-height:20px;font-size:14px"></div><button type="submit" style="min-height:52px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:var(--accent,#2F4A2B);color:var(--accent-ink,#fff)">Öffnen</button><button type="button" id="zbforgot" style="background:none;border:0;text-decoration:underline;color:var(--muted,#666);min-height:44px;font-size:14px">Passwort vergessen?</button></form>';
       document.body.appendChild(o);const f=o.querySelector('form'),inp=o.querySelector('#zbpw'),err=o.querySelector('#zberr');setTimeout(()=>inp.focus(),50);
       f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';const ok=await unlock(inp.value);if(ok)o.remove();else{err.textContent='Das Passwort stimmt nicht.';inp.select()}};
-      o.querySelector('#zbforgot').onclick=()=>{if(confirm('Passwort vergessen?\n\nOhne Passwort kommt niemand an die Daten auf diesem Gerät, auch ich nicht.\n\nDu kannst alle Daten hier löschen und danach eine Sicherung laden (Sichern (Datei) aus OneDrive oder vom PC).\n\nAlle Daten auf diesem Gerät löschen?')){try{localStorage.removeItem(KEY);localStorage.removeItem('zb-lock');indexedDB.deleteDatabase('zb-snaps')}catch(e){}setTimeout(()=>location.reload(),300)}};};
+      o.querySelector('#zbforgot').onclick=()=>{if(confirm('Passwort vergessen?\n\nOhne Passwort kommt niemand an die Daten auf diesem Gerät, auch ich nicht.\n\nDu kannst alle Daten hier löschen und danach eine Sicherung laden (Sichern (Datei) aus OneDrive oder vom PC).\n\nAlle Daten auf diesem Gerät löschen?')){try{localStorage.removeItem(KEY);localStorage.removeItem('zb-lock');indexedDB.deleteDatabase('zb-snaps');if(window.zbThumbClose)window.zbThumbClose();indexedDB.deleteDatabase('zb-thumbs')}catch(e){}setTimeout(()=>location.reload(),300)}};};
     if(document.body)mk();else document.addEventListener('DOMContentLoaded',mk)}
   if(locked)showLock();
   (function(){let t0=0;document.addEventListener('visibilitychange',()=>{if(!lockCfg||locked)return;if(document.hidden)t0=Date.now();else if(t0&&Date.now()-t0>5*60e3)location.reload()})})();
@@ -1203,6 +1233,11 @@ function zsPlantSec(r){
 let galSorte=null, galGrp='eintrag', galOpen=new Set(), galSeq=[];
 function picTs(n){const b=String(n).replace(/\.[A-Za-z0-9]+$/,''),x=b.split('-').pop();if(!x||x.length<6)return null;const t=parseInt(x.slice(0,-3),36);return t>1.5e12&&t<4.2e12?t:null}
 function galDat(t){if(!t)return '';const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
+function galKlein(names){
+  const I=window.__zbImg;if(!I||I.ready()||!zbBigSet)return '';
+  const n=names.filter(x=>!zbBigSet.has(x)).length;if(!n)return '';
+  return `<div class="hint" style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin:10px 0"><span>${n===1?'1 Foto ist':n+' Fotos sind'} hier nur als kleine Vorschau da.</span><button type="button" class="btn" data-scharf="alle" style="flex:none;min-height:44px">Schärfer laden</button></div>`;
+}
 function galHtml(){
   const I=window.__zbImg, PH=isPhone(), MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
   const all=[];[...runs.values()].forEach(r=>picsOf(r).forEach((n,i)=>all.push({r,n,i,t:picTs(n)})));
@@ -1230,7 +1265,7 @@ function galHtml(){
   const chips=`<div class="pl-flt fg-flt"><button type="button" class="pl-chip${galSorte?'':' on'}" data-galsorte="">Alle <span class="fg-n">${all.length}</span></button>${SO.map(x=>`<button type="button" class="pl-chip${galSorte===x?' on':''}" data-galsorte="${esc(x)}">${esc(x)} <span class="fg-n">${all.filter(y=>y.r.sorte===x).length}</span></button>`).join('')}</div>
     <div class="pl-flt fg-flt"><span class="hint">Ordnen:</span><button type="button" class="pl-chip${galGrp==='eintrag'?' on':''}" data-galgrp="eintrag">Nach Eintrag</button><button type="button" class="pl-chip${galGrp==='monat'?' on':''}" data-galgrp="monat">Nach Monat</button></div>`;
   return `<div class="d-head gl-head"><div><h2 class="d-id" tabindex="-1" id="dhead" style="font-family:var(--f-head)">Fotos</h2><div class="d-sub">${all.length} ${all.length===1?'Foto':'Fotos'} aus ${nE} ${nE===1?'Eintrag':'Einträgen'}</div></div><button class="x" type="button" data-close aria-label="Schliessen">×</button></div>
-  ${all.length?chips+hero+grp+`<div class="hint" style="margin-top:14px">Foto antippen = gross ansehen. Mit ‹ › oder den Pfeiltasten durch alle Fotos blättern. Neue Fotos kommen im Eintrag unter «Bilder» dazu.</div>`:'<div class="pic-empty" style="margin-top:20px">Noch keine Fotos. Eintrag öffnen → «Bilder» → Foto hinzufügen. Danach erscheint es hier.</div>'}`;
+  ${galKlein(all.map(x=>x.n))}${all.length?chips+hero+grp+`<div class="hint" style="margin-top:14px">Foto antippen = gross ansehen. Mit ‹ › oder den Pfeiltasten durch alle Fotos blättern. Neue Fotos kommen im Eintrag unter «Bilder» dazu.</div>`:'<div class="pic-empty" style="margin-top:20px">Noch keine Fotos. Eintrag öffnen → «Bilder» → Foto hinzufügen. Danach erscheint es hier.</div>'}`;
 }
 function stammHtml(){
   const L=[...runs.values()].filter(isZs).sort((a,b)=>(a.zucht==='aus')-(b.zucht==='aus')||String(a.sorte).localeCompare(String(b.sorte))||(a.order||0)-(b.order||0));
@@ -1475,7 +1510,7 @@ function picHtml(r){
   const I=window.__zbImg, ok=!!(I&&I.ready()), list=picsOf(r);
   if(window.zbPhone&&window.zbPhone()){
     const dis0=canWrite?'':' disabled';
-    return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${list.length?`<div class="gal">${list.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'in OneDrive'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Kleine Vorschau. Das volle Foto liegt in OneDrive (Zuchtbuch-Daten › Bilder) und am PC.</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-pic="cam"${dis0} style="min-height:48px"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto aufnehmen</button><button class="btn" type="button" data-pic="gal"${dis0} style="min-height:48px">Aus Galerie</button></div>${superChk(dis0)}<div class="hint" style="margin-top:6px">${pqKey()?'Neue Fotos werden verschlüsselt, bevor sie in OneDrive landen.':'Fotos gehen offen in OneDrive. Zum Verschlüsseln: am PC «Fotos» → «Foto-Schutz einrichten», dort «Sichern», hier «Laden».'}</div><div class="hint" style="margin-top:6px">Nach dem Foto kommt «In OneDrive ablegen». Dort wählst du einmal den Ordner dein Sync-Ordner › Zuchtbuch-Daten › Bilder.</div><input type="file" id="piccam" accept="image/*" capture="environment" hidden><input type="file" id="picgal" accept="image/*" multiple hidden></div>`;
+    return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${list.length?`<div class="gal">${list.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'in OneDrive'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Antippen = gross ansehen. Das Original liegt in OneDrive (Zuchtbuch-Daten › Bilder) und am PC.${window.__zbLocal.lockOn()?' Die Vorschauen auf diesem Gerät sind verschlüsselt.':' Die Vorschauen auf diesem Gerät sind nicht verschlüsselt: Einstellungen → «Passwortschutz» einschalten.'}</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-pic="cam"${dis0} style="min-height:48px"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto aufnehmen</button><button class="btn" type="button" data-pic="gal"${dis0} style="min-height:48px">Aus Galerie</button></div>${superChk(dis0)}<div class="hint" style="margin-top:6px">${pqKey()?'Neue Fotos werden verschlüsselt, bevor sie in OneDrive landen.':'Fotos gehen offen in OneDrive. Zum Verschlüsseln: am PC «Fotos» → «Foto-Schutz einrichten», dort «Sichern», hier «Laden».'}</div><div class="hint" style="margin-top:6px">Nach dem Foto kommt «In OneDrive ablegen». Dort wählst du einmal den Ordner dein Sync-Ordner › Zuchtbuch-Daten › Bilder.</div><input type="file" id="piccam" accept="image/*" capture="environment" hidden><input type="file" id="picgal" accept="image/*" multiple hidden></div>`;
   }
   let body;
   if(!list.length)body='<div class="pic-empty">Noch kein Bild.</div>';
@@ -2660,11 +2695,12 @@ function lbRender(){
   const r=runs.get(lb.id), list=r?picsOf(r):[];
   if(!list.length){lbClose();return}
   if(lb.idx>=list.length)lb.idx=list.length-1;
-  const u=window.__zbImg?window.__zbImg.get(list[lb.idx]):null;
+  const nm=list[lb.idx], nat=window.__zbImg&&!window.__zbImg.ready(), big=nat?zbBigGet(nm):null, u=big||(window.__zbImg?window.__zbImg.get(nm):null);
   let el=document.getElementById('lb');
   if(!el){el=document.createElement('div');el.id='lb';el.className='lb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Bild vergrössert');document.body.appendChild(el)}
   el.innerHTML=`<div class="lb-bar"><span class="lb-t">${lb.seq?`${esc(r.id)}${picTs(list[lb.idx])?' · '+galDat(picTs(list[lb.idx])):''} · ${lb.pos+1} von ${lb.seq.length}`:`${esc(r.id)} · Bild ${lb.idx+1} von ${list.length}`}</span><span class="lb-btns"><button type="button" data-lb="out" aria-label="Verkleinern">−</button><button type="button" data-lb="fit">Anpassen</button><button type="button" data-lb="in" aria-label="Vergrössern">+</button>${lb.seq?'<button type="button" data-lb="goto">Zum Eintrag</button>':canWrite?'<button type="button" class="danger" data-lb="del">Entfernen</button>':''}<button type="button" data-lb="close" aria-label="Schliessen">×</button></span></div>
   <div class="lb-stage" id="lbstage">${u?`<img id="lbimg" src="${u}" alt="" draggable="false">`:`<div class="lb-msg">${u===''?'Bild lädt …':'Bild nicht verfügbar'}</div>`}</div>
+  ${nat&&big===null?'<div class="lb-klein"><span>Nur kleine Vorschau</span><button type="button" data-scharf="eins">Schärfer laden</button></div>':''}
   ${lbN()>1?'<button type="button" class="lb-nav prev" data-lb="prev" aria-label="Vorheriges Bild">‹</button><button type="button" class="lb-nav next" data-lb="next" aria-label="Nächstes Bild">›</button>':''}`;
   lbApply();
 }
@@ -2858,26 +2894,92 @@ document.addEventListener('click',ev=>{
   if(t.hasAttribute('data-create')){create();return}
 });
 
-/* ---------- Kleine Vorschau (300 px) fürs Handy ---------- */
-const zbThumbDb=()=>new Promise((res,rej)=>{try{const q=indexedDB.open('zb-thumbs',1);q.onupgradeneeded=()=>q.result.createObjectStore('th');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}});
-const zbTU=new Map(),zbTL=new Set();
+/* ---------- Vorschauen fürs Handy: Kachel (400 px, Schlüssel = Name) und Vollbild (1600 px, Schlüssel = «g|Name») ---------- */
+let zbTDb=null;
+const zbThumbDb=()=>zbTDb||(zbTDb=new Promise((res,rej)=>{try{const q=indexedDB.open('zb-thumbs',1);q.onupgradeneeded=()=>q.result.createObjectStore('th');q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();zbTDb=null};d.onclose=()=>{zbTDb=null};res(d)};q.onerror=()=>rej(q.error)}catch(e){rej(e)}}).catch(e=>{zbTDb=null;throw e}));
+window.zbThumbClose=()=>{if(zbTDb)zbTDb.then(d=>d.close()).catch(()=>{});zbTDb=null};
+const thReq=q=>new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+async function thGet(k){const d=await zbThumbDb();return window.__zbLocal.picOpen(k,await thReq(d.transaction('th').objectStore('th').get(k)))}
+async function thPut(k,v){const r=await window.__zbLocal.picSeal(k,v),d=await zbThumbDb();await new Promise((res,rej)=>{const tx=d.transaction('th','readwrite');tx.objectStore('th').put(r,k);tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error)})}
+/* Alle Einträge ver- oder entschlüsseln (Passwortschutz an oder aus). Zwischendurch Gelöschtes bleibt gelöscht. */
+window.zbThumbSweep=async zu=>{
+  const d=await zbThumbDb(),L=window.__zbLocal;
+  for(const k of await thReq(d.transaction('th').objectStore('th').getAllKeys())){
+    const r=await thReq(d.transaction('th').objectStore('th').get(k));if(!r||!!r.e===zu)continue;
+    const n=zu?await L.picSeal(k,r):await L.picOpen(k,r);
+    await new Promise((res,rej)=>{const tx=d.transaction('th','readwrite'),os=tx.objectStore('th'),q=os.get(k);q.onsuccess=()=>{if(q.result&&!!q.result.e!==zu)os.put(n,k)};tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error)});
+  }
+};
+const zbTU=new Map(),zbTL=new Set(),zbBU=new Map(),zbBL=new Set();
+let zbBigSet=null; /* Namen mit scharfer Vorschau, null = noch nicht gelesen */
+zbThumbDb().then(d=>thReq(d.transaction('th').objectStore('th').getAllKeys())).then(K=>{const alt=zbBigSet;zbBigSet=new Set(K.filter(k=>String(k).startsWith('g|')).map(k=>k.slice(2)));if(alt)alt.forEach(x=>zbBigSet.add(x));if(window.__zbRerender)window.__zbRerender()}).catch(()=>{});
 function zbThumbGet(name){
   if(zbTU.has(name))return zbTU.get(name);
   if(!zbTL.has(name)){zbTL.add(name);
-    zbThumbDb().then(db=>{const r=db.transaction('th').objectStore('th').get(name);r.onsuccess=()=>{zbTU.set(name,r.result?URL.createObjectURL(r.result):null);if(window.__zbRerender)window.__zbRerender()};r.onerror=()=>zbTU.set(name,null)}).catch(()=>zbTU.set(name,null));}
+    thGet(name).then(b=>{if(!zbTU.has(name))zbTU.set(name,b?URL.createObjectURL(b):null)}).catch(()=>{zbTU.set(name,null)}).then(()=>{if(window.__zbRerender)window.__zbRerender()});}
   return '';
 }
-async function zbThumbPut(name,blob){try{const db=await zbThumbDb();db.transaction('th','readwrite').objectStore('th').put(blob,name);zbTU.set(name,URL.createObjectURL(blob));zbTL.add(name)}catch(e){}}
-async function zbThumbDel(name){try{zbTU.delete(name);const db=await zbThumbDb();db.transaction('th','readwrite').objectStore('th').delete(name)}catch(e){}}
+/* Scharfe Vorschau: Adresse, '' = lädt, null = nicht da. Nur die letzten 5 bleiben im Arbeitsspeicher. */
+function zbBigKeep(name,u){const o=zbBU.get(name);if(o)URL.revokeObjectURL(o);zbBU.delete(name);zbBU.set(name,u);
+  while(zbBU.size>5){const k=zbBU.keys().next().value;URL.revokeObjectURL(zbBU.get(k));zbBU.delete(k)}}
+function zbBigGet(name){
+  if(zbBU.has(name)){const u=zbBU.get(name);zbBU.delete(name);zbBU.set(name,u);return u}
+  if(!zbBigSet)return '';
+  if(!zbBigSet.has(name))return null;
+  if(!zbBL.has(name)){zbBL.add(name);
+    thGet('g|'+name).then(b=>{if(b)zbBigKeep(name,URL.createObjectURL(b));else zbBigSet.delete(name)}).catch(()=>{zbBigSet.delete(name)}).then(()=>{zbBL.delete(name);
+      const im=document.getElementById('lbimg'),r=lb&&runs.get(lb.id),u=zbBU.get(name);
+      if(u&&im&&r&&picsOf(r)[lb.idx]===name)im.src=u;else if(lb)lbRender()});}
+  return '';
+}
+async function zbThumbPut(name,thumb,big){
+  try{
+    if(thumb){await thPut(name,thumb);const o=zbTU.get(name);zbTU.set(name,URL.createObjectURL(thumb));zbTL.add(name);if(o)setTimeout(()=>URL.revokeObjectURL(o),2000)}
+    if(big){await thPut('g|'+name,big);(zbBigSet=zbBigSet||new Set()).add(name);zbBigKeep(name,URL.createObjectURL(big))}
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+    if(window.__zbRerender)window.__zbRerender();return true;
+  }catch(e){flash('Die Vorschau liess sich hier nicht speichern. Ist der Speicher voll? Das Original ist nicht betroffen.');return false}
+}
+async function zbThumbDel(name){try{zbTU.delete(name);if(zbBigSet)zbBigSet.delete(name);const u=zbBU.get(name);if(u){URL.revokeObjectURL(u);zbBU.delete(name)}const os=(await zbThumbDb()).transaction('th','readwrite').objectStore('th');os.delete(name);os.delete('g|'+name)}catch(e){}}
+/* «Schärfer laden»: Originale vom Gerät wählen. Die App findet am Bildinhalt heraus, zu welcher kleinen Vorschau sie gehören. */
+async function zbSig(blob){
+  const b=await createImageBitmap(blob),c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
+  x.drawImage(b,0,0,24,24);const r=b.width/b.height,D=x.getImageData(0,0,24,24).data,v=[];b.close();
+  for(let i=0;i<D.length;i+=4)v.push(D[i],D[i+1],D[i+2]);
+  const m=v.reduce((a,z)=>a+z,0)/v.length,n=Math.sqrt(v.reduce((a,z)=>a+(z-m)*(z-m),0))||1;return {r,v:v.map(z=>(z-m)/n)};
+}
+const zbSim=(a,b)=>Math.abs(a.r/b.r-1)>.03?0:a.v.reduce((t,z,i)=>t+z*b.v[i],0);
+let scharfZiel=null,scharfBusy=false;
+async function zbScharf(files){
+  if(scharfBusy)return;scharfBusy=true;let ok=0,offen=0,kaputt=0;
+  try{
+    flash('Fotos werden verglichen …');
+    const K=[];for(const n of new Set([...runs.values()].flatMap(picsOf))){if(zbBigSet&&zbBigSet.has(n))continue;try{const b=await thGet(n);if(b)K.push({n,s:await zbSig(b)})}catch(e){}}
+    for(const f of files){
+      let m;try{m=await window.__zbImg.klein(f)}catch(e){kaputt++;continue}
+      const s=await zbSig(m.thumb),L=K.map(k=>({k,p:zbSim(s,k.s)})).sort((a,b)=>b.p-a.p);
+      let z=L[0]&&L[0].p>.98&&(!L[1]||L[0].p-L[1].p>.004)?L[0].k.n:null;
+      if(!z&&scharfZiel&&files.length===1&&confirm('Dieses Foto passt nicht eindeutig zur Vorschau. Trotzdem hier einsetzen?'))z=scharfZiel;
+      if(!z){offen++;continue}
+      if(await zbThumbPut(z,m.thumb,m.big)){ok++;const i=K.findIndex(k=>k.n===z);if(i>=0)K.splice(i,1)}else return;
+    }
+    flash((ok===1?'1 Foto ist jetzt scharf.':ok+' Fotos sind jetzt scharf.')+(offen?' '+offen+' ohne eindeutige Vorschau, nicht übernommen.':'')+(kaputt?' '+kaputt+' nicht lesbar (verschlüsselte Fotos aus OneDrive gehen hier nicht, nimm das Original aus der Galerie).':''));
+  }finally{scharfBusy=false;scharfZiel=null}
+}
+(function(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.hidden=true;i.id='scharfpick';document.body.appendChild(i);
+  i.addEventListener('change',()=>{const L=[...i.files];i.value='';if(L.length)zbScharf(L).catch(()=>flash('Schärfer laden hat nicht geklappt.'))});
+  document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-scharf]');if(!b)return;
+    const r=lb&&runs.get(lb.id);scharfZiel=b.dataset.scharf==='eins'&&r?picsOf(r)[lb.idx]:null;i.click()})})();
 /* Logos aus einer Sicherung übernehmen. Eine ältere Sicherung ersetzt keine neueren Logos. */
 window.zbLogosTake=async d=>{
   const I=window.__zbImg;if(!d||!d.logos||typeof d.logos!=='object'||(I&&I.ready())||(d.t||0)<natelLogos.t)return;
   const L=d.voll===false?Object.assign({},natelLogos.logos):{};
   for(const k in d.logos)if(/^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(d.logos[k]))L[k]=d.logos[k];
   natelLogos={t:d.t||0,logos:L};render(true);
-  try{const db=await zbThumbDb();db.transaction('th','readwrite').objectStore('th').put(natelLogos,'_logos')}catch(e){}
+  try{await thPut('_logos',natelLogos)}catch(e){}
 };
-zbThumbDb().then(db=>{const q=db.transaction('th').objectStore('th').get('_logos');q.onsuccess=()=>{if(q.result&&q.result.logos&&q.result.t>natelLogos.t){natelLogos=q.result;if(loaded)render(true)}}}).catch(()=>{});
+const zbLogosLoad=()=>{if(window.__zbLocal.picReady())thGet('_logos').then(l=>{if(l&&l.logos&&l.t>natelLogos.t){natelLogos=l;if(loaded)render(true)}}).catch(()=>{})};
+zbLogosLoad();window.addEventListener('zb-fotos-offen',zbLogosLoad);
 window.zbPhone=()=>!window.showDirectoryPicker||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 window.zbThumbGet=zbThumbGet;window.zbThumbDel=zbThumbDel;
 let pq=[];
@@ -2908,7 +3010,7 @@ async function pqGo(){
     if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:'Zuchtbuch Fotos'});
     else files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()});
   }catch(e){if(e&&e.name==='AbortError')return;flash('Teilen hat nicht geklappt. Foto bleibt bereit.');return}
-  pq.forEach(x=>{if(x.thumb)zbThumbPut(x.name,x.thumb)});
+  for(const x of pq)if(x.thumb)await zbThumbPut(x.name,x.thumb,x.big);
   const by={};pq.forEach(x=>{if(x.pi!==undefined)return;(by[x.id]=by[x.id]||[]).push(x.name)});
   for(const id in by){const r=runs.get(id);if(r)save(id,{bilder:picsOf(r).concat(by[id]),bild:''})}
   pq.forEach(x=>{if(x.pi!==undefined)glasFotoSet(x.id,x.pi,x.name)});
@@ -2921,7 +3023,7 @@ document.addEventListener('change',ev=>{
   if((t.id==='glcam'||t.id==='glpick')&&duftId&&duftTab!=='sum'&&t.files&&t.files.length){
     const id=duftId,pi=duftTab,f=t.files[0];t.value='';
     (async()=>{
-      if(window.zbPhone&&window.zbPhone()){const m=await window.__zbImg.make(id,f);pq.push({id,pi,name:m.name,file:await pqFile(m),thumb:m.thumb});pqRender()}
+      if(window.zbPhone&&window.zbPhone()){const m=await window.__zbImg.make(id,f);pq.push({id,pi,name:m.name,file:await pqFile(m),thumb:m.thumb,big:m.big});pqRender()}
       else{const n=await window.__zbImg.put(id,f);glasFotoSet(id,pi,n);flash('Glas-Foto gespeichert.')}
       zbSuperOff();
     })().catch(()=>flash('Das Foto lässt sich nicht speichern. Ist der Ordner verbunden?'));
@@ -2930,7 +3032,7 @@ document.addEventListener('change',ev=>{
   if((t.id==='piccam'||t.id==='picgal')&&sel&&t.files&&t.files.length){
     const id=sel,files=[...t.files];t.value='';
     (async()=>{
-      for(const f of files){const m=await window.__zbImg.make(id,f);pq.push({id,name:m.name,file:await pqFile(m),thumb:m.thumb})}
+      for(const f of files){const m=await window.__zbImg.make(id,f);pq.push({id,name:m.name,file:await pqFile(m),thumb:m.thumb,big:m.big})}
       zbSuperOff();pqRender();
     })().catch(()=>flash('Das Foto lässt sich nicht verarbeiten.'));
     return;
@@ -3117,8 +3219,8 @@ let deepDone=false;
     box.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
     const inp='style="min-height:48px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--surface2,#f6f6f6);color:inherit;width:100%;box-sizing:border-box"';
     box.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#222);width:min(520px,100%);border-radius:16px 16px 0 0;padding:16px 18px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Passwortschutz: '+(on?'an':'aus')+'</b><button class="btn" type="button" data-lx="x">Schliessen</button></div>'
-      +(on?'<div class="hint">Die Zuchtdaten sind auf diesem Gerät verschlüsselt. Nach 5 Minuten im Hintergrund sperrt sich die App wieder.</div><input type="password" id="lk-a" placeholder="Jetziges Passwort" '+inp+'><input type="password" id="lk-b" placeholder="Neues Passwort (nur beim Ändern)" '+inp+'><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-lx="chg">Passwort ändern</button><button class="btn" type="button" data-lx="off">Schutz ausschalten</button></div>'
-         :'<div class="hint">Zahlen, Notizen und Frühere Stände werden auf diesem Gerät verschlüsselt. <b>Wer das Passwort vergisst, kommt nicht mehr an die Daten.</b> Dann hilft nur: Daten löschen und eine Sicherung laden. Die Datei von «Sichern» bleibt unverschlüsselt und ist deine Rettung. Foto-Vorschauen bleiben unverschlüsselt.</div><input type="password" id="lk-a" placeholder="Passwort (mindestens 6 Zeichen)" '+inp+'><input type="password" id="lk-b" placeholder="Passwort wiederholen" '+inp+'><button class="btn" type="button" data-lx="on" style="background:var(--accent,#2F4A2B);color:var(--accent-ink,#fff)">Schutz einschalten</button>')
+      +(on?'<div class="hint">Zuchtdaten, Foto-Vorschauen und Logos sind auf diesem Gerät verschlüsselt. Nach 5 Minuten im Hintergrund sperrt sich die App wieder.</div><input type="password" id="lk-a" placeholder="Jetziges Passwort" '+inp+'><input type="password" id="lk-b" placeholder="Neues Passwort (nur beim Ändern)" '+inp+'><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-lx="chg">Passwort ändern</button><button class="btn" type="button" data-lx="off">Schutz ausschalten</button></div>'
+         :'<div class="hint">Zahlen, Notizen und Frühere Stände werden auf diesem Gerät verschlüsselt. <b>Wer das Passwort vergisst, kommt nicht mehr an die Daten.</b> Dann hilft nur: Daten löschen und eine Sicherung laden. Die Datei von «Sichern» bleibt unverschlüsselt und ist deine Rettung. Foto-Vorschauen und Logos auf diesem Gerät werden mitverschlüsselt.</div><input type="password" id="lk-a" placeholder="Passwort (mindestens 6 Zeichen)" '+inp+'><input type="password" id="lk-b" placeholder="Passwort wiederholen" '+inp+'><button class="btn" type="button" data-lx="on" style="background:var(--accent,#2F4A2B);color:var(--accent-ink,#fff)">Schutz einschalten</button>')
       +'<div id="lk-msg" style="color:#b3261e;min-height:18px;font-size:14px"></div></div>';
     box.addEventListener('click',async ev=>{const b=ev.target.closest('[data-lx]');if(!b){if(ev.target===box)box.remove();return}
       const k=b.dataset.lx,a=box.querySelector('#lk-a'),c=box.querySelector('#lk-b'),m=box.querySelector('#lk-msg');m.textContent='';
@@ -3126,7 +3228,7 @@ let deepDone=false;
       if(k==='on'){if(a.value.length<6){m.textContent='Mindestens 6 Zeichen.';return}if(a.value!==c.value){m.textContent='Die beiden Passwörter sind verschieden.';return}
         if(!confirm('Schutz einschalten?\n\nDas Passwort kann niemand zurückholen. Schreib es dir auf.'))return;
         if(await window.__zbLocal.lockEnable(a.value)){box.remove();alert('Passwortschutz ist an.')}else m.textContent='Das hat nicht geklappt.';return}
-      if(k==='off'){if(await window.__zbLocal.lockDisable(a.value)){box.remove();alert('Passwortschutz ist aus.')}else m.textContent='Das Passwort stimmt nicht.';return}
+      if(k==='off'){if(await window.__zbLocal.lockDisable(a.value)){box.remove();alert('Passwortschutz ist aus.')}else m.textContent='Das Passwort stimmt nicht, oder die Vorschauen liessen sich nicht öffnen.';return}
       if(k==='chg'){if(c.value.length<6){m.textContent='Neues Passwort: mindestens 6 Zeichen.';return}if(await window.__zbLocal.lockChange(a.value,c.value)){box.remove();alert('Passwort geändert.')}else m.textContent='Das jetzige Passwort stimmt nicht.'}
     });
     document.body.appendChild(box)};
@@ -3313,6 +3415,13 @@ let deepDone=false;
     let blob=await new Promise(r=>c.toBlob(r,'image/webp',q));if(!blob||blob.type!=='image/webp')blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
     return {blob,ext:blob.type==='image/webp'?'.webp':'.jpg'};
   }
+  // Vorschauen fürs Handy: Kachel 400 px, Vollbild 1600 px (WebP 80, etwa 0,3 bis 0,5 MB).
+  async function zbKlein(bmp){
+    const mk=async(max,q)=>{const f=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bmp.width*f));c.height=Math.max(1,Math.round(bmp.height*f));
+      const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,c.width,c.height);
+      let b=await new Promise(r=>c.toBlob(r,'image/webp',q));if(!b||b.type!=='image/webp')b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!b)throw new Error('Bild');return b};
+    return {thumb:await mk(400,.75),big:await mk(1600,.8)};
+  }
   window.__zbImg={
     ready(){return !!dir},
     get(name){if(!dir)return window.zbThumbGet?window.zbThumbGet(name):null;if(urls.has(name))return urls.get(name);return load(name,'bilder',name)},
@@ -3322,12 +3431,10 @@ let deepDone=false;
       const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
       const {blob,ext}=await zbEnc(bmp);
       const name=id.replace(/[^A-Za-z0-9_.\-]/g,'_')+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+ext;
-      const tsc=Math.min(1,300/Math.max(bmp.width,bmp.height));
-      const tc=document.createElement('canvas');tc.width=Math.round(bmp.width*tsc);tc.height=Math.round(bmp.height*tsc);
-      tc.getContext('2d').drawImage(bmp,0,0,tc.width,tc.height);
-      const thumb=await new Promise(r=>tc.toBlob(r,'image/jpeg',0.72));
-      return {name,blob,thumb};
+      const {thumb,big}=await zbKlein(bmp);bmp.close();
+      return {name,blob,thumb,big};
     },
+    async klein(file){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});try{return await zbKlein(bmp)}finally{bmp.close()}},
     async put(id,file){
       if(!dir)throw new Error('kein Ordner');
       const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
@@ -3379,7 +3486,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v78';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
+const APP_VERSION='zb-v79';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
