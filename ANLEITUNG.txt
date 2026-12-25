@@ -49,7 +49,7 @@ So ist die App aufgebaut
 - Heute: Startseite mit den nächsten Terminen, der Belegung der Schränke (rot = zu viel drin), den laufenden Batches und einer Samentüte pro Sorte mit dem grossen Logo.
 - Sorten: Register mit den kleinen Logos, daneben die gewählte Sorte mit F1 bis F7. Die Farbe am linken Rand einer Karte zeigt die Inzucht.
 - Suchen: Findet Einträge in allen Sorten: Name, Linie, Genetik, Aromen und Notizen.
-- Einstellungen (Handy: «Mehr»): Sichern, Laden, Frühere Stände, Passwortschutz, Schränke, Hilfe und Update. Am Handy stehen dort auch Fotos, Zuchtstamm, Gläser und Dünger.
+- Einstellungen (Handy: «Mehr»): Sichern, Laden, Frühere Stände, Passwort, Schränke, Hilfe und Update. Am Handy stehen dort auch Fotos, Zuchtstamm, Gläser und Dünger.
 - Logos: Sorte öffnen → «Stammbaum» → «Register-Logo» (klein) oder «Sortenlogo (gross)» wählen. Geht am PC. Aufs Natel kommen sie mit der Sicherung: am PC «Jetzt sichern», am Natel «Sicherung laden». Ohne Logo zeigt die App die Anfangsbuchstaben.
 
 Loslegen
@@ -78,7 +78,7 @@ Bei einer einzelnen Pflanze (der Mutter) und bei einem Batch gibt es den Abschni
 - Zuchtpflanze aus einem Batch: Im Batch unter «Zuchtpflanzen aus diesem Batch» Name (z. B. Ph4) und Geschlecht wählen, «Als Zuchtpflanze übernehmen». Geht jederzeit, nicht erst bei der Ernte. Die Pflanze bekommt eine eigene Karte mit den Eltern des Batches und steht im Zuchtstamm (oben «Zuchtstamm», am Handy unter «Mehr»), auch wenn der Batch fertig ist.
 - Galerie (Knopf oben, Handy unten «Fotos»): alle Fotos aus allen Einträgen. Filter nach Sorte, ordnen nach Eintrag oder Monat. Foto antippen = gross, mit ‹ › durch alle blättern.
 - Fotogrösse: Fotos werden mit 3072 Pixeln an der langen Seite gespeichert (WebP 85, etwa 1 MB). Für besondere Bilder vorher «Super-Foto» anhaken: volle Grösse, WebP 90 (etwa 2–3 MB). Der Haken geht danach von selbst wieder aus.
-- Scharfe Fotos am Handy: Das Handy behält neben der Kachel eine Vollbild-Vorschau mit 1600 Pixeln (etwa 0,3 bis 0,5 MB pro Foto). Ältere Fotos: in der Galerie oder im Vollbild «Schärfer laden» und die Originale vom Handy wählen, auch mehrere auf einmal. Die App ordnet sie selbst zu. Mit «Passwortschutz» sind Vorschauen und Logos auf dem Gerät verschlüsselt.
+- Scharfe Fotos am Handy: Das Handy behält neben der Kachel eine Vollbild-Vorschau mit 1600 Pixeln (etwa 0,3 bis 0,5 MB pro Foto). Ältere Fotos: im Vollbild «Schärfer laden» und die Originale vom Handy wählen, auch mehrere auf einmal. Die App ordnet sie selbst zu.
 - Agenda «Was als Nächstes kommt»: eine Karte pro Tag mit grossem Datum und «in X Tagen». Termin antippen = Grow planen.
 - Zuchtstamm: Verzeichnis aller ausgewählten Mütter und Väter aus allen Sorten. Status «aktiv» (Steckling/Pflanze da) oder «ausgemustert» (bleibt für Stammbaum und Inzucht). Beim Kreuzen stehen aktive Zuchtpflanzen mit ★ zuoberst. Fem-Batch: alle Weibchen; als Vater nur umgedreht über «Fem-Kreuzung».
 
@@ -127,10 +127,12 @@ Belegung: Ein Raster mit Monaten. Jede Zahl ist die höchste Belegung in diesem 
 
 6. Schutz
 
-- App (Browser): «Passwortschutz» verschlüsselt die Daten auf diesem Gerät. Passwort vergessen heisst: Daten löschen und eine Sicherung laden.
-- Windows-Programm: Menü «Fotos» → «Foto-Schutz einrichten». Fotos werden verschlüsselt und gehen mit Passwort oder einem USB-Stick als Schlüssel auf. Stick weg und Passwort vergessen heisst: Fotos verloren.
-- Fotos vom Natel verschlüsseln: Am PC den Foto-Schutz einrichten, dann «Jetzt sichern» und diese Datei am Natel laden. Ab dann verschlüsselt das Natel jedes Foto, bevor es in OneDrive landet. Offene Fotos, die schon da sind, verschlüsselt das PC-Programm, sobald es entsperrt ist. Auf den Stick kommt mit Foto-Schutz nichts Offenes.
-- Zuchtdaten verschlüsseln: Windows-Programm, Menü «Fotos» → «Zuchtdaten auch verschlüsseln». Am Natel: «Passwortschutz». Die Datei von «Sichern» bleibt immer offen.
+- Alles ist immer verschlüsselt: Zuchtdaten, Fotos, Logos, Düngerpläne, Frühere Stände und Sicherungen (AES-256). Eine offene Variante gibt es nicht mehr. Lesbar bleiben nur Dateinamen und Einträge-Kürzel wie «PP-F2».
+- Windows-Programm: Beim ersten Start legst du ein Passwort fest. Vorhandene offene Dateien werden dann verschlüsselt, auch alte Sicherungen neben dem Datenordner und auf dem Stick. Menü «Schutz»: Passwort ändern oder einen Stick als Schlüssel anlegen (sehr empfohlen, er ist die Rettung bei vergessenem Passwort).
+- Handy und Browser: Beim ersten Öffnen legst du ein Passwort fest, am einfachsten dasselbe wie am PC. Direkt in einen Ordner schreiben kann nur noch das Windows-Programm.
+- Handy mit dem PC koppeln (einmal): Am PC «Jetzt sichern», die Datei am Handy laden und das PC-Passwort eingeben. Danach öffnen sich Fotos und Sicherungen auf beiden Geräten ohne weitere Frage.
+- Fotos vom Handy: Sie sind sofort im Eintrag und verschlüsselt in der App. «In OneDrive ablegen» schickt das verschlüsselte Original an den PC. Vor dem Koppeln warten sie in der App.
+- Passwort vergessen: Ohne Passwort und ohne Schlüssel-Stick sind die Daten weg, auch die Sicherungen. Schreib das Passwort auf Papier auf.
 
 
 7. Düngerplan

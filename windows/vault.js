@@ -45,6 +45,14 @@ function decryptPub(natel, master, buf) {
   return aesDec(aes, buf.subarray(o, o + 12), buf.subarray(buf.length - 16), buf.subarray(o + 12, buf.length - 16));
 }
 
+/* Hauptschlüssel zusätzlich so verpackt, dass ihn auch der Browser am Natel mit dem Passwort öffnen kann (PBKDF2 statt scrypt).
+   Steckt in jeder Sicherungsdatei. Format wie im Zuchtbuch: ZBE1:iv:Daten+tag */
+const WIT = 300000;
+function wrapWeb(vault, master, pw) {
+  const salt = crypto.randomBytes(16), e = aesEnc(crypto.pbkdf2Sync(String(pw), salt, WIT, 32, 'sha256'), Buffer.from(b64(master)));
+  vault.web = { salt: b64(salt), it: WIT, mk: 'ZBE1:' + b64(e.iv) + ':' + b64(Buffer.concat([e.ct, e.tag])) };
+}
+
 /* Tresor */
 const kdf = (pw, salt) => crypto.scryptSync(String(pw).normalize('NFKC'), salt, 32, KDF);
 function wrapPw(master, pw) {
@@ -53,7 +61,9 @@ function wrapPw(master, pw) {
 }
 function createVault(password) {
   const master = crypto.randomBytes(32);
-  return { master, vault: { v: 1, kdf: KDF, pw: wrapPw(master, password), keys: [] } };
+  const vault = { v: 1, kdf: KDF, pw: wrapPw(master, password), keys: [], data: true };
+  wrapWeb(vault, master, password);
+  return { master, vault };
 }
 function newKeyFile() { return { id: crypto.randomBytes(8).toString('hex'), secret: b64(crypto.randomBytes(32)) }; }
 function addKey(vault, master, kf) {
@@ -66,7 +76,7 @@ function unlockPassword(vault, pw) {
 function unlockKey(vault, kf) {
   try { const k = vault.keys.find(x => x.id === kf.id); return k ? open(unb(kf.secret), k) : null; } catch (e) { return null; }
 }
-function changePassword(vault, master, newPw) { vault.pw = wrapPw(master, newPw); }
+function changePassword(vault, master, newPw) { vault.pw = wrapPw(master, newPw); wrapWeb(vault, master, newPw); }
 
 /* Schlüsseldateien auf Laufwerken / Ordnern suchen */
 function findKeyFiles(roots) {
@@ -80,4 +90,4 @@ function findKeyFiles(roots) {
   return out;
 }
 
-module.exports = { isPub, addPhoneKey, decryptPub, KEYFILE, isEnc, encrypt, decrypt, createVault, newKeyFile, addKey, unlockPassword, unlockKey, changePassword, findKeyFiles };
+module.exports = { wrapWeb, isPub, addPhoneKey, decryptPub, KEYFILE, isEnc, encrypt, decrypt, createVault, newKeyFile, addKey, unlockPassword, unlockKey, changePassword, findKeyFiles };

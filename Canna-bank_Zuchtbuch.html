@@ -844,8 +844,8 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
 <div id="plan"></div>
 <div id="setbox" hidden><h2 tabindex="-1">Einstellungen</h2><div class="st-g">
  <section class="phonly"><h3>Bereiche</h3><button type="button" class="st-r" data-go="btnGal"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg><span><b>Fotos</b><small>Alle Bilder aus allen Einträgen</small></span></button><button type="button" class="st-r" data-go="btnStamm"><svg class="i" aria-hidden="true"><use href="#i-stamm"/></svg><span><b>Zuchtstamm</b><small>Ausgewählte Mütter und Väter</small></span></button><button type="button" class="st-r" data-go="btnGlas"><svg class="i" aria-hidden="true"><use href="#i-glas"/></svg><span><b>Gläser</b><small>Was in welchem Glas ist</small></span></button><button type="button" class="st-r" data-go="btnDg"><svg class="i" aria-hidden="true"><use href="#i-dueng"/></svg><span><b>Dünger</b><small>Düngerplan öffnen</small></span></button></section>
- <section><h3>Daten</h3><button type="button" class="st-r" id="btnExp"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span><b>Jetzt sichern</b><small>Als Datei, zum Abgleichen von Handy und PC</small></span></button><button type="button" class="st-r" id="btnImp"><svg class="i" aria-hidden="true"><use href="#i-load"/></svg><span><b>Sicherung laden</b><small>Zeigt vorher, was neu oder anders ist</small></span></button><button type="button" class="st-r" id="btnHist"><svg class="i" aria-hidden="true"><use href="#i-hist"/></svg><span><b>Frühere Stände</b><small>Automatische Kopien zurückholen</small></span></button><input type="file" id="fileImp" accept="application/json,.json" hidden><div id="ortslot" class="mt"></div></section>
- <section><h3>Sicherheit</h3><button type="button" class="st-r" id="btnLock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Passwortschutz</b><small>Zuchtdaten auf diesem Gerät sperren</small></span></button></section>
+ <section><h3>Daten</h3><button type="button" class="st-r" id="btnExp"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span><b>Jetzt sichern</b><small>Verschlüsselte Datei, zum Abgleichen von Handy und PC</small></span></button><button type="button" class="st-r" id="btnImp"><svg class="i" aria-hidden="true"><use href="#i-load"/></svg><span><b>Sicherung laden</b><small>Zeigt vorher, was neu oder anders ist</small></span></button><button type="button" class="st-r" id="btnHist"><svg class="i" aria-hidden="true"><use href="#i-hist"/></svg><span><b>Frühere Stände</b><small>Automatische Kopien zurückholen</small></span></button><input type="file" id="fileImp" accept="application/json,text/plain,application/octet-stream,.json" hidden><div id="ortslot" class="mt"></div></section>
+ <section><h3>Sicherheit</h3><button type="button" class="st-r" id="btnLock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Passwort und Verschlüsselung</b><small>Daten, Fotos und Logos sind immer verschlüsselt</small></span></button></section>
  <section><h3>Programm</h3><button type="button" class="st-r" data-setup="2"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg><span><b>Schränke und Standardwerte</b><small>Plätze, Aufgaben, übliche Zahlen</small></span></button><button type="button" class="st-r" id="btnHelp"><svg class="i" aria-hidden="true"><use href="#i-hilfe"/></svg><span><b>Hilfe und Tour</b><small>Anleitung in Kurzform</small></span></button><button type="button" class="st-r" data-updchk="1"><svg class="i" aria-hidden="true"><use href="#i-neu"/></svg><span><b>Nach Update suchen</b><small><i id="zbver" style="font-style:normal"></i></small></span></button></section>
 </div></div>
 <div id="flash" class="flash" hidden></div>
@@ -857,17 +857,17 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
   const KEY='canna-bank-zuchtbuch-runs-v1';
   let store=null, cbs=[];
   try{const s=localStorage.getItem(KEY); if(s)store=JSON.parse(s)}catch(e){}
-  let stickOnly=false;try{stickOnly=localStorage.getItem('zb-stick-only')==='1'}catch(e){}
+  let stickOnly=false;try{stickOnly=!!window.__ZB_DESKTOP&&localStorage.getItem('zb-stick-only')==='1'}catch(e){}
   if(!store||typeof store!=='object')store={};
-  let lockCfg=null,locked=false,ckey=null,encBlob=null;
+  let lockCfg=null,locked=false,ckey=null,encBlob=null,offenRest=null; /* offenRest: Einschalten wurde unterbrochen, Daten liegen noch offen da */
   try{lockCfg=JSON.parse(localStorage.getItem('zb-lock')||'null')}catch(e){}
-  if(lockCfg&&lockCfg.salt){locked=true;try{encBlob=localStorage.getItem(KEY)}catch(e){}if(encBlob&&!encBlob.startsWith('ZBE1:'))encBlob=null;store={}}else lockCfg=null;
+  if(lockCfg&&lockCfg.salt){locked=true;try{encBlob=localStorage.getItem(KEY)}catch(e){}if(encBlob&&!encBlob.startsWith('ZBE1:')){offenRest=store;encBlob=null}store={}}else lockCfg=null;
   let warned=false;
   /* Die Planung liegt als eigener Eintrag «_plan» (typ meta) im Speicher. So reist sie mit Sichern, Laden, Stick und Früheren Ständen mit.
      Ältere Versionen der App lassen Meta-Einträge beim Laden einfach weg. */
   const PLAN_ID='_plan';
   const keepDoc=d=>!!d&&(d.typ!=='meta'||d.id===PLAN_ID);
-  function persist(){if(locked)return;if(lockCfg){if(ckey&&!stickOnly)persistEnc();try{if(window.__zbLocal&&window.__zbLocal.onPersist)window.__zbLocal.onPersist()}catch(e){}return}if(!stickOnly){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){if(!warned){warned=true;alert('Der Browser speichert nicht. Bitte regelmässig «Sichern» drücken.')}}}
+  function persist(){if(locked)return;if(lockCfg){if(ckey&&!stickOnly)persistEnc();try{if(window.__zbLocal&&window.__zbLocal.onPersist)window.__zbLocal.onPersist()}catch(e){}return}if(!stickOnly&&!window.__ZB_DESKTOP){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){if(!warned){warned=true;alert('Der Browser speichert nicht. Bitte regelmässig «Sichern» drücken.')}}}
     try{if(window.__zbLocal&&window.__zbLocal.onPersist)window.__zbLocal.onPersist()}catch(e){}}
   function snap(){return {docs:Object.keys(store).map(id=>({id,data:()=>JSON.parse(JSON.stringify(store[id]))}))}}
   function emit(){if(locked)return;cbs.forEach(f=>f(snap()))}
@@ -900,7 +900,7 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
   /* Öffentlicher Foto-Schlüssel: reist in Sicherungen vom PC aufs Natel. Damit kann man nur verschlüsseln, nicht öffnen. */
   const keyDoc=()=>window.__ZB_FOTOPUB?[{id:'_fotokey',sorte:'_',typ:'meta',pub:window.__ZB_FOTOPUB}]:[];
   const keyTake=all=>{const k=all.find(d=>d&&d.id==='_fotokey'&&d.typ==='meta'&&typeof d.pub==='string');
-    if(!k||window.__ZB_DESKTOP)return;try{if(localStorage.getItem('zb-fotokey')===k.pub)return;localStorage.setItem('zb-fotokey',k.pub);alert('Foto-Schutz ist jetzt auch hier an: Neue Fotos werden verschlüsselt, bevor sie in OneDrive landen.')}catch(e){}};
+    if(!k||window.__ZB_DESKTOP)return;try{if(localStorage.getItem('zb-fotokey')===k.pub)return;localStorage.setItem('zb-fotokey',k.pub);}catch(e){}};
   /* Logos liegen am PC als Dateien im Ordner Logo. In die Sicherung kommen sie als Bild mit («_logos»), damit das Natel sie zeigen kann. */
   async function logoDoc(){
     const I=window.__zbImg;if(!I||!I.ready()||!I.logoBlob)return [];
@@ -922,7 +922,7 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       if(!arr.length||!arr.every(d=>d&&d.id&&d.sorte))throw new Error('format');
       const plan0=store[PLAN_ID];store={};arr.forEach(d=>store[d.id]=d);if(!store[PLAN_ID]&&plan0)store[PLAN_ID]=plan0;
       if(migrate(store))persist();
-      if(lockCfg){if(ckey)persistEnc()}else if(!stickOnly){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+      if(lockCfg){if(ckey)persistEnc()}else if(!stickOnly&&!window.__ZB_DESKTOP){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
       emit();
     },
     /* Fotos vom Natel zuordnen. «_mod» bleibt, damit beim Zusammenführen kein neuerer Eintrag vom Natel verliert. */
@@ -938,17 +938,18 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       return n;
     },
     exportJson(){return logoDoc().catch(()=>[]).then(x=>this.exportFile(x))},
-    exportFile(extra){
+    async exportFile(extra){
+      const say=t=>{try{window.zbFlash(t)}catch(e){}};
       const arr=Object.values(store).sort((a,b)=>(a.order||0)-(b.order||0));
       if(Object.keys(tomb).length)arr.push({id:'_geloescht',sorte:'_',typ:'meta',tomb});
       arr.push(...keyDoc(),...extra);
-      const blob=new Blob([JSON.stringify(arr,null,1)],{type:'application/json'});
-      const d=new Date(),p2=n=>String(n).padStart(2,'0'),wo=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'Natel':'PC-Browser',fname='zuchtbuch-sicherung_'+wo+'_'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'_'+p2(d.getHours())+'-'+p2(d.getMinutes())+'.json';
-      const say=t=>{try{window.zbFlash(t)}catch(e){}};
+      let txt;try{txt=await kisteZu(JSON.stringify(arr))}catch(e){say('Nicht gesichert: '+((e&&e.message)||'Verschlüsseln hat nicht geklappt')+'.');return}
+      const blob=new Blob([txt],{type:'application/json'});
+      const d=new Date(),p2=n=>String(n).padStart(2,'0'),wo=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'Natel':window.__ZB_DESKTOP?'PC':'PC-Browser',fname='zuchtbuch-sicherung_'+wo+'_'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'_'+p2(d.getHours())+'-'+p2(d.getMinutes())+'.json';
       try{localStorage.setItem('zb-last-backup',String(Date.now()))}catch(e){}
       const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);say('Sicherung geladen: '+fname+'. Sie liegt im Ordner «Downloads» deines Geräts (Dateien-App).')};
       if(window.zbPhone&&window.zbPhone()&&navigator.share){
-        const txt=JSON.stringify(arr,null,1);let file=null;
+        let file=null;
         for(const t of ['application/json','text/plain']){try{const f=new File([txt],fname,{type:t});if(!navigator.canShare||navigator.canShare({files:[f]})){file=f;break}}catch(e){}}
         if(file){say('Wähle im Fenster, wohin die Sicherung soll (zum Beispiel OneDrive oder Dateien).');
           navigator.share({files:[file],title:'Zuchtbuch Sicherung'}).then(()=>say('Sicherung weitergegeben: '+fname)).catch(e=>{if(e&&e.name==='AbortError'){say('Sichern abgebrochen.');return}dl()});
@@ -957,9 +958,8 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       dl();
     },
     importJson(file){
-      const r=new FileReader();
-      r.onload=()=>{try{
-        const j=JSON.parse(r.result);const all=Array.isArray(j)?j:Object.values(j);
+      file.arrayBuffer().then(b=>kisteAuf(new Uint8Array(b))).then(k=>{if(!k)return;try{
+        const j=JSON.parse(k.text);const all=Array.isArray(j)?j:Object.values(j);
         const meta=all.find(d=>d&&d.typ==='meta'&&d.tomb);const arr0=all.filter(keepDoc);
         if(!arr0.length||!arr0.every(d=>d&&d.id&&d.sorte))throw new Error('format');
         keyTake(all);if(window.zbLogosTake)window.zbLogosTake(all.find(d=>d&&d.id==='_logos'&&d.typ==='meta'));
@@ -985,8 +985,9 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
         if(takeFile)unclear.forEach(id=>{plan[id]=arr.find(d=>d.id===id)});
         snapNow('Vor dem Zusammenführen');Object.assign(store,plan);delIds.forEach(id=>{delete store[id]});Object.keys(ftomb).forEach(id=>{tomb[id]=Math.max(tomb[id]||0,ftomb[id])});saveTomb();migrate(store);persist();emit();
         alert('Fertig. Übernommen: '+Object.keys(plan).length+' Einträge, gelöscht: '+delIds.length+'.')}
-        catch(e){alert('Diese Datei ist keine Zuchtbuch-Sicherung.')}};
-      r.readAsText(file);
+        catch(e){alert('Diese Datei ist keine Zuchtbuch-Sicherung.')}
+        if(k.offen)alert('Diese Sicherung war noch eine offene Datei aus einer älteren Version. Lösche sie, sobald alles stimmt, und sichere neu.');
+      }).catch(e=>alert((e&&e.message)||'Diese Datei lässt sich nicht öffnen.'));
     }
   };
   /* ---------- Frühere Stände (automatische Sicherheitskopien, nur in diesem Gerät) ---------- */
@@ -1025,16 +1026,16 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
     for(const r of rows){try{r.text=await fn(r.text)}catch(e){continue}await new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=res;tx.onerror=res})}}catch(e){}}
   /* Foto-Vorschauen und Logos auf diesem Gerät: eigener Zufallsschlüssel, mit dem Passwort-Schlüssel verpackt (lockCfg.fk).
      So muss beim Passwortwechsel kein Foto neu verschlüsselt werden. Eintrag: {e:1,t:Typ,iv,ct}, der Name ist mitgesichert. */
-  let fk=null,fkAus=false;
+  let fk=null,mk=null; /* mk = gemeinsamer Hauptschlüssel von PC und Natel (32 Bytes) */
   const fkImp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
   async function fkLoad(){
-    if(!lockCfg.fk){const w=await encT(ckey,b64(crypto.getRandomValues(new Uint8Array(32))));
+    if(!lockCfg.fk||!lockCfg.mk){const w=lockCfg.fk||await encT(ckey,b64(crypto.getRandomValues(new Uint8Array(32)))),m=await encT(ckey,b64(crypto.getRandomValues(new Uint8Array(32))));
       let c=null;try{c=JSON.parse(localStorage.getItem('zb-lock')||'null')}catch(e){}
-      if(c&&c.salt===lockCfg.salt&&c.fk)lockCfg=c;else{lockCfg.fk=w;localStorage.setItem('zb-lock',JSON.stringify(lockCfg))}}
-    fk=await fkImp(unb64(await decT(ckey,lockCfg.fk)));
+      if(c&&c.salt===lockCfg.salt&&c.fk&&c.mk)lockCfg=c;else{lockCfg.fk=w;lockCfg.mk=m;localStorage.setItem('zb-lock',JSON.stringify(lockCfg))}}
+    fk=await fkImp(unb64(await decT(ckey,lockCfg.fk)));mk=unb64(await decT(ckey,lockCfg.mk));
+    await dgLaden();
   }
   async function picSeal(name,v){
-    if(!lockCfg||fkAus)return v;
     if(!fk)throw new Error('gesperrt');
     const blob=v instanceof Blob,iv=crypto.getRandomValues(new Uint8Array(12));
     const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(name)},fk,blob?await v.arrayBuffer():new TextEncoder().encode(JSON.stringify(v)));
@@ -1047,20 +1048,75 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
     return r.t==='json'?JSON.parse(new TextDecoder().decode(pt)):new Blob([pt],{type:r.t});
   }
   window.__zbLocal.picSeal=picSeal;window.__zbLocal.picOpen=picOpen;
-  window.__zbLocal.picReady=()=>!lockCfg||!!fk;
-  const picSweep=async()=>{if(window.zbThumbSweep)await window.zbThumbSweep(!!lockCfg&&!fkAus)};
+  window.__zbLocal.picReady=()=>!!fk;
+  const picSweep=async()=>{if(fk&&window.zbThumbSweep)await window.zbThumbSweep()};
+  /* Düngerpläne: auf dem Gerät mit fk verschlüsselt. Der Düngerplan läuft im Zuchtbuch als Fenster und holt sie sich hier. */
+  const DGK='zb-duenger-v1';let dgText=null,dgQ=Promise.resolve();
+  async function dgLaden(){let t=null;try{t=localStorage.getItem(DGK)}catch(e){}if(!t)return;
+    if(t.startsWith('ZBE1:')){try{dgText=await decT(fk,t)}catch(e){dgText=null}}else{dgText=t;await dgPut(t)}}
+  const dgPut=t=>{dgText=t;const k=fk;return dgQ=dgQ.then(async()=>{localStorage.setItem(DGK,await encT(k,t))}).catch(()=>{})};
+  /* Hauptschlüssel-Format wie am PC (vault.js): ZBENC1 | iv 12 | tag 16 | Daten */
+  const mkRaw=()=>{const k=window.__ZB_DESKTOP?(window.__zbKeyRaw&&window.__zbKeyRaw()):mk;if(!k)throw new Error('gesperrt');return k};
+  const ENC=new TextEncoder(),DEC=new TextDecoder(),MAG='ZBENC1',istEnc=u=>u.length>=34&&DEC.decode(u.subarray(0,6))===MAG;
+  async function mkZu(u,key){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await fkImp(key||mkRaw()),u)),n=c.length-16,o=new Uint8Array(34+n);
+    o.set(ENC.encode(MAG));o.set(iv,6);o.set(c.subarray(n),18);o.set(c.subarray(0,n),34);return o}
+  async function mkAuf(u,key){const n=u.length-34,c=new Uint8Array(n+16);c.set(u.subarray(34));c.set(u.subarray(18,34),n);
+    return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(6,18)},await fkImp(key||mkRaw()),c))}
+  /* Sicherungsdatei: Inhalt mit dem Hauptschlüssel verschlüsselt, der Hauptschlüssel selbst mit dem Passwort (PBKDF2).
+     Kennt ein Gerät den Hauptschlüssel schon, geht die Datei ohne Passwort auf. */
+  async function kisteZu(text){
+    let w,pc;
+    if(window.__ZB_DESKTOP){w=await window.__zbWeb();pc=true;if(!w)throw new Error('dafür braucht es einmal das Passwort')}
+    else{if(!lockCfg||!mk)throw new Error('gesperrt');w={salt:lockCfg.salt,it:lockCfg.it,mk:lockCfg.mk};pc=!!lockCfg.pc}
+    return JSON.stringify({zuchtbuch:'verschluesselt',v:1,von:window.__ZB_DESKTOP?'PC':'Natel',pc,salt:w.salt,it:w.it,mk:w.mk,daten:b64(await mkZu(ENC.encode(text)))});
+  }
+  async function kisteAuf(u){
+    if(istEnc(u)){try{return {text:DEC.decode(await mkAuf(u))}}catch(e){throw new Error('Diese Datei gehört zu einem anderen Schlüssel. Lade zuerst eine neue Sicherung vom PC.')}}
+    const text=DEC.decode(u);let j;try{j=JSON.parse(text)}catch(e){throw new Error('Diese Datei ist keine Zuchtbuch-Sicherung.')}
+    if(!j||j.zuchtbuch!=='verschluesselt')return {text,offen:true};
+    const dat=unb64(j.daten);let raw=null,t=null;
+    try{t=await mkAuf(dat)}catch(e){}
+    if(!t){
+      let f='';
+      for(;;){
+        const pw=await pwFrage('Sicherung öffnen','Diese Datei ist verschlüsselt. Gib das Passwort ein, das '+(j.von==='PC'?'am PC':'am Natel')+' gilt'+(j.von==='PC'&&!window.__ZB_DESKTOP?'. Danach sind die Geräte gekoppelt, und du brauchst es hier nicht mehr':'')+'.',f);
+        if(pw==null)return null;
+        try{raw=unb64(await decT(await derive(pw,j.salt,j.it),j.mk));break}catch(e){f='Das Passwort stimmt nicht.'}
+      }
+      try{t=await mkAuf(dat,raw)}catch(e){throw new Error('Diese Datei ist beschädigt.')}
+    }
+    if(!window.__ZB_DESKTOP&&j.pc&&(raw||!lockCfg.pc)){
+      if(raw){lockCfg.mk=await encT(ckey,b64(raw));mk=raw}
+      lockCfg.pc=1;localStorage.setItem('zb-lock',JSON.stringify(lockCfg));
+      try{window.dispatchEvent(new Event('zb-gekoppelt'))}catch(e){}
+    }
+    return {text:DEC.decode(t)};
+  }
+  function pwFrage(titel,text,fehler){return new Promise(res=>{
+    const o=document.createElement('div');o.id='zbfrage';o.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
+    o.innerHTML='<form style="background:var(--surface,#fff);color:var(--ink,#222);width:min(400px,100%);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px"><b style="font-size:18px"></b><div class="hint"></div><input type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort" style="min-height:48px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--surface2,#f6f6f6);color:inherit"><div data-err role="alert" style="color:#b3261e;min-height:18px;font-size:14px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-no style="min-height:46px">Abbrechen</button><button type="submit" class="btn primary" style="min-height:46px">Öffnen</button></div></form>';
+    o.querySelector('b').textContent=titel;o.querySelector('.hint').textContent=text;o.querySelector('[data-err]').textContent=fehler||'';
+    const i=o.querySelector('input'),end=v=>{o.remove();res(v)};
+    o.querySelector('form').onsubmit=ev=>{ev.preventDefault();if(i.value)end(i.value)};o.querySelector('[data-no]').onclick=()=>end(null);
+    document.body.appendChild(o);setTimeout(()=>i.focus(),50)})}
+  Object.assign(window.__zbLocal,{fotoZu:async b=>mkZu(new Uint8Array(await b.arrayBuffer())),gekoppelt:()=>!!(lockCfg&&lockCfg.pc),kisteZu,
+    /* für den Düngerplan */
+    dg:{get:()=>dgText,put:dgPut,runs:()=>JSON.parse(JSON.stringify(store)),zu:async t=>'ZBM1:'+b64(await mkZu(ENC.encode(t))),auf:async t=>t.startsWith('ZBM1:')?DEC.decode(await mkAuf(unb64(t.slice(5)))):t}});
   const picStart=()=>{try{window.dispatchEvent(new Event('zb-fotos-offen'))}catch(e){}picSweep().catch(()=>{})};
   async function unlock(pw){
     let key;try{key=await derive(pw,lockCfg.salt,lockCfg.it)}catch(e){return false}
-    try{if(encBlob){store=JSON.parse(await decT(key,encBlob))}else{await decT(key,lockCfg.check)}}catch(e){return false}
-    ckey=key;try{await fkLoad()}catch(e){fk=null}
+    try{if(encBlob){store=JSON.parse(await decT(key,encBlob))}else{await decT(key,lockCfg.check);if(offenRest)store=offenRest}}catch(e){return false}
+    ckey=key;try{await fkLoad()}catch(e){console.error('Schlüssel: '+(e&&e.message))}
+    if(offenRest){offenRest=null;persistEnc();await reencSnaps(async t=>t.startsWith('ZBE1:')?t:encT(ckey,t))}
     locked=false;migrate(store);emit();startSnap();picStart();return true}
   async function verify(pw){try{const k=await derive(pw,lockCfg.salt,lockCfg.it);await decT(k,lockCfg.check);return k}catch(e){return null}}
   async function newCfg(pw){const salt=b64(crypto.getRandomValues(new Uint8Array(16)));const key=await derive(pw,salt,IT);return{key,cfg:{salt,it:IT,check:await encT(key,'ok')}}}
   window.__zbLocal.lockOn=()=>!!lockCfg;
-  window.__zbLocal.lockEnable=async pw=>{if(lockCfg||!(window.crypto&&crypto.subtle))return false;const n=await newCfg(pw);lockCfg=n.cfg;ckey=n.key;localStorage.setItem('zb-lock',JSON.stringify(lockCfg));persistEnc();await wq;await reencSnaps(t=>encT(ckey,t));try{await fkLoad();await picSweep()}catch(e){}return true};
-  window.__zbLocal.lockDisable=async pw=>{if(!lockCfg)return false;const old=await verify(pw);if(!old)return false;fkAus=true;try{await picSweep()}catch(e){fkAus=false;return false}await reencSnaps(async t=>t.startsWith('ZBE1:')?decT(old,t):t);lockCfg=null;ckey=null;fk=null;fkAus=false;localStorage.removeItem('zb-lock');await wq;localStorage.setItem(KEY,JSON.stringify(store));return true};
-  window.__zbLocal.lockChange=async(oldPw,newPw)=>{if(!lockCfg)return false;const old=await verify(oldPw);if(!old)return false;const n=await newCfg(newPw);if(lockCfg.fk)n.cfg.fk=await encT(n.key,await decT(old,lockCfg.fk));
+  window.__zbLocal.lockEnable=async pw=>{if(lockCfg||!(window.crypto&&crypto.subtle))return false;const n=await newCfg(pw);
+    localStorage.setItem('zb-lock',JSON.stringify(n.cfg));lockCfg=n.cfg;ckey=n.key;await fkLoad();
+    localStorage.setItem(KEY,await encT(ckey,JSON.stringify(store)));await reencSnaps(async t=>t.startsWith('ZBE1:')?t:encT(ckey,t));
+    try{await picSweep()}catch(e){}picStart();return true};
+  window.__zbLocal.lockChange=async(oldPw,newPw)=>{if(!lockCfg)return false;const old=await verify(oldPw);if(!old)return false;const n=await newCfg(newPw);for(const k of ['fk','mk'])if(lockCfg[k])n.cfg[k]=await encT(n.key,await decT(old,lockCfg[k]));if(lockCfg.pc)n.cfg.pc=1;
     await reencSnaps(async t=>t.startsWith('ZBE1:')?encT(n.key,await decT(old,t)):encT(n.key,t));lockCfg=n.cfg;ckey=n.key;localStorage.setItem('zb-lock',JSON.stringify(lockCfg));persistEnc();await wq;return true};
   window.__zbLocal.snapText=r=>decText(r.text);
   function showLock(){
@@ -1068,9 +1124,21 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       o.innerHTML='<form style="width:min(380px,100%);display:flex;flex-direction:column;gap:12px;text-align:center"><div style="font-size:44px"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></div><b style="font-size:22px">Zuchtbuch gesperrt</b><input type="password" id="zbpw" autocomplete="current-password" placeholder="Passwort" style="min-height:52px;font-size:18px;padding:0 14px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--surface,#fff);color:inherit"><div id="zberr" style="color:#b3261e;min-height:20px;font-size:14px"></div><button type="submit" style="min-height:52px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:var(--accent,#2F4A2B);color:var(--accent-ink,#fff)">Öffnen</button><button type="button" id="zbforgot" style="background:none;border:0;text-decoration:underline;color:var(--muted,#666);min-height:44px;font-size:14px">Passwort vergessen?</button></form>';
       document.body.appendChild(o);const f=o.querySelector('form'),inp=o.querySelector('#zbpw'),err=o.querySelector('#zberr');setTimeout(()=>inp.focus(),50);
       f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';const ok=await unlock(inp.value);if(ok)o.remove();else{err.textContent='Das Passwort stimmt nicht.';inp.select()}};
-      o.querySelector('#zbforgot').onclick=()=>{if(confirm('Passwort vergessen?\n\nOhne Passwort kommt niemand an die Daten auf diesem Gerät, auch ich nicht.\n\nDu kannst alle Daten hier löschen und danach eine Sicherung laden (Sichern (Datei) aus OneDrive oder vom PC).\n\nAlle Daten auf diesem Gerät löschen?')){try{localStorage.removeItem(KEY);localStorage.removeItem('zb-lock');indexedDB.deleteDatabase('zb-snaps');if(window.zbThumbClose)window.zbThumbClose();indexedDB.deleteDatabase('zb-thumbs')}catch(e){}setTimeout(()=>location.reload(),300)}};};
+      o.querySelector('#zbforgot').onclick=()=>{if(confirm('Passwort vergessen?\n\nOhne Passwort kommt niemand an die Daten auf diesem Gerät, auch ich nicht.\n\nDu kannst alle Daten hier löschen und danach eine Sicherung vom PC laden. Dafür brauchst du das Passwort vom PC. Fotos, die noch nicht in OneDrive liegen, sind weg.\n\nAlle Daten auf diesem Gerät löschen?')){try{localStorage.removeItem(KEY);localStorage.removeItem('zb-lock');localStorage.removeItem('zb-duenger-v1');indexedDB.deleteDatabase('zb-snaps');if(window.zbThumbClose)window.zbThumbClose();indexedDB.deleteDatabase('zb-thumbs')}catch(e){}setTimeout(()=>location.reload(),300)}};};
     if(document.body)mk();else document.addEventListener('DOMContentLoaded',mk)}
   if(locked)showLock();
+  /* Ohne Passwort geht es nicht weiter: auf diesem Gerät wird nichts mehr offen gespeichert. Das PC-Programm fragt selbst (main.js). */
+  function showFirst(){
+    const mk1=()=>{const o=document.createElement('div');o.id='zblock';o.style.cssText='position:fixed;inset:0;z-index:100000;background:var(--bg,#FAFAF7);color:var(--ink,#222);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto';
+      const st='style="min-height:52px;font-size:18px;padding:0 14px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--surface,#fff);color:inherit"';
+      o.innerHTML='<form style="width:min(400px,100%);display:flex;flex-direction:column;gap:12px"><div style="font-size:40px;text-align:center"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></div><b style="font-size:22px;text-align:center">Passwort festlegen</b><div class="hint" style="font-size:15px">Ab jetzt sind Daten, Fotos und Logos immer verschlüsselt, auch die Sicherungen. Am einfachsten nimmst du überall dasselbe Passwort wie am PC. <b>Schreib es auf Papier auf. Ohne Passwort kommt niemand mehr an die Daten.</b></div><input type="text" name="username" autocomplete="username" value="Zuchtbuch" hidden><input type="password" id="zbp1" autocomplete="new-password" placeholder="Passwort (mindestens 8 Zeichen)" aria-label="Passwort" '+st+'><input type="password" id="zbp2" autocomplete="new-password" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen" '+st+'><div id="zberr" role="alert" style="color:#b3261e;min-height:20px;font-size:14px"></div><button type="submit" style="min-height:52px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:var(--accent,#35503F);color:var(--accent-ink,#fff)">Alles verschlüsseln</button></form>';
+      document.body.appendChild(o);const f=o.querySelector('form'),a=o.querySelector('#zbp1'),c=o.querySelector('#zbp2'),err=o.querySelector('#zberr'),b=f.querySelector('button');
+      if(!(window.crypto&&crypto.subtle)){err.textContent='Verschlüsseln geht nur in der installierten App (https).';b.disabled=true;return}
+      f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';if(a.value.length<8){err.textContent='Mindestens 8 Zeichen.';return}if(a.value!==c.value){err.textContent='Die beiden Passwörter sind verschieden.';return}
+        b.disabled=true;b.textContent='Wird verschlüsselt …';let ok=false;try{ok=await window.__zbLocal.lockEnable(a.value)}catch(e){console.error(e)}
+        if(ok)o.remove();else if(lockCfg)location.reload();else{b.disabled=false;b.textContent='Alles verschlüsseln';err.textContent='Das hat nicht geklappt. Ist der Speicher voll?'}}};
+    if(document.body)mk1();else document.addEventListener('DOMContentLoaded',mk1)}
+  if(!lockCfg&&!window.__ZB_DESKTOP)showFirst();
   (function(){let t0=0;document.addEventListener('visibilitychange',()=>{if(!lockCfg||locked)return;if(document.hidden)t0=Date.now();else if(t0&&Date.now()-t0>5*60e3)location.reload()})})();
 })();
 </script>
@@ -1233,11 +1301,6 @@ function zsPlantSec(r){
 let galSorte=null, galGrp='eintrag', galOpen=new Set(), galSeq=[];
 function picTs(n){const b=String(n).replace(/\.[A-Za-z0-9]+$/,''),x=b.split('-').pop();if(!x||x.length<6)return null;const t=parseInt(x.slice(0,-3),36);return t>1.5e12&&t<4.2e12?t:null}
 function galDat(t){if(!t)return '';const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
-function galKlein(names){
-  const I=window.__zbImg;if(!I||I.ready()||!zbBigSet)return '';
-  const n=names.filter(x=>!zbBigSet.has(x)).length;if(!n)return '';
-  return `<div class="hint" style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin:10px 0"><span>${n===1?'1 Foto ist':n+' Fotos sind'} hier nur als kleine Vorschau da.</span><button type="button" class="btn" data-scharf="alle" style="flex:none;min-height:44px">Schärfer laden</button></div>`;
-}
 function galHtml(){
   const I=window.__zbImg, PH=isPhone(), MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
   const all=[];[...runs.values()].forEach(r=>picsOf(r).forEach((n,i)=>all.push({r,n,i,t:picTs(n)})));
@@ -1265,7 +1328,7 @@ function galHtml(){
   const chips=`<div class="pl-flt fg-flt"><button type="button" class="pl-chip${galSorte?'':' on'}" data-galsorte="">Alle <span class="fg-n">${all.length}</span></button>${SO.map(x=>`<button type="button" class="pl-chip${galSorte===x?' on':''}" data-galsorte="${esc(x)}">${esc(x)} <span class="fg-n">${all.filter(y=>y.r.sorte===x).length}</span></button>`).join('')}</div>
     <div class="pl-flt fg-flt"><span class="hint">Ordnen:</span><button type="button" class="pl-chip${galGrp==='eintrag'?' on':''}" data-galgrp="eintrag">Nach Eintrag</button><button type="button" class="pl-chip${galGrp==='monat'?' on':''}" data-galgrp="monat">Nach Monat</button></div>`;
   return `<div class="d-head gl-head"><div><h2 class="d-id" tabindex="-1" id="dhead" style="font-family:var(--f-head)">Fotos</h2><div class="d-sub">${all.length} ${all.length===1?'Foto':'Fotos'} aus ${nE} ${nE===1?'Eintrag':'Einträgen'}</div></div><button class="x" type="button" data-close aria-label="Schliessen">×</button></div>
-  ${galKlein(all.map(x=>x.n))}${all.length?chips+hero+grp+`<div class="hint" style="margin-top:14px">Foto antippen = gross ansehen. Mit ‹ › oder den Pfeiltasten durch alle Fotos blättern. Neue Fotos kommen im Eintrag unter «Bilder» dazu.</div>`:'<div class="pic-empty" style="margin-top:20px">Noch keine Fotos. Eintrag öffnen → «Bilder» → Foto hinzufügen. Danach erscheint es hier.</div>'}`;
+  ${all.length?chips+hero+grp+`<div class="hint" style="margin-top:14px">Foto antippen = gross ansehen. Mit ‹ › oder den Pfeiltasten durch alle Fotos blättern. Neue Fotos kommen im Eintrag unter «Bilder» dazu.</div>`:'<div class="pic-empty" style="margin-top:20px">Noch keine Fotos. Eintrag öffnen → «Bilder» → Foto hinzufügen. Danach erscheint es hier.</div>'}`;
 }
 function stammHtml(){
   const L=[...runs.values()].filter(isZs).sort((a,b)=>(a.zucht==='aus')-(b.zucht==='aus')||String(a.sorte).localeCompare(String(b.sorte))||(a.order||0)-(b.order||0));
@@ -1510,7 +1573,7 @@ function picHtml(r){
   const I=window.__zbImg, ok=!!(I&&I.ready()), list=picsOf(r);
   if(window.zbPhone&&window.zbPhone()){
     const dis0=canWrite?'':' disabled';
-    return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${list.length?`<div class="gal">${list.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'in OneDrive'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Antippen = gross ansehen. Das Original liegt in OneDrive (Zuchtbuch-Daten › Bilder) und am PC.${window.__zbLocal.lockOn()?' Die Vorschauen auf diesem Gerät sind verschlüsselt.':' Die Vorschauen auf diesem Gerät sind nicht verschlüsselt: Einstellungen → «Passwortschutz» einschalten.'}</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-pic="cam"${dis0} style="min-height:48px"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto aufnehmen</button><button class="btn" type="button" data-pic="gal"${dis0} style="min-height:48px">Aus Galerie</button></div>${superChk(dis0)}<div class="hint" style="margin-top:6px">${pqKey()?'Neue Fotos werden verschlüsselt, bevor sie in OneDrive landen.':'Fotos gehen offen in OneDrive. Zum Verschlüsseln: am PC «Fotos» → «Foto-Schutz einrichten», dort «Sichern», hier «Laden».'}</div><div class="hint" style="margin-top:6px">Nach dem Foto kommt «In OneDrive ablegen». Dort wählst du einmal den Ordner dein Sync-Ordner › Zuchtbuch-Daten › Bilder.</div><input type="file" id="piccam" accept="image/*" capture="environment" hidden><input type="file" id="picgal" accept="image/*" multiple hidden></div>`;
+    return `<div class="sec"><h4>Bilder${list.length?' ('+list.length+')':''}</h4>${list.length?`<div class="gal">${list.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-lbopen="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="">`:`<span>${u===''?'lädt …':'in OneDrive'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Antippen = gross ansehen. Das Original liegt in OneDrive (Zuchtbuch-Daten › Bilder) und am PC.</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-pic="cam"${dis0} style="min-height:48px"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto aufnehmen</button><button class="btn" type="button" data-pic="gal"${dis0} style="min-height:48px">Aus Galerie</button></div>${superChk(dis0)}<div class="hint" style="margin-top:6px">${pqKann()?'Fotos sind immer verschlüsselt, hier und in OneDrive.':'Dieses Gerät ist noch nicht mit dem PC gekoppelt: am PC «Jetzt sichern», hier «Sicherung laden». Fotografieren geht trotzdem schon.'}</div><div class="hint" style="margin-top:6px">Nach dem Foto kommt «In OneDrive ablegen». Dort wählst du einmal den Ordner dein Sync-Ordner › Zuchtbuch-Daten › Bilder.</div><input type="file" id="piccam" accept="image/*" capture="environment" hidden><input type="file" id="picgal" accept="image/*" multiple hidden></div>`;
   }
   let body;
   if(!list.length)body='<div class="pic-empty">Noch kein Bild.</div>';
@@ -2073,6 +2136,7 @@ async function deleteDemo(){
 function zbBars(){
   let h='';const all=[...runs.values()];
   if(all.some(r=>r.demo===true))h+=`<div class="notice zb-bar">Das ist ein <b>Beispiel</b> zum Ausprobieren.${canWrite?` <button type="button" class="btn" data-demo="del">Beispiel löschen</button>`:''}</div>`;
+  if(pq.length&&pqZu)h+=`<div class="notice zb-bar"><b>${pq.length} ${pq.length===1?'Foto wartet':'Fotos warten'}</b> noch auf OneDrive. <button type="button" class="btn primary" data-pq="show">Ablegen</button></div>`;
   const real=all.filter(r=>r.demo!==true).length;
   if(real&&canWrite&&!window.__ZB_DESKTOP&&!(window.__zbDirOn&&window.__zbDirOn())){
     const now=Date.now(),last=+lsG('zb-last-backup')||0;let first=+lsG('zb-first-data')||0;if(!first){first=now;lsS('zb-first-data',String(now))}
@@ -2089,7 +2153,7 @@ const TOUR=[
   {sel:['#zbnav [data-go=btnAdd]','#btnAdd'],t:'Neu eintragen',x:'Neue Pflanze oder neuen Batch anlegen. Eine neue Sorte entsteht dabei automatisch.'},
   {sel:['#zbnav [data-go=btnPlan]','#btnPlan'],t:'Planung',x:'Jahresansicht deiner Schränke und die Agenda. Einträge kommen mit «In Planung aufnehmen» hinein.'},
   {sel:['#q'],t:'Suchen',x:'Findet Einträge in allen Sorten: Name, Linie, Genetik, Aromen und Notizen.'},
-  {sel:['#zbnav [data-go=btnSet]','#btnSet'],t:'Einstellungen',x:'Sichern, laden, frühere Stände, Passwortschutz und Hilfe. Regelmässig sichern, dann schläft auch das Zuchtbuch ruhig.'}];
+  {sel:['#zbnav [data-go=btnSet]','#btnSet'],t:'Einstellungen',x:'Sichern, laden, frühere Stände, Passwort und Hilfe. Regelmässig sichern, dann schläft auch das Zuchtbuch ruhig.'}];
 let tourI=-1;
 function tourEl(st){for(const s of st.sel){const e=document.querySelector(s);if(e&&e.offsetParent!==null&&e.getClientRects().length)return e}return null}
 function startTour(){closeSetup();closeAll();tourI=0;tourShow()}
@@ -2535,6 +2599,18 @@ function dots(r,t){
   return `<div class="trait"><div class="tn">${esc(t[1])}<span class="th">${esc(t[2])}</span></div><div class="dots" role="radiogroup" aria-label="${esc(t[1])}">${[1,2,3,4,5].map(n=>`<button type="button" class="dot${n<=v?' on':''}" data-rate="${t[0]}" data-v="${n}" role="radio" aria-checked="${n===v}" aria-label="${esc(t[1])} ${n} von 5"${canWrite?'':' disabled'}></button>`).join('')}</div><div class="now">${now}</div>${key}</div>`;
 }
 const DG_FILE='Canna-bank_Duengerplan.html';
+/* Am Natel und im Browser läuft der Düngerplan als Fenster im Zuchtbuch, weil nur das Zuchtbuch den Schlüssel kennt. */
+let dgAuf=false;
+function dgOeffnen(url){
+  if(dgAuf)return;dgAuf=true;const o=document.createElement('div');o.id='dgbox';o.style.cssText='position:fixed;inset:0;z-index:99980;background:var(--bg,#FAFAF7)';
+  const f=document.createElement('iframe');f.title='Düngerplan';f.style.cssText='width:100%;height:100%;border:0;display:block';f.src=url;o.appendChild(f);document.body.appendChild(o);
+  try{history.pushState({dg:1},'')}catch(e){}
+}
+function dgWeg(){const o=document.getElementById('dgbox');if(o)o.remove();dgAuf=false}
+window.addEventListener('popstate',()=>{if(dgAuf)dgWeg()});
+window.__zbDgZu=href=>{const q=new URLSearchParams(String(href||'').split('?')[1]||''),o=q.get('open'),so=q.get('sorte');dgWeg();try{history.back()}catch(e){}
+  if(o&&runs.has(o)){closeAll();cur=runs.get(o).sorte;openCard(o)}else if(so&&[...runs.values()].some(x=>x.sorte===so)){closeAll();cur=so;setView('sorten')}};
+if(!window.__ZB_DESKTOP)document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[href^="Canna-bank_Duengerplan.html"]');if(!a)return;ev.preventDefault();dgOeffnen(a.getAttribute('href'))});
 function dgUrl(r){const q=['sorte='+encodeURIComponent(r.sorte||''),'id='+encodeURIComponent(r.id)];
   if(parseFloat(r.wochen)>0)q.push('bluete='+encodeURIComponent(r.wochen));
   if(r.startGrow)q.push('start='+encodeURIComponent(r.startGrow));else if(r.endeBloom)q.push('ernte='+encodeURIComponent(r.endeBloom));
@@ -2901,13 +2977,13 @@ window.zbThumbClose=()=>{if(zbTDb)zbTDb.then(d=>d.close()).catch(()=>{});zbTDb=n
 const thReq=q=>new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
 async function thGet(k){const d=await zbThumbDb();return window.__zbLocal.picOpen(k,await thReq(d.transaction('th').objectStore('th').get(k)))}
 async function thPut(k,v){const r=await window.__zbLocal.picSeal(k,v),d=await zbThumbDb();await new Promise((res,rej)=>{const tx=d.transaction('th','readwrite');tx.objectStore('th').put(r,k);tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error)})}
-/* Alle Einträge ver- oder entschlüsseln (Passwortschutz an oder aus). Zwischendurch Gelöschtes bleibt gelöscht. */
-window.zbThumbSweep=async zu=>{
+/* Offene Einträge aus älteren Versionen verschlüsseln. Zwischendurch Gelöschtes bleibt gelöscht. */
+window.zbThumbSweep=async()=>{
   const d=await zbThumbDb(),L=window.__zbLocal;
   for(const k of await thReq(d.transaction('th').objectStore('th').getAllKeys())){
-    const r=await thReq(d.transaction('th').objectStore('th').get(k));if(!r||!!r.e===zu)continue;
-    const n=zu?await L.picSeal(k,r):await L.picOpen(k,r);
-    await new Promise((res,rej)=>{const tx=d.transaction('th','readwrite'),os=tx.objectStore('th'),q=os.get(k);q.onsuccess=()=>{if(q.result&&!!q.result.e!==zu)os.put(n,k)};tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error)});
+    const r=await thReq(d.transaction('th').objectStore('th').get(k));if(!r||r.e)continue;
+    const n=await L.picSeal(k,r);
+    await new Promise((res,rej)=>{const tx=d.transaction('th','readwrite'),os=tx.objectStore('th'),q=os.get(k);q.onsuccess=()=>{if(q.result&&!q.result.e)os.put(n,k)};tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error)});
   }
 };
 const zbTU=new Map(),zbTL=new Set(),zbBU=new Map(),zbBL=new Set();
@@ -2940,7 +3016,7 @@ async function zbThumbPut(name,thumb,big){
     if(window.__zbRerender)window.__zbRerender();return true;
   }catch(e){flash('Die Vorschau liess sich hier nicht speichern. Ist der Speicher voll? Das Original ist nicht betroffen.');return false}
 }
-async function zbThumbDel(name){try{zbTU.delete(name);if(zbBigSet)zbBigSet.delete(name);const u=zbBU.get(name);if(u){URL.revokeObjectURL(u);zbBU.delete(name)}const os=(await zbThumbDb()).transaction('th','readwrite').objectStore('th');os.delete(name);os.delete('g|'+name)}catch(e){}}
+async function zbThumbDel(name){try{zbTU.delete(name);if(zbBigSet)zbBigSet.delete(name);const u=zbBU.get(name);if(u){URL.revokeObjectURL(u);zbBU.delete(name)}const os=(await zbThumbDb()).transaction('th','readwrite').objectStore('th');os.delete(name);os.delete('g|'+name);os.delete('p|'+name);os.delete('pm|'+name);pq=pq.filter(x=>x.name!==name);pqRender()}catch(e){}}
 /* «Schärfer laden»: Originale vom Gerät wählen. Die App findet am Bildinhalt heraus, zu welcher kleinen Vorschau sie gehören. */
 async function zbSig(blob){
   const b=await createImageBitmap(blob),c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
@@ -2980,42 +3056,61 @@ window.zbLogosTake=async d=>{
 };
 const zbLogosLoad=()=>{if(window.__zbLocal.picReady())thGet('_logos').then(l=>{if(l&&l.logos&&l.t>natelLogos.t){natelLogos=l;if(loaded)render(true)}}).catch(()=>{})};
 zbLogosLoad();window.addEventListener('zb-fotos-offen',zbLogosLoad);
-window.zbPhone=()=>!window.showDirectoryPicker||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+window.zbPhone=()=>!window.__ZB_DESKTOP; /* nur das PC-Programm schreibt selbst in den Datenordner, dort wird verschlüsselt */
 window.zbThumbGet=zbThumbGet;window.zbThumbDel=zbThumbDel;
-let pq=[];
-/* Foto fürs Ablegen vorbereiten. Mit Foto-Schlüssel wird es hier auf dem Natel verschlüsselt (AES-256, Schlüssel mit RSA verpackt). */
+/* Neue Fotos: sofort im Eintrag und verschlüsselt in der App. Das Original («p|Name») wartet hier, bis es in OneDrive abgelegt ist, auch nach einem Neustart. */
+let pq=[],pqZu=false,pqBusy=false;
 const pqKey=()=>{try{return localStorage.getItem('zb-fotokey')}catch(e){return null}};
+const pqKann=()=>window.__zbLocal.gekoppelt()||!!pqKey();
+/* Offen verlässt kein Foto die App: gekoppelt mit dem Hauptschlüssel, sonst mit dem öffentlichen Foto-Schlüssel vom PC (ältere Kopplung). */
 async function pqFile(m){
-  let blob=m.blob;const k=pqKey();
-  if(k){
+  let blob;
+  if(window.__zbLocal.gekoppelt())blob=new Blob([await window.__zbLocal.fotoZu(m.blob)],{type:m.blob.type});
+  else{
+    const k=pqKey();if(!k)throw new Error('nicht gekoppelt');
     const pub=await crypto.subtle.importKey('spki',Uint8Array.from(atob(k),c=>c.charCodeAt(0)),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
     const raw=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
     const aes=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
-    const wrap=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,raw)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,await blob.arrayBuffer());
+    const wrap=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,raw)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,await m.blob.arrayBuffer());
     blob=new Blob([new TextEncoder().encode('ZBPUB1'),new Uint8Array([wrap.length>>8,wrap.length&255]),wrap,iv,ct],{type:m.blob.type});
   }
   return new File([blob],m.name,{type:m.blob.type||'image/jpeg'});
 }
+async function pqAdd(id,pi,m){
+  try{await thPut('p|'+m.name,m.blob);await thPut('pm|'+m.name,{id,pi})}catch(e){flash('Das Foto hat keinen Platz mehr in der App. Es wurde nicht gespeichert.');throw e}
+  await zbThumbPut(m.name,m.thumb,m.big);
+  if(pi!==undefined)glasFotoSet(id,pi,m.name);else{const r=runs.get(id);if(r)save(id,{bilder:picsOf(r).concat(m.name),bild:''})}
+  pq.push({id,pi,name:m.name,blob:m.blob});pqZu=false;
+}
+/* Dateien im Voraus verschlüsseln, damit «Teilen» gleich nach dem Tippen aufgeht */
+async function pqPrep(){if(pqKann())for(const x of pq)if(!x.file)try{x.file=await pqFile(x)}catch(e){}pqRender()}
+window.addEventListener('zb-gekoppelt',()=>{pq.forEach(x=>{x.file=null});pqPrep();render(true)});
+window.addEventListener('zb-fotos-offen',async()=>{
+  try{const K=await thReq((await zbThumbDb()).transaction('th').objectStore('th').getAllKeys());
+    for(const k of K)if(String(k).startsWith('pm|')){const n=k.slice(3);if(pq.some(x=>x.name===n))continue;const [m,b]=[await thGet(k),await thGet('p|'+n)];if(m&&b)pq.push({id:m.id,pi:m.pi,name:n,blob:b})}
+    if(pq.length){await pqPrep();render(true)}}catch(e){}
+});
+async function pqWeg(n){try{const os=(await zbThumbDb()).transaction('th','readwrite').objectStore('th');os.delete('p|'+n);os.delete('pm|'+n)}catch(e){}}
 function pqRender(){
   let b=document.getElementById('pqbar');
-  if(!pq.length){if(b)b.remove();return}
+  if(!pq.length||pqZu){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='pqbar';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:var(--surface,#fff);color:var(--ink,#222);border:1px solid var(--line,#ccc);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;flex-wrap:wrap';
-    b.addEventListener('click',ev=>{const k=ev.target.closest('[data-pq]');if(!k)return;if(k.dataset.pq==='go')pqGo();else{pq=[];pqRender()}});
     document.body.appendChild(b)}
-  b.innerHTML='<div style="flex:1 1 100%;font-size:14px"><b>'+pq.length+' Foto'+(pq.length>1?'s':'')+' bereit.</b> Tippe auf «In OneDrive ablegen» und wähle den Ordner <i>dein Sync-Ordner › Zuchtbuch-Daten › Bilder</i>.</div><button class="btn" type="button" data-pq="go" style="min-height:46px">In OneDrive ablegen</button><button class="btn" type="button" data-pq="no" style="min-height:46px">Verwerfen</button>';
+  const n='<b>'+pq.length+' Foto'+(pq.length>1?'s':'')+' noch nicht am PC.</b> ', bereit=pq.every(x=>x.file);
+  b.innerHTML='<div style="flex:1 1 100%;font-size:14px">'+n+(pqKann()?'Tippe auf «In OneDrive ablegen» und wähle den Ordner <i>dein Sync-Ordner › Zuchtbuch-Daten › Bilder</i>.':'Zuerst einmal koppeln: am PC «Jetzt sichern», hier «Sicherung laden». Bis dahin bleibt alles verschlüsselt in der App.')+'</div>'
+    +(pqKann()?'<button class="btn primary" type="button" data-pq="go" style="min-height:46px"'+(bereit?'':' disabled')+'>'+(bereit?'In OneDrive ablegen':'Wird verschlüsselt …')+'</button>':'')+'<button class="btn" type="button" data-pq="later" style="min-height:46px">Später</button>';
 }
+document.addEventListener('click',ev=>{const k=ev.target.closest&&ev.target.closest('[data-pq]');if(!k)return;
+  if(k.dataset.pq==='go')pqGo();else if(k.dataset.pq==='show'){pqZu=false;pqPrep()}else{pqZu=true;pqRender();render(true)}});
 async function pqGo(){
-  const files=pq.map(x=>x.file);
+  const L=pq.filter(x=>x.file),files=L.map(x=>x.file);if(!files.length||pqBusy)return;pqBusy=true;
   try{
     if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:'Zuchtbuch Fotos'});
     else files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()});
-  }catch(e){if(e&&e.name==='AbortError')return;flash('Teilen hat nicht geklappt. Foto bleibt bereit.');return}
-  for(const x of pq)if(x.thumb)await zbThumbPut(x.name,x.thumb,x.big);
-  const by={};pq.forEach(x=>{if(x.pi!==undefined)return;(by[x.id]=by[x.id]||[]).push(x.name)});
-  for(const id in by){const r=runs.get(id);if(r)save(id,{bilder:picsOf(r).concat(by[id]),bild:''})}
-  pq.forEach(x=>{if(x.pi!==undefined)glasFotoSet(x.id,x.pi,x.name)});
-  pq=[];pqRender();
-  flash('Foto abgelegt. Am PC erscheint es, sobald OneDrive synchronisiert hat.');
+  }catch(e){if(!e||e.name!=='AbortError')flash('Teilen hat nicht geklappt. Die Fotos bleiben bereit.');return}finally{pqBusy=false}
+  for(const x of L)await pqWeg(x.name);
+  pq=pq.filter(x=>!L.includes(x));pqRender();render(true);
+  flash('Abgelegt. Am PC erscheint es, sobald OneDrive synchronisiert hat.');
 }
 document.addEventListener('change',ev=>{
   const t=ev.target;
@@ -3023,7 +3118,7 @@ document.addEventListener('change',ev=>{
   if((t.id==='glcam'||t.id==='glpick')&&duftId&&duftTab!=='sum'&&t.files&&t.files.length){
     const id=duftId,pi=duftTab,f=t.files[0];t.value='';
     (async()=>{
-      if(window.zbPhone&&window.zbPhone()){const m=await window.__zbImg.make(id,f);pq.push({id,pi,name:m.name,file:await pqFile(m),thumb:m.thumb,big:m.big});pqRender()}
+      if(window.zbPhone&&window.zbPhone()){await pqAdd(id,pi,await window.__zbImg.make(id,f));pqPrep()}
       else{const n=await window.__zbImg.put(id,f);glasFotoSet(id,pi,n);flash('Glas-Foto gespeichert.')}
       zbSuperOff();
     })().catch(()=>flash('Das Foto lässt sich nicht speichern. Ist der Ordner verbunden?'));
@@ -3032,8 +3127,8 @@ document.addEventListener('change',ev=>{
   if((t.id==='piccam'||t.id==='picgal')&&sel&&t.files&&t.files.length){
     const id=sel,files=[...t.files];t.value='';
     (async()=>{
-      for(const f of files){const m=await window.__zbImg.make(id,f);pq.push({id,name:m.name,file:await pqFile(m),thumb:m.thumb,big:m.big})}
-      zbSuperOff();pqRender();
+      for(const f of files)await pqAdd(id,undefined,await window.__zbImg.make(id,f));
+      zbSuperOff();pqPrep();
     })().catch(()=>flash('Das Foto lässt sich nicht verarbeiten.'));
     return;
   }
@@ -3198,7 +3293,7 @@ let deepDone=false;
   <h4>Wenn etwas schiefgeht</h4>
   <ul><li><b>Frühere Stände:</b> Die App macht selbst Kopien (beim Start, vor dem Löschen, vor dem Laden). Dort holst du alte Stände zurück.</li>
   <li><b>Endgültig löschen</b> steht ganz unten in jedem Eintrag und gilt beim Abgleich auch auf dem anderen Gerät.</li>
-  <li><b>Passwortschutz:</b> sperrt die Daten auf diesem Gerät. Passwort vergessen heisst: Daten löschen und Sicherung laden. Mach darum regelmässig <b>Sichern</b>.</li></ul>
+  <li><b>Passwort:</b> Daten, Fotos und Logos sind immer verschlüsselt, auch die Sicherungen. Ohne Passwort kommt niemand mehr daran. Schreib es auf Papier auf.</li></ul>
   <p style="opacity:.7">Düngerplan: «Dünger» (am Natel unter «Mehr») oder im Eintrag «Düngerplan öffnen».</p>`;
   function openHelp(){
     const old=document.getElementById('helpbox');if(old)old.remove();
@@ -3214,22 +3309,17 @@ let deepDone=false;
   /* ---------- Passwortschutz: Bedienfeld ---------- */
   document.getElementById('btnLock').onclick=()=>{
     const old=document.getElementById('lockbox');if(old)old.remove();
-    const on=window.__zbLocal.lockOn();
+    if(window.__ZB_DESKTOP&&!window.__zbLocal.lockOn()){alert('Im PC-Programm sind Daten, Fotos und Logos immer verschlüsselt.\n\nPasswort ändern oder einen Stick als Schlüssel anlegen: Menü «Schutz».');return}
     const box=document.createElement('div');box.id='lockbox';
     box.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
     const inp='style="min-height:48px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--surface2,#f6f6f6);color:inherit;width:100%;box-sizing:border-box"';
-    box.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#222);width:min(520px,100%);border-radius:16px 16px 0 0;padding:16px 18px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Passwortschutz: '+(on?'an':'aus')+'</b><button class="btn" type="button" data-lx="x">Schliessen</button></div>'
-      +(on?'<div class="hint">Zuchtdaten, Foto-Vorschauen und Logos sind auf diesem Gerät verschlüsselt. Nach 5 Minuten im Hintergrund sperrt sich die App wieder.</div><input type="password" id="lk-a" placeholder="Jetziges Passwort" '+inp+'><input type="password" id="lk-b" placeholder="Neues Passwort (nur beim Ändern)" '+inp+'><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-lx="chg">Passwort ändern</button><button class="btn" type="button" data-lx="off">Schutz ausschalten</button></div>'
-         :'<div class="hint">Zahlen, Notizen und Frühere Stände werden auf diesem Gerät verschlüsselt. <b>Wer das Passwort vergisst, kommt nicht mehr an die Daten.</b> Dann hilft nur: Daten löschen und eine Sicherung laden. Die Datei von «Sichern» bleibt unverschlüsselt und ist deine Rettung. Foto-Vorschauen und Logos auf diesem Gerät werden mitverschlüsselt.</div><input type="password" id="lk-a" placeholder="Passwort (mindestens 6 Zeichen)" '+inp+'><input type="password" id="lk-b" placeholder="Passwort wiederholen" '+inp+'><button class="btn" type="button" data-lx="on" style="background:var(--accent,#2F4A2B);color:var(--accent-ink,#fff)">Schutz einschalten</button>')
+    box.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#222);width:min(520px,100%);border-radius:16px 16px 0 0;padding:16px 18px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Passwort und Verschlüsselung</b><button class="btn" type="button" data-lx="x">Schliessen</button></div>'
+      +'<div class="hint">Daten, Fotos, Logos und Düngerpläne sind auf diesem Gerät immer verschlüsselt, die Sicherungen auch. Nach 5 Minuten im Hintergrund sperrt sich die App.</div><div class="hint">'+(window.__zbLocal.gekoppelt()?'<b>Mit dem PC gekoppelt.</b> Fotos und Sicherungen öffnen sich auf beiden Geräten.':'<b>Noch nicht mit dem PC gekoppelt.</b> Am PC «Jetzt sichern», hier «Sicherung laden» und einmal das PC-Passwort eingeben.')+'</div><input type="password" id="lk-a" autocomplete="current-password" placeholder="Jetziges Passwort" '+inp+'><input type="password" id="lk-b" autocomplete="new-password" placeholder="Neues Passwort (mindestens 8 Zeichen)" '+inp+'><div><button class="btn" type="button" data-lx="chg">Passwort ändern</button></div>'
       +'<div id="lk-msg" style="color:#b3261e;min-height:18px;font-size:14px"></div></div>';
     box.addEventListener('click',async ev=>{const b=ev.target.closest('[data-lx]');if(!b){if(ev.target===box)box.remove();return}
       const k=b.dataset.lx,a=box.querySelector('#lk-a'),c=box.querySelector('#lk-b'),m=box.querySelector('#lk-msg');m.textContent='';
       if(k==='x'){box.remove();return}
-      if(k==='on'){if(a.value.length<6){m.textContent='Mindestens 6 Zeichen.';return}if(a.value!==c.value){m.textContent='Die beiden Passwörter sind verschieden.';return}
-        if(!confirm('Schutz einschalten?\n\nDas Passwort kann niemand zurückholen. Schreib es dir auf.'))return;
-        if(await window.__zbLocal.lockEnable(a.value)){box.remove();alert('Passwortschutz ist an.')}else m.textContent='Das hat nicht geklappt.';return}
-      if(k==='off'){if(await window.__zbLocal.lockDisable(a.value)){box.remove();alert('Passwortschutz ist aus.')}else m.textContent='Das Passwort stimmt nicht, oder die Vorschauen liessen sich nicht öffnen.';return}
-      if(k==='chg'){if(c.value.length<6){m.textContent='Neues Passwort: mindestens 6 Zeichen.';return}if(await window.__zbLocal.lockChange(a.value,c.value)){box.remove();alert('Passwort geändert.')}else m.textContent='Das jetzige Passwort stimmt nicht.'}
+      if(k==='chg'){if(c.value.length<8){m.textContent='Neues Passwort: mindestens 8 Zeichen.';return}if(await window.__zbLocal.lockChange(a.value,c.value)){box.remove();alert('Passwort geändert.')}else m.textContent='Das jetzige Passwort stimmt nicht.'}
     });
     document.body.appendChild(box)};
   document.getElementById('btnHist').onclick=async()=>{
@@ -3244,7 +3334,7 @@ let deepDone=false;
       if(k==='x'){box.remove();return}
       const r=(await window.__zbLocal.snapList()).find(x=>x.t===t);if(!r)return;
       if(k==='r'){if(confirm('Stand vom '+f(t)+' ('+r.n+' Einträge) wiederherstellen?\n\nDer jetzige Stand wird vorher selbst als Kopie gesichert.')){await window.__zbLocal.restoreSnap(t);box.remove();alert('Wiederhergestellt.')}}
-      else{const file=new File([await window.__zbLocal.snapText(r)],'zuchtbuch-stand_'+f(t).replace(/[ :.]/g,'-')+'.json',{type:'application/json'});
+      else{const file=new File([await window.__zbLocal.kisteZu(await window.__zbLocal.snapText(r))],'zuchtbuch-stand_'+f(t).replace(/[ :.]/g,'-')+'.json',{type:'application/json'});
         if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{})}
         else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}}
     });
@@ -3469,24 +3559,15 @@ let deepDone=false;
     }
   };
   if(window.zbPhone&&window.zbPhone()){
-    setMsg('Handy-Modus: Daten liegen in der App. Stand vom PC: hier «Sicherung laden». Nach dem Eintragen: «Jetzt sichern» in OneDrive ablegen.',null);
+    setMsg('Die Daten liegen verschlüsselt in dieser App. Stand vom PC: hier «Sicherung laden». Nach dem Eintragen: «Jetzt sichern» in OneDrive ablegen.',null);
   }else if(window.__ZB_DESKTOP){
     pick(); /* PC-Programm: der Datenordner steht fest, darum ohne Nachfrage verbinden */
-  }else{
-    setMsg((window.__zbLocal.stickOnly?'Das Zuchtbuch liegt nur auf deinem Stick und ist noch nicht verbunden. ':'Noch kein Speicherort. ')+'Wähle einen USB-Stick oder einen Ordner mit Bilder, Logo und Speicher. Dann speichert das Zuchtbuch dort automatisch.','Stick / Ordner wählen',pick);
-    hGet().then(async h=>{
-      if(!h)return;
-      dir=h;
-      let p='prompt';try{p=await h.queryPermission({mode:'readwrite'})}catch(e){}
-      if(p==='granted')await sync();
-      else setMsg('Speicherort «'+h.name+'» wartet auf deine Erlaubnis (einmal pro Sitzung). Stick eingesteckt?','Ordner verbinden',askAccess);
-    });
   }
 })();
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v79';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
+const APP_VERSION='zb-v80';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;

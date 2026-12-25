@@ -17,14 +17,14 @@ ipcRenderer.on('zb:flash', (e, t) => { try { if (window.zbFlash) window.zbFlash(
 window.__ZB_DESKTOP = true;
 window.__zbSaveBackup = (n, t) => ipcRenderer.invoke('zb:saveBackup', n, t);
 window.__zbRefocus = () => ipcRenderer.send('zb:refocus');
-window.__ZB_DATAENC = !!cfg.dataEnc;
+window.__ZB_DATAENC = !!master;
+window.__zbKeyRaw = () => master ? new Uint8Array(master) : null;   // für verschlüsselte Sicherungen
+window.__zbWeb = () => ipcRenderer.invoke('zb:web');               // Hauptschlüssel, mit dem Passwort verpackt
 /* «Frühere Stände» liegen im Programmspeicher auf dem PC: mit Daten-Schutz ebenfalls verschlüsseln */
 if (master) {
   const vault = require('./vault');
   window.__zbSeal = t => vault.encrypt(master, Buffer.from(t, 'utf8')).toString('base64');
   window.__zbUnseal = t => vault.decrypt(master, Buffer.from(t, 'base64')).toString('utf8');
 }
-window.__ZB_FOTOLOCK = !!cfg.vaultExists && !master;          // Fotos gesperrt = verschwommen anzeigen
-window.__zbUnlockPhotos = () => ipcRenderer.send('zb:unlockPhotos');
-window.__zbMirrorText = () => last + (cfg.vaultExists ? (master ? (cfg.dataEnc ? ' Daten und Fotos sind verschlüsselt (entsperrt).' : ' Fotos sind verschlüsselt (entsperrt).') : ' Fotos sind gesperrt (Menü «Fotos»).') : '');
+window.__zbMirrorText = () => last + ' Daten, Fotos und Logos sind verschlüsselt.';
 window.showDirectoryPicker = make(bridge, path.basename(cfg.primary)).showDirectoryPicker;

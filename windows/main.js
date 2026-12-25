@@ -6,7 +6,7 @@ const stick = require('./stick');
 const vault = require('./vault');
 const update = require('./update');
 
-let win = null, cfg = null, base = null, how = '';
+let offen = false, win = null, cfg = null, base = null, how = '';
 
 /* ---------- Protokoll: bei Problemen steht hier, was passiert ist ---------- */
 function logFile() { return path.join(base || app.getPath('userData'), 'Zuchtbuch-Log.txt'); }
@@ -67,14 +67,24 @@ ipcMain.handle('zb:saveBackup', async (e, name, text) => {
     return { ok: true, path: r.filePath };
   } catch (err) { log('Sicherung fehlgeschlagen: ' + (err && err.message || err)); return { ok: false, error: String(err && err.message || err) }; }
 });
-ipcMain.on('zb:unlockPhotos', () => { unlockWithPassword().catch(e => fail('Fotos entsperren', e)); });
+/* Für «Jetzt sichern»: der Hauptschlüssel, mit dem Passwort verpackt. Fehlt er noch (mit Stick entsperrt), einmal nach dem Passwort fragen. */
+ipcMain.handle('zb:web', async () => {
+  if (!cfg.master || !cfg.vault) return null;
+  for (let i = 0; !cfg.vault.web; i++) {
+    const pw = await askPassword({ title: 'Passwort bestätigen', text: (i ? 'Das war nicht richtig. ' : '') + 'Einmal nötig, damit sich verschlüsselte Sicherungen mit deinem Passwort öffnen lassen.' });
+    if (pw == null) return null;
+    const m = vault.unlockPassword(cfg.vault, pw);
+    if (m && m.equals(cfg.master)) { vault.wrapWeb(cfg.vault, cfg.master, pw); writeVault(); }
+  }
+  return cfg.vault.web;
+});
 ipcMain.on('zb:refocus', () => { if (win && !win.isDestroyed()) { win.blur(); win.focus(); win.webContents.focus(); } });
 ipcMain.on('zb:pw:cancel', () => { if (pwResolve) { const r = pwResolve; pwResolve = null; r(null); } if (pwWin) pwWin.close(); });
 function askPassword(o) {
   return new Promise(resolve => {
     pwResolve = resolve;
     pwWin = new BrowserWindow({
-      parent: win || undefined, modal: !!win, width: 440, height: o.confirm ? 330 : 270, resizable: false, minimizable: false, maximizable: false,
+      parent: win || undefined, modal: !!win, width: 440, height: o.confirm ? 370 : 270, resizable: false, minimizable: false, maximizable: false,
       autoHideMenuBar: true, title: o.title || 'Passwort', icon: path.join(__dirname, 'icon.png'),
       webPreferences: { preload: path.join(__dirname, 'pw-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
     });
@@ -84,7 +94,7 @@ function askPassword(o) {
   });
 }
 
-/* ---------- Foto-Schutz ---------- */
+/* ---------- Schutz: Daten, Fotos und Logos sind immer verschlüsselt ---------- */
 function drives() {
   const r = [base];
   for (const L of 'CDEFGHIJKLMNOPQRSTUVWXYZ') r.push(L + ':\\');
@@ -94,7 +104,8 @@ function readVault() {
   const buf = store.read(cfg.primary, 'Tresor/vault.json');
   try { cfg.vault = buf ? JSON.parse(buf.toString('utf8')) : null; } catch (e) { cfg.vault = null; }
   cfg.vaultExists = !!cfg.vault;
-  cfg.dataEnc = !!(cfg.vault && cfg.vault.data);
+  if (buf && !cfg.vault) throw new Error('Der Tresor (Zuchtbuch-Daten\\Tresor\\vault.json) ist nicht lesbar. Nichts wurde verändert.');
+  if (!buf && store.stat(cfg.primary, 'Tresor/vault.json')) throw new Error('Der Tresor ist gerade nicht lesbar (OneDrive offline?). Nichts wurde verändert. Bitte nochmal starten.');
 }
 /* Schlüssel fürs Natel: einmal anlegen, sobald entsperrt ist */
 function ensurePhoneKey() {
@@ -104,26 +115,53 @@ function ensurePhoneKey() {
 }
 async function tryUnlock() {
   readVault();
-  if (!cfg.vault) return;
+  if (!cfg.vault) return firstPassword();
   for (const kf of vault.findKeyFiles(drives())) {
     const m = vault.unlockKey(cfg.vault, kf.data);
     if (m) { cfg.master = m; how = 'Stick'; return; }
   }
   for (let i = 0; i < 3; i++) {
     const pw = await askPassword({
-      title: 'Fotos entsperren',
-      text: i ? 'Das war nicht richtig. Nochmal versuchen.' : 'Kein Stick mit Schlüssel gefunden. Passwort eingeben oder abbrechen, dann bleiben die Fotos gesperrt.',
-      cancel: 'Gesperrt lassen'
+      title: 'Zuchtbuch entsperren',
+      text: i ? 'Das war nicht richtig. Nochmal versuchen.' : 'Passwort eingeben. Mit eingestecktem Schlüssel-Stick geht das Zuchtbuch von selbst auf.',
+      cancel: 'Beenden'
     });
     if (pw == null) return;
     const m = vault.unlockPassword(cfg.vault, pw);
-    if (m) { cfg.master = m; how = 'Passwort'; return; }
+    if (m) { cfg.master = m; how = 'Passwort'; if (!cfg.vault.web) { vault.wrapWeb(cfg.vault, m, pw); writeVault(); } return; }
   }
+}
+/* Erster Start mit dieser Version: ohne Passwort geht es nicht weiter */
+async function firstPassword() {
+  const enc = dataFiles().some(rel => vault.isEnc(store.read(cfg.primary, rel)));
+  if (enc) throw new Error('Die Zuchtdaten sind verschlüsselt, aber der Tresor (Tresor\\vault.json) fehlt. Nichts wurde verändert. Hole die Datei vom Stick oder aus dem OneDrive-Verlauf zurück.');
+  const pw = await askPassword({ title: 'Passwort festlegen', text: 'Ab jetzt sind Daten, Fotos und Logos immer verschlüsselt. Schreib das Passwort auf Papier auf: Ohne Passwort (oder Schlüssel-Stick) sind sie für immer weg.', confirm: true, cancel: 'Beenden' });
+  if (!pw) return;
+  const v = vault.createVault(pw);
+  cfg.vault = v.vault; cfg.master = v.master; how = 'Passwort';
+  writeVault();
+  const chk = JSON.parse(store.read(cfg.primary, 'Tresor/vault.json').toString('utf8')), m = vault.unlockPassword(chk, pw);
+  if (!m || !m.equals(v.master)) { cfg.master = null; throw new Error('Der Tresor liess sich nicht sicher speichern. Es wurde nichts verschlüsselt.'); }
+  log('Schutz eingerichtet');
+}
+/* Nach jedem Entsperren, bevor das Fenster aufgeht: aktuelle Zuchtdaten und alles andere Offene verschlüsseln */
+async function protectAll() {
+  if (!cfg.master) return;
+  if (!cfg.vault.data) { cfg.vault.data = true; writeVault(); }
+  let n = 0;
+  for (const rel of dataFiles()) {
+    const b = store.read(cfg.primary, rel);
+    if (!b || !b.length || vault.isEnc(b)) continue;
+    const e = vault.encrypt(cfg.master, b);
+    if (!vault.decrypt(cfg.master, e).equals(b)) throw new Error('Prüfung nach dem Verschlüsseln fehlgeschlagen: ' + rel);
+    store.writeAll(cfg, rel, e); n++;
+  }
+  for (const r of [await stick.sweep(cfg.primary, cfg), await stick.sweepSicherungen(path.dirname(cfg.primary), cfg)]) { n += r.n; if (r.fehler) log('Verschlüsseln: ' + r.fehler + ' Dateien nicht möglich (' + r.grund + ')'); }
+  if (n) log(n + ' offene Dateien verschlüsselt');
 }
 function writeVault() {
   store.writeAll(cfg, 'Tresor/vault.json', Buffer.from(JSON.stringify(cfg.vault, null, 1)));
   cfg.vaultExists = true;
-  cfg.dataEnc = !!(cfg.vault && cfg.vault.data);
 }
 function insideData(p) {
   const r = path.resolve(p).toLowerCase();
@@ -138,85 +176,27 @@ async function chooseKeyFolder(text) {
   }
   return r.filePaths[0];
 }
-function encryptExisting() {
-  let n = 0;
-  for (const d of store.list(cfg.primary, '')) {
-    if (d.kind !== 'directory' || !/^bilder?$/i.test(d.name)) continue;
-    for (const f of store.list(cfg.primary, d.name)) {
-      if (f.kind !== 'file') continue;
-      const rel = d.name + '/' + f.name, b = store.read(cfg.primary, rel);
-      if (b && !vault.isEnc(b)) { store.writeAll(cfg, rel, vault.encrypt(cfg.master, b)); n++; }
-    }
-  }
-  return n;
-}
 function dataFiles() {
   const out = [];
   for (const d of store.list(cfg.primary, '')) {
-    if (d.kind !== 'directory' || !/^speicher$/i.test(d.name)) continue;
+    if (d.kind === 'file' && /\.json$/i.test(d.name)) out.push(d.name);      // duengerplan-daten.json, alte Ablage
+    if (d.kind !== 'directory' || store.famOf(d.name) !== 'speicher') continue;
     for (const f of store.list(cfg.primary, d.name)) if (f.kind === 'file' && /\.json$/i.test(f.name)) out.push(d.name + '/' + f.name);
   }
   return out;
 }
-async function toggleDataEnc() {
-  if (!cfg.vaultExists) { dialog.showMessageBox(win, { message: 'Zuerst den Foto-Schutz einrichten (Menü «Fotos»).' }); return; }
-  if (!cfg.master) { dialog.showMessageBox(win, { message: 'Dafür muss entsperrt sein (Stick einstecken oder Passwort).' }); return; }
-  const on = !cfg.dataEnc;
-  const r = dialog.showMessageBoxSync(win, { type: 'question', buttons: [on ? 'Zuchtdaten verschlüsseln' : 'Verschlüsselung der Zuchtdaten aufheben', 'Abbrechen'], cancelId: 1, defaultId: 1,
-    message: on ? 'Zuchtdaten auch verschlüsseln?' : 'Verschlüsselung der Zuchtdaten aufheben?',
-    detail: on ? 'Die Zuchtdaten (Zahlen und Notizen) liegen dann nur noch verschlüsselt im Ordner und auf dem Stick. Das Zuchtbuch öffnet sich nur mit Stick oder Passwort. Wer das Passwort verliert und keinen Stick mehr hat, kommt nicht mehr an die Daten. Sicherungen über «Sichern (Datei)» bleiben unverschlüsselt und sind deine Rettung.' : 'Die Zuchtdaten werden wieder im Klartext gespeichert.' });
-  if (r !== 0) return;
-  let n = 0;
-  for (const rel of dataFiles()) {
-    const b = store.read(cfg.primary, rel); if (!b) continue;
-    let nb = b;
-    if (on && !vault.isEnc(b)) nb = vault.encrypt(cfg.master, b);
-    else if (!on && vault.isEnc(b)) { try { nb = vault.decrypt(cfg.master, b); } catch (e) { continue; } }
-    if (nb !== b) { store.writeAll(cfg, rel, nb); n++; }
-  }
-  cfg.vault.data = on; writeVault(); updateTitle();
-  win.reload();
-  dialog.showMessageBox(win, { message: on ? 'Zuchtdaten sind jetzt verschlüsselt.' : 'Zuchtdaten sind wieder unverschlüsselt.', detail: n + ' Datei' + (n === 1 ? '' : 'en') + ' umgestellt.' });
-}
-async function setupVault() {
-  if (cfg.vaultExists) { dialog.showMessageBox(win, { message: 'Der Foto-Schutz ist schon eingerichtet.' }); return; }
-  const pw = await askPassword({ title: 'Foto-Schutz einrichten', text: 'Mit diesem Passwort kannst du die Fotos auch ohne Stick öffnen. Bitte gut aufschreiben und getrennt vom Stick aufbewahren. Ohne Stick UND ohne Passwort sind die Fotos für immer weg.', confirm: true });
-  if (!pw) return;
-  const dirp = await chooseKeyFolder('Stick wählen, der als Schlüssel dienen soll (z. B. E:\\)');
-  if (!dirp) return;
-  const { master, vault: v } = vault.createVault(pw);
-  const kf = vault.newKeyFile();
-  vault.addKey(v, master, kf);
-  fs.writeFileSync(path.join(dirp, vault.KEYFILE), JSON.stringify(kf));
-  cfg.vault = v; cfg.master = master; how = 'Stick';
-  writeVault();
-  const n = encryptExisting();
-  win.reload();
-  dialog.showMessageBox(win, { message: 'Foto-Schutz ist an.', detail: n + ' vorhandene Foto' + (n === 1 ? '' : 's') + ' verschlüsselt. Neue Fotos werden automatisch verschlüsselt. Mit dem Stick (Datei «' + vault.KEYFILE + '») geht das Zuchtbuch von selbst auf, sonst mit dem Passwort.' });
-}
-async function unlockWithPassword() {
-  readVault();
-  if (!cfg.vault) { dialog.showMessageBox(win, { message: 'Der Foto-Schutz ist noch nicht eingerichtet.' }); return; }
-  if (cfg.master) { dialog.showMessageBox(win, { message: 'Die Fotos sind schon entsperrt.' }); return; }
-  const pw = await askPassword({ title: 'Fotos entsperren', text: 'Passwort eingeben.' });
-  if (pw == null) return;
-  const m = vault.unlockPassword(cfg.vault, pw);
-  if (!m) { dialog.showMessageBox(win, { type: 'warning', message: 'Das Passwort stimmt nicht.' }); return; }
-  cfg.master = m; how = 'Passwort';
-  win.reload();
-}
 async function addKeyStick() {
-  if (!cfg.master) { dialog.showMessageBox(win, { message: 'Dafür müssen die Fotos entsperrt sein.' }); return; }
-  const dirp = await chooseKeyFolder('Weiteren Stick wählen, der als Schlüssel dienen soll');
+  if (!cfg.master) { dialog.showMessageBox(win, { message: 'Dafür muss das Zuchtbuch entsperrt sein.' }); return; }
+  const dirp = await chooseKeyFolder('Stick wählen, der als Schlüssel dienen soll (z. B. E:\\)');
   if (!dirp) return;
   const kf = vault.newKeyFile();
   vault.addKey(cfg.vault, cfg.master, kf);
   fs.writeFileSync(path.join(dirp, vault.KEYFILE), JSON.stringify(kf));
   writeVault();
-  dialog.showMessageBox(win, { message: 'Weiterer Schlüssel-Stick angelegt.', detail: 'Tipp: So hast du einen Ersatzstick, falls der erste kaputtgeht.' });
+  dialog.showMessageBox(win, { message: 'Schlüssel-Stick angelegt.', detail: 'Ist er eingesteckt, geht das Zuchtbuch ohne Passwort auf. Er ist auch deine Rettung, falls du das Passwort vergisst. Bewahre ihn getrennt vom PC auf.' });
 }
 async function changePw() {
-  if (!cfg.master) { dialog.showMessageBox(win, { message: 'Dafür müssen die Fotos entsperrt sein.' }); return; }
+  if (!cfg.master) { dialog.showMessageBox(win, { message: 'Dafür muss das Zuchtbuch entsperrt sein.' }); return; }
   const pw = await askPassword({ title: 'Neues Passwort', text: 'Neues Passwort festlegen. Die Fotos müssen dafür nicht neu verschlüsselt werden.', confirm: true });
   if (!pw) return;
   vault.changePassword(cfg.vault, cfg.master, pw);
@@ -225,11 +205,11 @@ async function changePw() {
 }
 function updateTitle() {
   if (!win) return;
-  win.setTitle('Canna-bank Zuchtbuch' + (cfg.vaultExists ? (cfg.master ? (cfg.dataEnc ? ' · Daten und Fotos entsperrt (' : ' · Fotos entsperrt (') + how + ')' : ' · Fotos gesperrt') : '') + stickInfo);
+  win.setTitle('Canna-bank Zuchtbuch' + (cfg.master ? ' · verschlüsselt, entsperrt mit ' + how : ' · gesperrt') + stickInfo);
 }
 
 /* ---------- Sicherungsordner ---------- */
-async function reloadAfterChange() { loadCfg(); startupSync(); await tryUnlock(); if (win) { win.reload(); } stickTick(true); }
+async function reloadAfterChange() { loadCfg(); startupSync(); await tryUnlock(); if (!cfg.master) { app.quit(); return; } await protectAll(); if (win) { win.reload(); } stickTick(true); }
 
 /* ---------- Stick: einstecken genügt ----------
    Alle 4 s schauen, ob ein Sicherungsordner dazugekommen ist. Dann, und danach jede Minute, wird alles Fehlende kopiert,
@@ -257,6 +237,7 @@ async function stickTick(force) {
       sweepLast = Date.now(); ensurePhoneKey();
       let n = 0;
       for (const m of [c.primary].concat(on)) { const r = await stick.sweep(m, c); n += r.n; if (r.fehler) log('Verschlüsseln in ' + m + ': ' + r.fehler + ' Dateien nicht möglich (' + r.grund + ')'); }
+      { const r = await stick.sweepSicherungen(path.dirname(c.primary), c); n += r.n; }
       if (n) { log(n + ' offene Dateien verschlüsselt'); stickLast = 0; }
     }
     if (!on.length || !(force || neu.length || Date.now() - stickLast > 60000)) return sum;
@@ -271,10 +252,10 @@ async function stickTick(force) {
       } catch (e) { sum.fehler++; log('Stick ' + m + ': ' + (e && e.message)); }
     }
     const t = new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
-    stickInfo = sum.fehler ? ' · Stick NICHT vollständig (siehe Log)' : sum.wartet ? ' · Stick: ' + sum.wartet + ' warten auf Entsperren' : ' · Stick aktuell ' + t;
+    stickInfo = sum.fehler ? ' · Stick NICHT vollständig (siehe Log)' : sum.wartet ? ' · Stick: ' + sum.wartet + ' warten auf Verschlüsselung' : ' · Stick aktuell ' + t;
     updateTitle();
     if (win && (neu.length || sum.fotos || sum.exe)) win.webContents.send('zb:flash', sum.fehler ? 'Stick nicht vollständig: ' + sum.fehler + ' Datei(en) fehlen noch. Ich versuche es in einer Minute nochmal.'
-      : sum.wartet ? sum.wartet + ' neue Datei(en) sind noch offen und kommen erst auf den Stick, wenn du die Fotos entsperrst.' : 'Stick ist aktuell. ' + (sum.fotos ? sum.fotos + (sum.fotos === 1 ? ' neues Foto' : ' neue Fotos') + ' kopiert.' : 'Alle Fotos sind schon drauf.'));
+      : sum.wartet ? sum.wartet + ' neue Datei(en) sind noch offen und kommen erst auf den Stick, wenn sie verschlüsselt sind.' : 'Stick ist aktuell. ' + (sum.fotos ? sum.fotos + (sum.fotos === 1 ? ' neues Foto' : ' neue Fotos') + ' kopiert.' : 'Alle Fotos sind schon drauf.'));
   } catch (e) { log('Stick-Abgleich: ' + (e && e.message)); sum.fehler++; }
   finally { stickBusy = false; }
   return sum;
@@ -283,7 +264,7 @@ async function stickNow() {
   const r = await stickTick(true);
   if (!r) { dialog.showMessageBox(win, { message: 'Der Stick wird gerade schon aktualisiert.' }); return; }
   dialog.showMessageBox(win, r.fehler ? { type: 'warning', message: 'Nicht alles kopiert.', detail: r.fehler + ' Datei(en) fehlen. Details in Zuchtbuch-Log.txt.' }
-    : r.wartet ? { message: r.wartet + ' Datei(en) warten.', detail: 'Sie sind noch nicht verschlüsselt. Zuerst die Fotos entsperren (Menü «Fotos»), dann kommen sie auf den Stick.' }
+    : r.wartet ? { message: r.wartet + ' Datei(en) warten.', detail: 'Sie sind noch nicht verschlüsselt. Das Programm verschlüsselt sie gleich, danach kommen sie auf den Stick.' }
     : r.ordner ? { message: 'Stick ist aktuell.', detail: r.fotos + ' Foto(s) und ' + r.andere + ' andere Datei(en) kopiert.' }
       : { message: 'Kein Stick gefunden.', detail: 'Stick einstecken. Beim ersten Mal: Menü «Datei» → «Sicherungsordner hinzufügen» und das Laufwerk vom Stick wählen.' });
 }
@@ -327,13 +308,9 @@ function buildMenu() {
       { type: 'separator' },
       { role: 'quit', label: 'Beenden' }
     ] },
-    { label: 'Fotos', submenu: [
-      { label: 'Foto-Schutz einrichten …', click: setupVault },
-      { label: 'Fotos mit Passwort entsperren …', click: unlockWithPassword },
-      { label: 'Weiteren Stick als Schlüssel anlegen …', click: addKeyStick },
-      { label: 'Passwort ändern …', click: changePw },
-      { type: 'separator' },
-      { label: 'Zuchtdaten auch verschlüsseln (an/aus) …', click: toggleDataEnc }
+    { label: 'Schutz', submenu: [
+      { label: 'Stick als Schlüssel anlegen …', click: addKeyStick },
+      { label: 'Passwort ändern …', click: changePw }
     ] },
     { label: 'Ansicht', submenu: [
       { role: 'zoomIn', label: 'Vergrössern' }, { role: 'zoomOut', label: 'Verkleinern' }, { role: 'resetZoom', label: 'Normale Grösse' },
@@ -374,35 +351,25 @@ if (!app.requestSingleInstanceLock()) {
   try { app.setLoginItemSettings({ openAtLogin: false }); } catch (e) {} /* kein Autostart mit Windows */
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   ipcMain.on('zb:cfg', e => {
-    e.returnValue = { primary: cfg.primary, mirrors: cfg.mirrors, raw: cfg.raw, vaultExists: cfg.vaultExists, dataEnc: !!cfg.dataEnc, natel: (cfg.vault && cfg.vault.natel) || null, master: cfg.master ? cfg.master.toString('hex') : null };
+    e.returnValue = { primary: cfg.primary, mirrors: cfg.mirrors, raw: cfg.raw, vaultExists: cfg.vaultExists, natel: (cfg.vault && cfg.vault.natel) || null, master: cfg.master ? cfg.master.toString('hex') : null };
   });
   app.whenReady().then(async () => {
     try {
       loadCfg(); log('Start. Datenordner: ' + cfg.primary + ' | Sicherungsordner: ' + (cfg.mirrors.join('; ') || 'keine'));
       const info = startupSync(); if (info) log(info);
       await tryUnlock();
-      if (cfg.dataEnc && !cfg.master) {
-        log('Zuchtdaten geschützt, nicht entsperrt: Programm wird beendet.');
-        dialog.showMessageBoxSync({ type: 'warning', title: 'Zuchtbuch gesperrt', message: 'Die Zuchtdaten sind geschützt.', detail: 'Stick mit der Schlüsseldatei einstecken und das Zuchtbuch neu starten. Ohne Stick geht es mit dem Passwort.', buttons: ['Beenden'] });
+      if (!cfg.master) {
+        log('Nicht entsperrt: Programm wird beendet.');
+        dialog.showMessageBoxSync({ type: 'warning', title: 'Zuchtbuch gesperrt', message: cfg.vaultExists ? 'Das Zuchtbuch bleibt gesperrt.' : 'Ohne Passwort geht es nicht weiter.', detail: cfg.vaultExists ? 'Daten, Fotos und Logos sind verschlüsselt. Starte neu und gib das Passwort ein oder stecke den Schlüssel-Stick ein.' : 'Das Zuchtbuch verschlüsselt immer alles und braucht dafür ein Passwort. Es wurde nichts verändert.', buttons: ['Beenden'] });
         app.quit(); return;
       }
-      log('Foto-Schutz: ' + (cfg.vaultExists ? (cfg.master ? 'entsperrt' : 'gesperrt') : 'aus'));
-      buildMenu(); createWindow(); log('Fenster angelegt (Version ' + app.getVersion() + ')');
+      await protectAll();
+      buildMenu(); createWindow(); offen = true; log('Fenster angelegt (Version ' + app.getVersion() + ')');
       /* Nach dem Start still auf GitHub nach einer neuen Version schauen */
       setTimeout(() => update.check(win, { silent: true, log }), 8000);
       win.webContents.once('did-finish-load', () => setTimeout(() => stickTick(true), 1500));
       setInterval(() => stickTick(false), 4000);
-      /* Gesperrt: alle 4 s nach dem Schlüssel-Stick schauen. Steckt er, gehen die Fotos von selbst auf. */
-      setInterval(() => {
-        try {
-          if (!cfg || !cfg.vaultExists || cfg.master || !win || pwWin) return;
-          for (const kf of vault.findKeyFiles(drives())) {
-            const m = vault.unlockKey(cfg.vault, kf.data);
-            if (m) { cfg.master = m; how = 'Stick'; log('Schlüssel-Stick erkannt, Fotos entsperrt'); win.reload(); return; }
-          }
-        } catch (e) {}
-      }, 4000);
     } catch (e) { fail('Start', e); app.quit(); }
   });
-  app.on('window-all-closed', () => app.quit());
+  app.on('window-all-closed', () => { if (offen) app.quit(); });   // nicht schon, wenn sich das Passwortfenster schliesst
 }

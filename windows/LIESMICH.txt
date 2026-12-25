@@ -42,22 +42,14 @@ WICHTIG
    Auch bei "Nein" geht nichts verloren: der neuere Stand wird als Version im Ordner "Speicher" abgelegt.
 
 ======================================================================
-TEIL 2: FOTO-SCHUTZ (Menue "Fotos", erst machen, wenn alles laeuft)
+TEIL 2: SCHUTZ (immer an)
 ======================================================================
- - "Foto-Schutz einrichten": Passwort waehlen und den Stick angeben, der als Schluessel dient.
-   Auf dem Stick liegt dann die Datei Zuchtbuch-Schluessel.key
-   NICHT in den Ordner Zuchtbuch-Daten legen, sondern ganz oben auf den Stick!
- - Danach sind alle Fotos verschluesselt (auch in den Sicherungsordnern und im OneDrive).
- - Stick eingesteckt = Fotos gehen beim Start von selbst auf. Kein Stick = Passwort-Fenster.
-   "Gesperrt lassen" = Zuchtbuch laeuft, die Fotos sind verschwommen (Schloss-Symbol).
-   Entsperren: Knopf "Fotos entsperren" (Passwort) oder einfach den Schluessel-Stick einstecken,
-   nach wenigen Sekunden werden die Fotos von selbst scharf.
-   Die verschwommenen Vorschauen (32 Pixel) liegen in Tresor\Vorschau. Sie entstehen beim
-   Speichern bzw. beim ersten Anschauen mit entsperrten Fotos.
- - "Weiteren Stick als Schluessel anlegen": Ersatzstick, sehr empfohlen.
+ - Beim ersten Start legst du ein Passwort fest. Ab dann sind Zuchtdaten, Fotos und Logos immer
+   verschluesselt, auch im OneDrive, auf dem Stick und in den Sicherungen.
+ - Menue "Schutz" > "Stick als Schluessel anlegen": Mit eingestecktem Stick geht das Programm ohne Passwort auf.
+   Die Datei Zuchtbuch-Schluessel.key liegt ganz oben auf dem Stick, NICHT im Ordner Zuchtbuch-Daten.
  - Passwort aufschreiben und getrennt vom Stick aufbewahren.
- - ACHTUNG: Stick weg UND Passwort vergessen = Fotos fuer immer verloren. Es gibt keine Hintertuer.
- - Verschluesselt werden nur die Fotos. Zuchtdaten, Notizen und Logos bleiben lesbar.
+ - ACHTUNG: Stick weg UND Passwort vergessen = alles fuer immer verloren. Es gibt keine Hintertuer.
 
 ======================================================================
 TEIL 3: SONSTIGES

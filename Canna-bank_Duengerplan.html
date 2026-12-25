@@ -288,6 +288,13 @@ const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>'p'+Math.random().toString(36).slice(2,8);
 let ST, edOpen=false;
+/* Speicher, immer verschlüsselt: im PC-Programm über __zbSeal, sonst über das Zuchtbuch, in dem diese Seite als Fenster läuft. */
+let ZB=null;try{if(window.parent!==window&&window.parent.__zbLocal)ZB=window.parent.__zbLocal.dg}catch(e){}
+const PC=!!window.__ZB_DESKTOP,IMART=/(^|\.)claude/.test(location.hostname);
+if(!ZB&&!PC&&!IMART){location.replace(ZB_FILE);return}
+const lies=()=>{if(ZB)return ZB.get();const t=localStorage.getItem(KEY);return t&&t.startsWith('ZBM1:')?window.__zbUnseal(t.slice(5)):t};
+const schreib=t=>{if(ZB)ZB.put(t);else localStorage.setItem(KEY,PC?'ZBM1:'+window.__zbSeal(t):t)};
+const zuText=async t=>ZB?ZB.zu(t):PC?'ZBM1:'+window.__zbSeal(t):t, aufText=async t=>ZB?ZB.auf(t):PC&&t.startsWith('ZBM1:')?window.__zbUnseal(t.slice(5)):t;
 
 /* ---------- Speicher ---------- */
 function fresh(){const pl=[presetAN(),presetCanna()];pl.forEach(p=>p.id=uid());return{settings:DEFAULT_SETTINGS(),plans:pl,planId:pl[0].id,profiles:{}}}
@@ -302,7 +309,7 @@ function migrate(pl){
   if(pl.info&&pl.info.length&&pl.info.some(x=>/Mono Mag|0,8 ml\/L ist eine Annahme|2 ml\/L bei Osmosewasser|CalMag: 2 ml\/L/.test(x)))pl.info=clone(t.info);
 }
 function load(){
-  try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
+  try{const j=JSON.parse(lies()||'null');
     if(j&&Array.isArray(j.plans)&&j.plans.length){j.settings=Object.assign(DEFAULT_SETTINGS(),j.settings||{});j.profiles=j.profiles||{};j.plans.forEach(migrate);if(!j.plans.some(p=>p.id===j.planId))j.planId=j.plans[0].id;return j}}catch(e){}
   return fresh();
 }
@@ -312,7 +319,7 @@ function persist(){
   const S=ST.settings; if(S.sorte)ST.profiles[S.sorte]=clone(S);
   const str=body();
   if(str!==lastStr){lastStr=str;if(booted)ST._ts=Date.now();if(booted){cloudPush();folderPush()}}
-  try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}
+  try{schreib(JSON.stringify(ST))}catch(e){}
 }
 /* ---------- Speicherordner (z. B. in OneDrive): Datei duengerplan-daten.json ---------- */
 const FFILE='duengerplan-daten.json';
@@ -345,7 +352,7 @@ async function fPick(){
 }
 async function folderInit(){
   const b=$('#foldbtn');
-  if(!window.showDirectoryPicker){if(b)b.hidden=true;fst('Dieser Browser kann keinen Ordner anbinden (Chrome oder Edge nutzen). «Pläne sichern» geht immer.',false);return}
+  if(!PC){if(b)b.hidden=true;fst('Die Pläne liegen verschlüsselt in der App. Für den PC: «Pläne sichern».',false);return}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fdir)fSync()});
   window.addEventListener('focus',()=>{if(fdir)fSync()});
   const h=await fhGet();if(!h)return;fdir=h;
@@ -367,7 +374,7 @@ function adopt(j){
   const keep=ST.zbLink;ST=JSON.parse(j.json);ST._ts=j.ts;if(keep&&!ST.zbLink)ST.zbLink=keep;
   ST.settings=Object.assign(DEFAULT_SETTINGS(),ST.settings||{});ST.profiles=ST.profiles||{};ST.plans.forEach(migrate);
   if(!ST.plans.some(p=>p.id===ST.planId))ST.planId=ST.plans[0].id;
-  lastStr=body();try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}
+  lastStr=body();try{schreib(JSON.stringify(ST))}catch(e){}
 }
 async function cloudInit(urlParams){
   try{
@@ -393,7 +400,7 @@ const curPlan=()=>ST.plans.find(p=>p.id===ST.planId)||ST.plans[0];
 
 /* ---------- Zuchtbuch (falls im selben Browser lesbar) ---------- */
 function zbRuns(){
-  try{const j=JSON.parse(localStorage.getItem(ZB_KEY)||'null');if(!j)return[];
+  try{const j=ZB?ZB.runs():JSON.parse(localStorage.getItem(ZB_KEY)||'null');if(!j)return[];
     return Object.values(j).filter(r=>r&&r.id&&r.sorte).sort((a,b)=>String(a.sorte).localeCompare(b.sorte)||((a.order||0)-(b.order||0)))}catch(e){return[]}
 }
 function zbBase(){const l=(ST.zbLink||'').trim();return l?l.split('?')[0].split('#')[0]:ZB_FILE}
@@ -607,7 +614,7 @@ function act(a,el){
     case 'reset':{if(!confirm('Alle Produkte und Hinweise dieses Plans auf die Vorlage zurücksetzen?'))return;const t=pl.preset==='CANNA'?presetCanna():presetAN();t.id=pl.id;t.name=pl.name;ST.plans[ST.plans.indexOf(pl)]=t;persist();renderEd();renderCalc();return}
     case 'exp':{const txt=JSON.stringify({app:'canna-bank-duenger',v:1,state:ST},null,1);
       if(document.body.classList.contains('cloud')&&window.claude&&window.claude.use){window.claude.use('downloads').then(d=>d&&d.save({filename:'duengerplaene.json',data:txt})).catch(()=>{});return}
-      const b=new Blob([txt],{type:'application/json'});const a2=document.createElement('a');a2.href=URL.createObjectURL(b);a2.download='duengerplaene.json';a2.click();setTimeout(()=>URL.revokeObjectURL(a2.href),2000);return}
+      zuText(txt).then(z=>{const b=new Blob([z],{type:'application/json'});const a2=document.createElement('a');a2.href=URL.createObjectURL(b);a2.download='duengerplaene.json';a2.click();setTimeout(()=>URL.revokeObjectURL(a2.href),2000)});return}
     case 'imp':$('#impfile').click();return;
     case 'folder':folderBtn();return;
   }
@@ -621,12 +628,13 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{const t=ev.target;if(t.closest('#editor')&&(t.dataset.pi!==undefined||t.dataset.note||t.id==='plname')){edit(t);return}if(t.closest('#ctrl')&&!t.matches('[data-pick],select'))ctrlEdit(t,false)});
 document.addEventListener('change',ev=>{const t=ev.target;
-  if(t.id==='impfile'){const f=t.files[0];t.value='';if(!f)return;f.text().then(x=>{try{const j=JSON.parse(x);if(!j.state||!j.state.plans)throw 0;ST=j.state;ST.settings=Object.assign(DEFAULT_SETTINGS(),ST.settings);ST.profiles=ST.profiles||{};persist();renderAll()}catch(e){alert('Diese Datei konnte nicht gelesen werden.')}});return}
+  if(t.id==='impfile'){const f=t.files[0];t.value='';if(!f)return;f.text().then(aufText).catch(()=>'').then(x=>{try{const j=JSON.parse(x);if(!j.state||!j.state.plans)throw 0;ST=j.state;ST.settings=Object.assign(DEFAULT_SETTINGS(),ST.settings);ST.profiles=ST.profiles||{};persist();renderAll()}catch(e){alert('Diese Datei konnte nicht gelesen werden.')}});return}
   if(t.id==='tplsel'){if(!t.value)return;const p=t.value==='CANNA'?presetCanna():presetAN();p.id=uid();ST.plans.push(p);ST.planId=p.id;persist();renderAll();return}
   if(t.dataset.pick!==undefined){pickEntry(t.value);return}
   if(t.closest('#editor')&&(t.dataset.pi!==undefined)){edit(t);return}
   if(t.closest('#ctrl'))ctrlEdit(t,true)});
 
+if(ZB)document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[href]');if(!a||!/Canna-bank_Zuchtbuch\.html/.test(a.getAttribute('href')))return;ev.preventDefault();window.parent.__zbDgZu(a.getAttribute('href'))});
 ST=load();lastStr=body();const U0=location.search;applyUrl();persist();renderAll();
 const zl=$('#zblink');if(zl){zl.value=ST.zbLink||'';zl.addEventListener('input',()=>{ST.zbLink=zl.value;lastStr='';persist();renderCalc()})}
 cloudInit(()=>{if(U0){history.replaceState(null,'',location.pathname+U0);applyUrl()}}).then(()=>{if(!document.body.classList.contains('cloud'))folderInit()});
