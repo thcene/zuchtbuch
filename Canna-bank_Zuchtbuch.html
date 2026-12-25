@@ -610,7 +610,6 @@ html.zb-fl .fg-t img{filter:blur(16px) saturate(.5)}
 </style>
 <style id="zb-inz">.pk-plan{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.pk-plan .chip{cursor:pointer;border-style:dashed;color:var(--ink)}.pk-plan .hint{flex-basis:100%;font-size:12px}.summary{font-size:14px;align-items:center}.summary .fq{margin-left:auto;font-size:14px}</style>
 <style id="zb-glas">
-.dk-foto{display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap}.dk-foto .gal-i{width:96px;height:96px;padding:0;border-radius:4px;overflow:hidden;border:1px solid var(--line);background:var(--surface2)}.dk-foto img{width:100%;height:100%;object-fit:cover;display:block}.dk-foto .btn{margin:0 6px 6px 0}
 .gl-img{width:100%;height:64px;object-fit:cover;border-radius:4px;margin-bottom:4px}
 #lb.lb,.lb{z-index:99990}
 .gl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -1816,10 +1815,13 @@ function renderExtras(){
   if(col)col.innerHTML=cur?`<div class="sg">${logoHtml(cur,112,true,true)}<span class="sg-n">${esc(cur)}</span></div>`:'';
 }
 
-function glasFotoSet(id,pi,name){const r=runs.get(id);if(!r)return;const pl=duftPlants(r).map(p=>Object.assign({},p));if(!pl[pi])return;pl[pi].glasFoto=name;
+/* Bis zu 3 Fotos pro Glas (p.glasFotos). p.glasFoto = erstes Foto, für ältere Versionen. Die Fotos stehen auch bei den Bildern vom Eintrag. */
+const GLAS_FOTOS=3;
+function glasFotoSet(id,pi,name){const r=runs.get(id);if(!r)return;const pl=duftPlants(r).map(p=>Object.assign({},p));if(!pl[pi])return;
+  const gl=glasFotoNames(r,pl[pi]);if(gl.length<GLAS_FOTOS)gl.push(name);pl[pi].glasFotos=gl;pl[pi].glasFoto=gl[0];
   save(id,{bilder:picsOf(r).concat([name]),bild:'',duft:Object.assign({},r.duft||{},{pflanzen:pl})});
   if(duftId===id){duftHtml='';try{renderDuft()}catch(e){}}}
-function glasFotoName(r,p){return (p&&p.glasFoto&&picsOf(r).includes(p.glasFoto))?p.glasFoto:''}
+function glasFotoNames(r,p){const b=picsOf(r);return p?(Array.isArray(p.glasFotos)?p.glasFotos:[p.glasFoto]).filter(n=>n&&b.includes(n)).slice(0,GLAS_FOTOS):[]}
 function glasMap(){const o={};runs.forEach(r=>duftPlants(r).forEach((p,i)=>{if(p.glas)o[p.glas]={r,p,i}}));return o}
 function openGlaeser(retry){
   let pend=false;
@@ -1829,8 +1831,8 @@ function openGlaeser(retry){
   box.style.cssText='position:fixed;inset:0;z-index:99996;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
   const tiles=Array.from({length:GLAS_MAX},(_,k)=>k+1).map(n=>{const g=G[n];
     if(!g)return `<div class="gl-t leer"><span class="gl-n">${n}</span><span class="gl-s">frei</span></div>`;
-    const gfn=glasFotoName(g.r,g.p),gu=gfn&&window.__zbImg?window.__zbImg.get(gfn):null;if(gu==='')pend=true;const ern=g.p.ernte||g.r.endeBloom||'', schwach=!g.p.ernte&&g.r.endeBloom, df=aromaDiff(g.p), ab=(df.neu.length||df.weg.length)&&(g.p.aromaFrisch||[]).length&&(g.p.aromaCuring||[]).length;
-    return `<button type="button" class="gl-t" data-gid="${esc(g.r.id)}" data-gi="${g.i}">${gu?`<img class="gl-img" src="${gu}" alt="">`:''}<span class="gl-n">${n}</span><span class="gl-s">${esc(g.r.sorte)}</span><span class="gl-d"${schwach?' style="opacity:.6;font-style:italic"':''}>${ern?'Ernte '+esc(fmtDat(ern)):'Ernte: offen'}</span><span class="gl-i">${esc(g.r.id)} · ${esc(g.p.name||'P'+(g.i+1))}</span>${ab?'<span class="gl-w">Aroma weicht ab</span>':''}</button>`}).join('');
+    const gfs=glasFotoNames(g.r,g.p),gus=gfs.map(x=>window.__zbImg?window.__zbImg.get(x):null),gu=gus.find(x=>x);if(gus.includes(''))pend=true;const ern=g.p.ernte||g.r.endeBloom||'', schwach=!g.p.ernte&&g.r.endeBloom, df=aromaDiff(g.p), ab=(df.neu.length||df.weg.length)&&(g.p.aromaFrisch||[]).length&&(g.p.aromaCuring||[]).length;
+    return `<button type="button" class="gl-t" data-gid="${esc(g.r.id)}" data-gi="${g.i}">${gu?`<span style="position:relative;display:block;width:100%;overflow:hidden"><img class="gl-img" src="${gu}" alt="">${gfs.length>1?`<b class="c-cnt" style="bottom:12px">${gfs.length} Bilder</b>`:''}</span>`:''}<span class="gl-n">${n}</span><span class="gl-s">${esc(g.r.sorte)}</span><span class="gl-d"${schwach?' style="opacity:.6;font-style:italic"':''}>${ern?'Ernte '+esc(fmtDat(ern)):'Ernte: offen'}</span><span class="gl-i">${esc(g.r.id)} · ${esc(g.p.name||'P'+(g.i+1))}</span>${ab?'<span class="gl-w">Aroma weicht ab</span>':''}</button>`}).join('');
   box.innerHTML=`<div style="background:var(--surface,#fff);color:var(--ink,#222);width:min(640px,100%);max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font:600 36px/1.1 var(--f-head)">Gläser 1 bis ${GLAS_MAX}</b><button class="btn" type="button" data-glx="1">Schliessen</button></div><div class="hint" style="margin-bottom:10px">Glas in die Hand nehmen, Nummer ablesen, hier sehen, was drin ist. Antippen öffnet die Duftkarte der Pflanze.</div><div class="gl-grid">${tiles}</div></div>`;
   box.addEventListener('click',ev=>{if(ev.target===box||ev.target.closest('[data-glx]')){box.remove();return}
     const t=ev.target.closest('[data-gid]');if(!t)return;box.remove();openDuft(t.dataset.gid);duftTab=+t.dataset.gi;duftHtml='';renderDuft()});
@@ -1909,8 +1911,9 @@ function duftPlantHtml(r,pi,dis){
   const p=duftPlants(r)[pi];
   const used={};runs.forEach(rr=>duftPlants(rr).forEach((pp,ii)=>{if(pp.glas&&!(rr.id===r.id&&ii===pi))used[pp.glas]=rr.id+' '+(pp.name||'P'+(ii+1))}));
   const glasHtml=`<div class="fld" style="margin-top:12px"><label>Glas-Nummer${p.glas?' · jetzt Glas '+p.glas:''}</label><div class="dk-glas">${Array.from({length:GLAS_MAX},(_,k)=>k+1).map(n=>`<button type="button" data-dglas="${n}" class="${used[n]?'used':''}" aria-pressed="${p.glas===n}"${used[n]?' title="'+esc(used[n])+'"':''}${dis}>${n}${used[n]?'<small>'+esc(used[n].split(' ')[0].split('-').slice(0,2).join('-'))+'</small>':''}</button>`).join('')}</div>${p.glas?`<div style="margin-top:8px"><button class="btn" type="button" data-glfree="1"${dis}>Glas ${p.glas} ist leer, freigeben</button></div><div class="hint">Gibt nur die Nummer frei. Erntedatum, Aroma, Foto und Noten bleiben bei der Pflanze.</div>`:'<div class="hint">Welche Nummer steht auf dem Glas? Graue Nummern sind schon vergeben.</div>'}</div>`;
-  const gf=glasFotoName(r,p),gu=gf&&window.__zbImg?window.__zbImg.get(gf):null;
-  const fotoHtml=`<div class="fld"><label>Foto vom Glas</label><div class="dk-foto">${gf?`<button type="button" class="gal-i" data-glfoto="open" aria-label="Foto vergrössern">${gu?`<img src="${gu}" alt="">`:`<span>${gu===''?'lädt …':'nicht verfügbar'}</span>`}</button>`:''}<div><button class="btn" type="button" data-glfoto="cam"${dis}><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>${gf?'Neues Foto':'Foto aufnehmen'}</button><button class="btn" type="button" data-glfoto="pick"${dis}>Aus Galerie / Datei</button></div></div><input type="file" id="glcam" accept="image/*" capture="environment" hidden><input type="file" id="glpick" accept="image/*" hidden></div>`;
+  const I=window.__zbImg,handy=window.zbPhone(),gfs=glasFotoNames(r,p),voll=gfs.length>=GLAS_FOTOS,ordner=handy||!!(I&&I.ready()),fdis=(voll||!ordner)?' disabled':dis;
+  const fotoHtml=`<div class="fld"><label>Bilder vom Glas (${gfs.length} von ${GLAS_FOTOS})</label>${gfs.length?`<div class="gal" style="grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px">${gfs.map((n,i)=>{const u=I?I.get(n):null;return `<button type="button" class="gal-i" data-glfoto="open" data-glk="${i}" aria-label="Bild ${i+1} vergrössern">${u?`<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`:`<span>${u===''?'lädt …':handy?'in OneDrive':'fehlt'}</span>`}</button>`}).join('')}</div><div class="hint" style="margin-top:6px">Antippen = gross ansehen oder entfernen.</div>`:'<div class="pic-empty">Noch kein Bild.</div>'}
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${handy?`<button class="btn" type="button" data-glfoto="cam"${fdis} style="min-height:48px"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>Foto aufnehmen</button><button class="btn" type="button" data-glfoto="pick"${fdis} style="min-height:48px">Aus Galerie</button>`:`<button class="btn" type="button" data-glfoto="pick"${fdis}>+ Bilder hinzufügen</button>`}</div>${voll?`<div class="hint" style="margin-top:6px">Mehr als ${GLAS_FOTOS} Bilder gehen nicht. Entferne eines, dann ist wieder Platz.</div>`:superChk(fdis)}<input type="file" id="glcam" accept="image/*" capture="environment" hidden><input type="file" id="glpick" accept="image/*" multiple hidden></div>`;
   const ernteHtml=`<div class="fld"><label for="dk-ernte">Erntedatum</label><input id="dk-ernte" type="date" data-df="ernte" value="${esc(p.ernte||'')}"${dis}>${!p.ernte&&r.endeBloom?`<div class="hint">Leer = Ende Bloom (${esc(fmtDat(r.endeBloom))}) wird in der Gläser-Ansicht grau angezeigt.</div>`:''}</div>`;
   const df=aromaDiff(p),both=(p.aromaFrisch||[]).length&&(p.aromaCuring||[]).length;
   const chips=(w,key)=>`<div class="dk-ar">${AROMEN.map(a=>`<button type="button" data-dar="${w}:${a}" aria-pressed="${(p[key]||[]).includes(a)}"${dis}>${esc(a)}</button>`).join('')}</div>`;
@@ -2813,6 +2816,8 @@ async function create(){
 let lb=null; const ptrs=new Map(); let pinch=null;
 function lbOpen(id,idx){lb={id,idx,s:1,x:0,y:0};lbRender()}
 function lbOpenSeq(pos){const q=galSeq[pos];if(!q)return;lb={id:q[0],idx:q[1],s:1,x:0,y:0,seq:galSeq.slice(),pos};lbRender()}
+function lbOpenGlas(id,pi,k){const r=runs.get(id),p=r&&duftPlants(r)[pi];if(!p)return;const b=picsOf(r),seq=glasFotoNames(r,p).map(n=>[id,b.indexOf(n)]);if(!seq.length){lbClose();return}
+  k=Math.min(k,seq.length-1);lb={id,idx:seq[k][1],s:1,x:0,y:0,seq,pos:k,glas:pi};lbRender()}
 function lbN(){return lb?(lb.seq?lb.seq.length:picsOf(runs.get(lb.id)||{}).length):0}
 function lbClose(){lb=null;ptrs.clear();pinch=null;const e=document.getElementById('lb');if(e)e.remove()}
 function lbApply(){const im=document.getElementById('lbimg');if(im&&lb)im.style.transform='translate('+lb.x+'px,'+lb.y+'px) scale('+lb.s+')'}
@@ -2824,7 +2829,7 @@ function lbRender(){
   const nm=list[lb.idx], nat=window.__zbImg&&!window.__zbImg.ready(), big=nat?zbBigGet(nm):null, u=big||(window.__zbImg?window.__zbImg.get(nm):null);
   let el=document.getElementById('lb');
   if(!el){el=document.createElement('div');el.id='lb';el.className='lb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Bild vergrössert');document.body.appendChild(el)}
-  el.innerHTML=`<div class="lb-bar"><span class="lb-t">${lb.seq?`${esc(r.id)}${picTs(list[lb.idx])?' · '+galDat(picTs(list[lb.idx])):''} · ${lb.pos+1} von ${lb.seq.length}`:`${esc(r.id)} · Bild ${lb.idx+1} von ${list.length}`}</span><span class="lb-btns"><button type="button" data-lb="out" aria-label="Verkleinern">−</button><button type="button" data-lb="fit">Anpassen</button><button type="button" data-lb="in" aria-label="Vergrössern">+</button>${lb.seq?'<button type="button" data-lb="goto">Zum Eintrag</button>':canWrite?'<button type="button" class="danger" data-lb="del">Entfernen</button>':''}<button type="button" data-lb="close" aria-label="Schliessen">×</button></span></div>
+  el.innerHTML=`<div class="lb-bar"><span class="lb-t">${lb.seq?`${esc(r.id)}${picTs(list[lb.idx])?' · '+galDat(picTs(list[lb.idx])):''} · ${lb.pos+1} von ${lb.seq.length}`:`${esc(r.id)} · Bild ${lb.idx+1} von ${list.length}`}</span><span class="lb-btns"><button type="button" data-lb="out" aria-label="Verkleinern">−</button><button type="button" data-lb="fit">Anpassen</button><button type="button" data-lb="in" aria-label="Vergrössern">+</button>${lb.seq&&lb.glas===undefined?'<button type="button" data-lb="goto">Zum Eintrag</button>':canWrite?'<button type="button" class="danger" data-lb="del">Entfernen</button>':''}<button type="button" data-lb="close" aria-label="Schliessen">×</button></span></div>
   <div class="lb-stage" id="lbstage">${u?`<img id="lbimg" src="${u}" alt="" draggable="false">`:`<div class="lb-msg">${u===''?'Bild lädt …':'Bild nicht verfügbar'}</div>`}</div>
   ${nat&&big===null?'<div class="lb-klein"><span>Nur kleine Vorschau</span><button type="button" data-scharf="eins">Schärfer laden</button></div>':''}
   ${lbN()>1?'<button type="button" class="lb-nav prev" data-lb="prev" aria-label="Vorheriges Bild">‹</button><button type="button" class="lb-nav next" data-lb="next" aria-label="Nächstes Bild">›</button>':''}`;
@@ -2856,6 +2861,7 @@ function lbAct(a){
     const id=lb.id, r=runs.get(id), list=picsOf(r), name=list[lb.idx];
     if(name&&window.__zbImg)window.__zbImg.remove(name);
     save(id,{bilder:list.filter((_,i)=>i!==lb.idx),bild:'',bilderWeg:(r.bilderWeg||[]).concat(name||[])});
+    if(lb.glas!==undefined){lbOpenGlas(id,lb.glas,lb.pos);return}
     lb.s=1;lb.x=0;lb.y=0;
     lbRender();
   }
@@ -2956,7 +2962,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.glfree){if(duftTab!=='sum')duftPatchPlant(duftTab,{glas:null});return}
   if(t.dataset.glfoto){const m=t.dataset.glfoto;
     if(m==='cam'||m==='pick'){const f=document.getElementById(m==='cam'?'glcam':'glpick');if(f)f.click();return}
-    if(m==='open'){const r=runs.get(duftId);if(!r||duftTab==='sum')return;const i=picsOf(r).indexOf((duftPlants(r)[duftTab]||{}).glasFoto);if(i>=0)lbOpen(r.id,i);return}}
+    if(m==='open'){if(duftTab!=='sum')lbOpenGlas(duftId,duftTab,+t.dataset.glk||0);return}}
   if(t.dataset.dglas){const r=runs.get(duftId);if(duftTab==='sum'||!r)return;const n=+t.dataset.dglas,cur=duftPlants(r)[duftTab];
     if(cur.glas===n){duftPatchPlant(duftTab,{glas:null});return}
     let other=null;runs.forEach(rr=>duftPlants(rr).forEach((pp,ii)=>{if(pp.glas===n&&!(rr.id===r.id&&ii===+duftTab))other={rr,ii}}));
@@ -3166,11 +3172,14 @@ document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.dataset&&t.dataset.super){zbSuper=t.checked;document.querySelectorAll('input[data-super]').forEach(i=>{i.checked=zbSuper});if(zbSuper)flash('Super-Foto an: das nächste Foto wird in voller Grösse gespeichert.');return}
   if((t.id==='glcam'||t.id==='glpick')&&duftId&&duftTab!=='sum'&&t.files&&t.files.length){
-    const id=duftId,pi=duftTab,f=t.files[0];t.value='';
+    const id=duftId,pi=duftTab,alle=[...t.files];t.value='';
+    const r0=runs.get(id),frei=GLAS_FOTOS-glasFotoNames(r0,duftPlants(r0)[pi]).length,files=alle.slice(0,Math.max(0,frei)),zuviel=alle.length-files.length;
+    if(!files.length){flash('Schon '+GLAS_FOTOS+' Bilder bei diesem Glas. Entferne zuerst eines.');return}
     (async()=>{
-      if(window.zbPhone&&window.zbPhone()){await pqAdd(id,pi,await window.__zbImg.make(id,f));pqPrep()}
-      else{const n=await window.__zbImg.put(id,f);glasFotoSet(id,pi,n);flash('Glas-Foto gespeichert.')}
+      if(window.zbPhone&&window.zbPhone()){for(const f of files)await pqAdd(id,pi,await window.__zbImg.make(id,f));pqPrep()}
+      else{for(const f of files)glasFotoSet(id,pi,await window.__zbImg.put(id,f));flash(files.length>1?files.length+' Bilder gespeichert.':'Bild gespeichert.')}
       zbSuperOff();
+      if(zuviel)flash('Pro Glas gehen '+GLAS_FOTOS+' Bilder. '+zuviel+(zuviel===1?' wurde':' wurden')+' nicht übernommen.');
     })().catch(()=>flash('Das Foto lässt sich nicht speichern. Ist der Ordner verbunden?'));
     return;
   }
@@ -3621,7 +3630,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v81';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
+const APP_VERSION='zb-v82';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
