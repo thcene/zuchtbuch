@@ -1015,7 +1015,7 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
   const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
   const IT=300000;
   async function derive(pw,saltB64,it){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
-    return crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(saltB64),iterations:it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(saltB64),iterations:it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])} /* auslesbar, damit der Finger ihn verpacken kann (fpSetup) */
   async function encT(key,text){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text)));return 'ZBE1:'+b64(iv)+':'+b64(ct)}
   async function decT(key,blob){const p=blob.split(':');const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p[1])},key,unb64(p[2]));return new TextDecoder().decode(pt)}
   let wq=Promise.resolve();
@@ -1103,8 +1103,43 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
     /* für den Düngerplan */
     dg:{get:()=>dgText,put:dgPut,runs:()=>JSON.parse(JSON.stringify(store)),zu:async t=>'ZBM1:'+b64(await mkZu(ENC.encode(t))),auf:async t=>t.startsWith('ZBM1:')?DEC.decode(await mkAuf(unb64(t.slice(5)))):t}});
   const picStart=()=>{try{window.dispatchEvent(new Event('zb-fotos-offen'))}catch(e){}picSweep().catch(()=>{})};
-  async function unlock(pw){
-    let key;try{key=await derive(pw,lockCfg.salt,lockCfg.it)}catch(e){return false}
+  /* ---------- Finger ----------
+     Der Fingersensor gibt über WebAuthn (Erweiterung «prf») ein Geheimnis heraus, das nur mit Finger oder Bildschirmsperre kommt.
+     Damit ist der Passwort-Schlüssel verpackt (lockCfg.fp). Ohne prf wird nichts eingerichtet: ein blosses «Finger ok» wäre kein Schutz. */
+  const fpDa=async()=>{try{return !!(window.isSecureContext&&!window.__ZB_DESKTOP&&window.PublicKeyCredential&&navigator.credentials&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}};
+  async function fpKey(id,salt){
+    const c=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64(id)}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:unb64(salt)}}}}});
+    const x=c.getClientExtensionResults().prf;if(!x||!x.results||!x.results.first)throw new Error('prf');
+    return crypto.subtle.importKey('raw',x.results.first,'AES-GCM',false,['encrypt','decrypt']);
+  }
+  const cfgSave=()=>localStorage.setItem('zb-lock',JSON.stringify(lockCfg));
+  /* 'ok' | 'nein' (abgebrochen) | 'geht-nicht' (Gerät kann es nicht sicher) */
+  async function fpSetup(){
+    if(!lockCfg||!ckey)return 'nein';if(!await fpDa())return 'geht-nicht';
+    const cfg=lockCfg,key=ckey;
+    const merk=async(id,salt,k)=>{const w=await encT(k,b64(new Uint8Array(await crypto.subtle.exportKey('raw',key))));if(lockCfg!==cfg||ckey!==key)return 'nein';
+      lockCfg.fp={id,salt,w};cfgSave();try{localStorage.setItem('zb-finger-id',id)}catch(e){}return 'ok'};
+    /* War der Finger schon einmal eingerichtet: denselben Schlüssel weiterbenutzen, statt im Natel einen zweiten anzulegen */
+    let alt=null;try{alt=localStorage.getItem('zb-finger-id')}catch(e){}
+    if(alt){const salt=b64(crypto.getRandomValues(new Uint8Array(32)));try{return await merk(alt,salt,await fpKey(alt,salt))}catch(e){try{localStorage.removeItem('zb-finger-id')}catch(x){}return 'nein'}}
+    try{
+      const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Canna-bank Zuchtbuch'},
+        user:{id:new TextEncoder().encode('zuchtbuch-oeffnen'),name:'Zuchtbuch öffnen',displayName:'Zuchtbuch öffnen'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+        authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'required',requireResidentKey:true},timeout:60000,attestation:'none',extensions:{prf:{}}}});
+      const x=c.getClientExtensionResults().prf;if(!x||!x.enabled)return 'geht-nicht';
+      const id=b64(new Uint8Array(c.rawId)),salt=b64(crypto.getRandomValues(new Uint8Array(32))),k=await fpKey(id,salt);
+      return await merk(id,salt,k);
+    }catch(e){return e&&(e.message==='prf'||e.name==='NotSupportedError')?'geht-nicht':'nein'}
+  }
+  async function fpUnlock(){
+    const f=lockCfg.fp,raw=unb64(await decT(await fpKey(f.id,f.salt),f.w));
+    const ok=await unlock(null,await crypto.subtle.importKey('raw',raw,'AES-GCM',true,['encrypt','decrypt']));
+    if(ok)try{window.dispatchEvent(new Event('zb-finger'))}catch(e){}
+    return ok;
+  }
+  Object.assign(window.__zbLocal,{finger:()=>!!(lockCfg&&lockCfg.fp),fingerDa:fpDa,fingerAn:fpSetup,fingerAus:()=>{delete lockCfg.fp;cfgSave()}});
+  async function unlock(pw,fertig){
+    let key=fertig;if(!key)try{key=await derive(pw,lockCfg.salt,lockCfg.it)}catch(e){return false}
     try{if(encBlob){store=JSON.parse(await decT(key,encBlob))}else{await decT(key,lockCfg.check);if(offenRest)store=offenRest}}catch(e){return false}
     ckey=key;try{await fkLoad()}catch(e){console.error('Schlüssel: '+(e&&e.message))}
     if(offenRest){offenRest=null;persistEnc();await reencSnaps(async t=>t.startsWith('ZBE1:')?t:encT(ckey,t))}
@@ -1117,13 +1152,28 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
     localStorage.setItem(KEY,await encT(ckey,JSON.stringify(store)));await reencSnaps(async t=>t.startsWith('ZBE1:')?t:encT(ckey,t));
     try{await picSweep()}catch(e){}picStart();return true};
   window.__zbLocal.lockChange=async(oldPw,newPw)=>{if(!lockCfg)return false;const old=await verify(oldPw);if(!old)return false;const n=await newCfg(newPw);for(const k of ['fk','mk'])if(lockCfg[k])n.cfg[k]=await encT(n.key,await decT(old,lockCfg[k]));if(lockCfg.pc)n.cfg.pc=1;
+    if(lockCfg.fp){const f=lockCfg.fp;try{n.cfg.fp={id:f.id,salt:f.salt,w:await encT(await fpKey(f.id,f.salt),b64(new Uint8Array(await crypto.subtle.exportKey('raw',n.key))))}}catch(e){}} /* Finger abgebrochen: später neu einschalten */
     await reencSnaps(async t=>t.startsWith('ZBE1:')?encT(n.key,await decT(old,t)):encT(n.key,t));lockCfg=n.cfg;ckey=n.key;localStorage.setItem('zb-lock',JSON.stringify(lockCfg));persistEnc();await wq;return true};
   window.__zbLocal.snapText=r=>decText(r.text);
+  const FP_T={ok:'Fertig. Ab jetzt öffnet dein Finger das Zuchtbuch.',nein:'Finger nicht eingerichtet. Du findest es unter Einstellungen → Passwort und Verschlüsselung.','geht-nicht':'Dieses Natel gibt für den Finger keinen sicheren Schlüssel heraus. Es bleibt beim Passwort.'};
+  window.__zbLocal.fingerText=FP_T;
   function showLock(){
     const mk=()=>{const o=document.createElement('div');o.id='zblock';o.style.cssText='position:fixed;inset:0;z-index:100000;background:var(--bg,#F4EEDF);color:var(--ink,#222);display:flex;align-items:center;justify-content:center;padding:24px';
       o.innerHTML='<form style="width:min(380px,100%);display:flex;flex-direction:column;gap:12px;text-align:center"><div style="font-size:44px"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></div><b style="font-size:22px">Zuchtbuch gesperrt</b><input type="password" id="zbpw" autocomplete="current-password" placeholder="Passwort" style="min-height:52px;font-size:18px;padding:0 14px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--surface,#fff);color:inherit"><div id="zberr" style="color:#b3261e;min-height:20px;font-size:14px"></div><button type="submit" style="min-height:52px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:var(--accent,#2F4A2B);color:var(--accent-ink,#fff)">Öffnen</button><button type="button" id="zbforgot" style="background:none;border:0;text-decoration:underline;color:var(--muted,#666);min-height:44px;font-size:14px">Passwort vergessen?</button></form>';
-      document.body.appendChild(o);const f=o.querySelector('form'),inp=o.querySelector('#zbpw'),err=o.querySelector('#zberr');setTimeout(()=>inp.focus(),50);
-      f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';const ok=await unlock(inp.value);if(ok)o.remove();else{err.textContent='Das Passwort stimmt nicht.';inp.select()}};
+      document.body.appendChild(o);const f=o.querySelector('form'),inp=o.querySelector('#zbpw'),err=o.querySelector('#zberr');if(!lockCfg.fp)setTimeout(()=>inp.focus(),50);
+      let will=null;
+      f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';const ok=await unlock(inp.value);if(!ok){err.textContent='Das Passwort stimmt nicht.';inp.select();return}
+        o.remove();if(!will)return;
+        if(!will.checked){try{localStorage.setItem('zb-finger-nein','1')}catch(e){}return}
+        const r=await fpSetup();if(r==='geht-nicht')try{localStorage.setItem('zb-finger-nein','1')}catch(e){}
+        try{window.zbFlash(FP_T[r])}catch(e){}};
+      if(lockCfg.fp){
+        const b=document.createElement('button');b.type='button';b.id='zbfinger';b.textContent='Mit Finger öffnen';b.style.cssText='min-height:60px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:var(--accent,#35503F);color:var(--accent-ink,#fff)';
+        const s=f.querySelector('[type=submit]');s.textContent='Mit Passwort öffnen';s.style.background='none';s.style.color='inherit';s.style.border='1px solid var(--line,#ccc)';f.insertBefore(b,inp);
+        let busy=false;const go=async still=>{if(busy)return;busy=true;err.textContent='';let ok=false;try{ok=await fpUnlock()}catch(e){}busy=false;if(ok)o.remove();else if(!still)err.textContent='Mit dem Finger hat es nicht geklappt. Nochmal versuchen oder Passwort eingeben.'};
+        b.onclick=()=>go(false);if(document.visibilityState==='visible')setTimeout(()=>go(true),200);
+      }else fpDa().then(da=>{let nein=null;try{nein=localStorage.getItem('zb-finger-nein')}catch(e){}if(!da||nein||!o.isConnected)return;
+        const l=document.createElement('label');l.style.cssText='display:flex;gap:10px;align-items:center;justify-content:center;min-height:44px;font-size:16px';l.innerHTML='<input type="checkbox" checked style="width:22px;height:22px"> Künftig mit dem Finger öffnen';will=l.querySelector('input');f.insertBefore(l,err)});
       o.querySelector('#zbforgot').onclick=()=>{if(confirm('Passwort vergessen?\n\nOhne Passwort kommt niemand an die Daten auf diesem Gerät, auch ich nicht.\n\nDu kannst alle Daten hier löschen und danach eine Sicherung vom PC laden. Dafür brauchst du das Passwort vom PC. Fotos, die noch nicht in OneDrive liegen, sind weg.\n\nAlle Daten auf diesem Gerät löschen?')){try{localStorage.removeItem(KEY);localStorage.removeItem('zb-lock');localStorage.removeItem('zb-duenger-v1');indexedDB.deleteDatabase('zb-snaps');if(window.zbThumbClose)window.zbThumbClose();indexedDB.deleteDatabase('zb-thumbs')}catch(e){}setTimeout(()=>location.reload(),300)}};};
     if(document.body)mk();else document.addEventListener('DOMContentLoaded',mk)}
   if(locked)showLock();
@@ -3314,13 +3364,17 @@ let deepDone=false;
     box.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
     const inp='style="min-height:48px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ccc);background:var(--surface2,#f6f6f6);color:inherit;width:100%;box-sizing:border-box"';
     box.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#222);width:min(520px,100%);border-radius:16px 16px 0 0;padding:16px 18px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Passwort und Verschlüsselung</b><button class="btn" type="button" data-lx="x">Schliessen</button></div>'
-      +'<div class="hint">Daten, Fotos, Logos und Düngerpläne sind auf diesem Gerät immer verschlüsselt, die Sicherungen auch. Nach 5 Minuten im Hintergrund sperrt sich die App.</div><div class="hint">'+(window.__zbLocal.gekoppelt()?'<b>Mit dem PC gekoppelt.</b> Fotos und Sicherungen öffnen sich auf beiden Geräten.':'<b>Noch nicht mit dem PC gekoppelt.</b> Am PC «Jetzt sichern», hier «Sicherung laden» und einmal das PC-Passwort eingeben.')+'</div><input type="password" id="lk-a" autocomplete="current-password" placeholder="Jetziges Passwort" '+inp+'><input type="password" id="lk-b" autocomplete="new-password" placeholder="Neues Passwort (mindestens 8 Zeichen)" '+inp+'><div><button class="btn" type="button" data-lx="chg">Passwort ändern</button></div>'
+      +'<div class="hint">Daten, Fotos, Logos und Düngerpläne sind auf diesem Gerät immer verschlüsselt, die Sicherungen auch. Nach 5 Minuten im Hintergrund sperrt sich die App.</div><div class="hint">'+(window.__zbLocal.gekoppelt()?'<b>Mit dem PC gekoppelt.</b> Fotos und Sicherungen öffnen sich auf beiden Geräten.':'<b>Noch nicht mit dem PC gekoppelt.</b> Am PC «Jetzt sichern», hier «Sicherung laden» und einmal das PC-Passwort eingeben.')+'</div><input type="password" id="lk-a" autocomplete="current-password" placeholder="Jetziges Passwort" '+inp+'><input type="password" id="lk-b" autocomplete="new-password" placeholder="Neues Passwort (mindestens 8 Zeichen)" '+inp+'><div><button class="btn" type="button" data-lx="chg">Passwort ändern</button></div><div id="lk-fp" hidden style="border-top:1px solid var(--line,#ccc);padding-top:10px"></div>'
       +'<div id="lk-msg" style="color:#b3261e;min-height:18px;font-size:14px"></div></div>';
     box.addEventListener('click',async ev=>{const b=ev.target.closest('[data-lx]');if(!b){if(ev.target===box)box.remove();return}
       const k=b.dataset.lx,a=box.querySelector('#lk-a'),c=box.querySelector('#lk-b'),m=box.querySelector('#lk-msg');m.textContent='';
       if(k==='x'){box.remove();return}
-      if(k==='chg'){if(c.value.length<8){m.textContent='Neues Passwort: mindestens 8 Zeichen.';return}if(await window.__zbLocal.lockChange(a.value,c.value)){box.remove();alert('Passwort geändert.')}else m.textContent='Das jetzige Passwort stimmt nicht.'}
+      if(k==='fpan'){b.disabled=true;const r=await L.fingerAn();if(r==='ok')try{localStorage.removeItem('zb-finger-nein')}catch(e){}fpZeig();m.textContent=r==='ok'?'':L.fingerText[r];return}
+      if(k==='fpaus'){L.fingerAus();fpZeig();return}
+      if(k==='chg'){if(c.value.length<8){m.textContent='Neues Passwort: mindestens 8 Zeichen.';return}const hatte=L.finger();if(await L.lockChange(a.value,c.value)){const f=hatte;box.remove();alert('Passwort geändert.'+(f&&!L.finger()?' Den Finger bitte unter «Passwort und Verschlüsselung» neu einrichten.':''))}else m.textContent='Das jetzige Passwort stimmt nicht.'}
     });
+    const L=window.__zbLocal,fpZeig=()=>{const e=box.querySelector('#lk-fp');L.fingerDa().then(da=>{if(!da&&!L.finger())return;e.hidden=false;
+      e.innerHTML=L.finger()?'<div class="hint"><b>Öffnen mit dem Finger ist an.</b> Das Passwort geht weiterhin.</div><div><button class="btn" type="button" data-lx="fpaus">Finger ausschalten</button></div>':'<div class="hint">Statt des Passworts den Finger benutzen. Das Natel fragt beim Einrichten eventuell zweimal.</div><div><button class="btn primary" type="button" data-lx="fpan">Mit dem Finger öffnen</button></div>'})};fpZeig();
     document.body.appendChild(box)};
   document.getElementById('btnHist').onclick=async()=>{
     const old=document.getElementById('histbox');if(old)old.remove();
@@ -3567,7 +3621,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v80';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
+const APP_VERSION='zb-v81';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
@@ -3672,6 +3726,7 @@ html.zb-fl .gal-i:has(img)::after,html.zb-fl .c-pic:has(img)::after{content:"ges
       toast('Nicht entsperrt. Fotos bleiben verschwommen.');
     }finally{busy=false}
   }
+  window.addEventListener('zb-finger',()=>setOpen()); /* App mit dem Finger geöffnet: Fotos nicht nochmals fragen */
   window.addEventListener('click',ev=>{
     if(open)return;
     const t=ev.target&&ev.target.closest&&ev.target.closest('[data-lbopen],[data-glfoto="open"],#lbimg');

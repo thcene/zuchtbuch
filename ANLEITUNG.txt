@@ -130,6 +130,7 @@ Belegung: Ein Raster mit Monaten. Jede Zahl ist die höchste Belegung in diesem 
 - Alles ist immer verschlüsselt: Zuchtdaten, Fotos, Logos, Düngerpläne, Frühere Stände und Sicherungen (AES-256). Eine offene Variante gibt es nicht mehr. Lesbar bleiben nur Dateinamen und Einträge-Kürzel wie «PP-F2».
 - Windows-Programm: Beim ersten Start legst du ein Passwort fest. Vorhandene offene Dateien werden dann verschlüsselt, auch alte Sicherungen neben dem Datenordner und auf dem Stick. Menü «Schutz»: Passwort ändern oder einen Stick als Schlüssel anlegen (sehr empfohlen, er ist die Rettung bei vergessenem Passwort).
 - Handy und Browser: Beim ersten Öffnen legst du ein Passwort fest, am einfachsten dasselbe wie am PC. Direkt in einen Ordner schreiben kann nur noch das Windows-Programm.
+- Mit dem Finger öffnen (Handy): Beim Passwort «Künftig mit dem Finger öffnen» angehakt lassen oder später in den Einstellungen einschalten. Das Passwort geht weiterhin.
 - Handy mit dem PC koppeln (einmal): Am PC «Jetzt sichern», die Datei am Handy laden und das PC-Passwort eingeben. Danach öffnen sich Fotos und Sicherungen auf beiden Geräten ohne weitere Frage.
 - Fotos vom Handy: Sie sind sofort im Eintrag und verschlüsselt in der App. «In OneDrive ablegen» schickt das verschlüsselte Original an den PC. Vor dem Koppeln warten sie in der App.
 - Passwort vergessen: Ohne Passwort und ohne Schlüssel-Stick sind die Daten weg, auch die Sicherungen. Schreib das Passwort auf Papier auf.
