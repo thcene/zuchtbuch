@@ -928,7 +928,7 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
     addPics(names){
       if(locked)return 0;
       const key=id=>id.replace(/[^A-Za-z0-9_.\-]/g,'_'),by={},used=new Set();let n=0;
-      Object.values(store).forEach(d=>{if(!d||d.typ==='meta')return;(by[key(d.id)]=by[key(d.id)]||[]).push(d);
+      Object.values(store).forEach(d=>{if(!d||d.typ==='meta')return;(by[key(d.id)]=by[key(d.id)]||[]).push(d);(d.altIds||[]).forEach(a=>{if(!store[a])(by[key(a)]=by[key(a)]||[]).push(d)});
         (Array.isArray(d.bilder)?d.bilder:[]).concat(d.bild||[],d.bilderWeg||[]).forEach(x=>used.add(x))});
       names.slice().sort().forEach(x=>{const m=/^(.+)-[0-9a-z]{9,11}\.(webp|jpe?g|png)$/i.exec(x);if(!m||used.has(x))return;
         let L=by[m[1]],gi=-1;const g=!L&&/^(.+)-glas(\d+)$/.exec(m[1]);if(g){L=by[g[1]];gi=+g[2]}
@@ -937,6 +937,21 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
         d.bilder=(Array.isArray(d.bilder)?d.bilder:(d.bild?[d.bild]:[])).concat([x]);d.bild='';n++});
       if(n){persist();emit()}
       return n;
+    },
+    /* Pflanze umbenennen: neue ID, Verweise der Nachkommen ziehen mit. Alte IDs bleiben in «altIds», damit Fotos unter dem alten Namen noch ankommen. */
+    rename(alt,neu,name){
+      const d=store[alt];if(locked||!d||!neu||(neu!==alt&&store[neu]))return false;
+      this.snapNow('Vor dem Umbenennen von '+alt);
+      const t=Date.now(),lang=n=>[d.sorte,'F'+d.gen,n].filter(Boolean).join(' '),von=lang(d.pheno),nach=lang(name);
+      const pn=id=>{const p=store[id];return p?[p.sorte,'F'+p.gen,p.pheno].filter(Boolean).join(' '):''};
+      Object.values(store).forEach(x=>{if(!x||x.typ==='meta')return;let ch=false;
+        if((x.mutter===alt||x.vater===alt)&&von!==nach&&x.mutter&&x.vater&&x.genetik===pn(x.mutter)+' x '+pn(x.vater)){x.genetik=(x.mutter===alt?nach:pn(x.mutter))+' x '+(x.vater===alt?nach:pn(x.vater));ch=true}
+        if(neu!==alt){['mutter','vater'].forEach(k=>{if(x[k]===alt){x[k]=neu;ch=true}});
+          ['muetter2','vaeter2'].forEach(k=>{if(Array.isArray(x[k])&&x[k].includes(alt)){x[k]=x[k].map(y=>y===alt?neu:y);ch=true}})}
+        if(ch)x._mod=t});
+      d.pheno=name;d._mod=t;
+      if(neu!==alt){d.altIds=[...new Set((d.altIds||[]).concat(alt))].filter(x=>x!==neu);d.id=neu;delete store[alt];store[neu]=d;tomb[alt]=t;delete tomb[neu];saveTomb()}
+      persist();emit();return true;
     },
     exportJson(){return logoDoc().catch(()=>[]).then(x=>this.exportFile(x))},
     async exportFile(extra){
@@ -1331,7 +1346,7 @@ function zsBatchSec(b){
   const L=[...runs.values()].filter(x=>x.ausBatch===b.id).sort((p,q)=>(p.order||0)-(q.order||0));
   const fem=!!seedOf(b).fem;
   if(!zsF||zsF.bid!==b.id){const sx=fem?'f':'m';zsF={bid:b.id,sex:sx,name:zsNext(b,sx)}}
-  const list=L.length?`<div class="lin" style="margin-bottom:10px">${L.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}"${x.zucht==='aus'?' style="opacity:.55"':''}>${sexOf(x)==='f'?'♀':sexOf(x)==='m'?'♂':'?'} ${esc(x.pheno||x.id)}${x.zucht==='aus'?' · ausgemustert':''}</button>`).join('')}</div>`:'';
+  const list=L.length?`<div class="lin" style="margin-bottom:10px">${L.map(x=>`<button type="button" class="chip" data-open="${esc(x.id)}"${x.zucht!=='aktiv'?' style="opacity:.55"':''}>${sexOf(x)==='f'?'♀':sexOf(x)==='m'?'♂':'?'} ${esc(x.pheno||x.id)}${x.zucht==='aus'?' · ausgemustert':isZs(x)?'':' · nicht im Zuchtstamm'}</button>`).join('')}</div>`:'';
   const f=canWrite?`<div class="two"><div class="fld"><label for="zs-name">Name der Pflanze</label><input id="zs-name" data-zsn="1" value="${esc(zsF.name)}"></div>
     <div class="fld"><span class="lbl">Geschlecht</span><div class="radio"><button type="button" data-zsx="f" aria-pressed="${zsF.sex==='f'}">♀ Weibchen</button><button type="button" data-zsx="m" aria-pressed="${zsF.sex==='m'}">♂ Männchen</button></div></div></div>
     <button type="button" class="btn primary" data-zsadd="${esc(b.id)}"><svg class="i" aria-hidden="true"><use href="#i-stamm"/></svg>Als Zuchtpflanze übernehmen</button>
@@ -1346,7 +1361,31 @@ function zsPlantSec(r){
     ${r.ausBatch||r.zuchtAb?`<div class="lin" style="margin-bottom:8px">${r.ausBatch?`<span class="hint">Aus Batch:</span>${b?`<button type="button" class="chip" data-open="${esc(b.id)}">${esc(b.id)}</button>`:`<span class="chip">${esc(r.ausBatch)}</span>`}`:''}${r.zuchtAb?`<span class="hint">ausgewählt am ${esc(fmtDat(r.zuchtAb))}</span>`:''}</div>`:''}
     <div class="two"><div class="fld"><span class="lbl">Geschlecht</span><div class="radio"><button type="button" data-zsset="sex|f" aria-pressed="${sx==='f'}"${dis}>♀ Weibchen</button><button type="button" data-zsset="sex|m" aria-pressed="${sx==='m'}"${dis}>♂ Männchen</button></div></div>
     <div class="fld"><span class="lbl">Status</span><div class="radio"><button type="button" data-zsset="zucht|aktiv" aria-pressed="${r.zucht==='aktiv'}"${dis}>aktiv</button><button type="button" data-zsset="zucht|aus" aria-pressed="${r.zucht==='aus'}"${dis}>ausgemustert</button></div></div></div>
-    <div class="hint" style="margin-top:6px">aktiv = Steckling oder Pflanze ist da. Ausgemustert bleibt für Stammbaum und Inzucht erhalten.</div></div>`;
+    <div class="hint" style="margin-top:6px">aktiv = Steckling oder Pflanze ist da. Ausgemustert bleibt für Stammbaum und Inzucht erhalten.</div>
+    ${canWrite?`<button type="button" class="btn" data-zsweg="1" style="margin-top:10px">Aus Zuchtstamm nehmen</button><div class="hint" style="margin-top:6px">Aus Versehen aufgenommen? Die Karte mit Fotos, Noten und Notizen bleibt, nur der Eintrag im Zuchtstamm geht weg.</div>`:''}</div>`;
+}
+/* Pflanze umbenennen (Tippfehler) */
+let zsRen=null;
+const idJetzt=x=>x&&!runs.has(x)?([...runs.values()].find(r=>(r.altIds||[]).includes(x))||{}).id||x:x; // alter Name → heutige ID
+function renSec(r){
+  if(r.typ!=='pflanze'||!canWrite)return '';
+  if(!zsRen||zsRen.id!==r.id)return `<div class="sec"><h4>Name</h4><button type="button" class="btn" data-ren="ask">Name ändern</button></div>`;
+  return `<div class="sec"><h4>Name</h4><div class="fld"><label for="ren-name">Neuer Name der Pflanze</label><input id="ren-name" data-renn="1" maxlength="40" autocomplete="off" value="${esc(zsRen.name)}"></div>
+    ${zsRen.err?`<div class="hint" role="alert" style="color:var(--bad);margin-bottom:8px">${esc(zsRen.err)}</div>`:''}
+    <div class="two"><button type="button" class="btn primary" data-ren="ok">Speichern</button><button type="button" class="btn" data-ren="no">Abbrechen</button></div>
+    <div class="hint" style="margin-top:6px">Fotos, Noten und Nachkommen ziehen mit. Geschlecht bitte danach kurz prüfen.</div></div>`;
+}
+async function renDo(){
+  const r=zsRen&&runs.get(zsRen.id);if(!r||!canWrite)return;
+  const alt=r.id,name=String(zsRen.name||'').trim().replace(/\s+/g,''),sauber=name.replace(/[^A-Za-z0-9_.\-]/g,'');
+  const fehler=t=>{zsRen.err=t;renderLayer(true)};
+  if(!sauber){fehler('Name fehlt noch. Er braucht mindestens einen Buchstaben oder eine Zahl.');return}
+  if(name===r.pheno){zsRen=null;renderLayer(true);return}
+  const id=[alt.split('-')[0],'F'+r.gen,sauber].join('-');
+  if(id!==alt&&runs.has(id)){fehler(id+' gibt es schon. Bitte anderen Namen wählen.');return}
+  await Promise.all([...queue.values()]);
+  if(!window.__zbLocal.rename(alt,id,name)){fehler('Umbenennen hat nicht geklappt.');return}
+  zsRen=null;openCard(id);flash(alt+' heisst jetzt '+id+'.');
 }
 /* ---------- Galerie: alle Fotos aus allen Einträgen ---------- */
 let galSorte=null, galGrp='eintrag', galOpen=new Set(), galSeq=[];
@@ -2670,7 +2709,7 @@ function dgOeffnen(url){
 }
 function dgWeg(){const o=document.getElementById('dgbox');if(o)o.remove();dgAuf=false}
 window.addEventListener('popstate',()=>{if(dgAuf)dgWeg()});
-window.__zbDgZu=href=>{const q=new URLSearchParams(String(href||'').split('?')[1]||''),o=q.get('open'),so=q.get('sorte');dgWeg();try{history.back()}catch(e){}
+window.__zbDgZu=href=>{const q=new URLSearchParams(String(href||'').split('?')[1]||''),o=idJetzt(q.get('open')),so=q.get('sorte');dgWeg();try{history.back()}catch(e){}
   if(o&&runs.has(o)){closeAll();cur=runs.get(o).sorte;openCard(o)}else if(so&&[...runs.values()].some(x=>x.sorte===so)){closeAll();cur=so;setView('sorten')}};
 if(!window.__ZB_DESKTOP)document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[href^="Canna-bank_Duengerplan.html"]');if(!a)return;ev.preventDefault();dgOeffnen(a.getAttribute('href'))});
 function dgUrl(r){const q=['sorte='+encodeURIComponent(r.sorte||''),'id='+encodeURIComponent(r.id)];
@@ -2720,7 +2759,7 @@ function viewHtml0(r){
   <div class="sec"><h4>Abstammung</h4><div class="lin">
     ${r.mutter||r.vater?`<span>♀</span>${r.mutter?chip(r.mutter):'<span class="hint">?</span>'}<span>×</span><span>♂</span>${r.vater?chip(r.vater):'<span class="hint">?</span>'}`:`<span class="hint">${esc(r.genetik||'Herkunft unbekannt')}${r.prod?' · '+esc(r.prod):''}</span>`}
   </div>${kids.length?`<div class="lin" style="margin-top:8px"><span class="hint">Nachkommen:</span>${kids.map(k=>chip(k.id)).join('')}</div>`:''}</div>
-  ${r.typ==='batch'?zsBatchSec(r):zsPlantSec(r)}
+  ${r.typ==='batch'?zsBatchSec(r):zsPlantSec(r)+renSec(r)}
   ${elternHtml(r)}${inzHtml(r)}${anteileHtml(r)}
   <div class="sec"><h4>Merkmale (1 schwach, 5 stark)</h4><div class="hint" style="margin-bottom:6px">Faustregel: 3 = normal. Eine 5 gibt es nur, wenn es nichts zu meckern gibt. Im Zweifel die kleinere Note. Nicht beobachtet = leer lassen. Nochmal auf dieselbe Note tippen setzt zurück.</div>${TRAITS.map(t=>dots(r,t)).join('')}${dots(r,STRETCH_T)}
     <div class="fld" style="margin-top:12px"><label for="f-wochen">Blütezeit in Wochen</label><input id="f-wochen" data-f="wochen" type="number" step="0.1" min="0" value="${esc(r.wochen)}"${dis}></div></div>
@@ -3008,6 +3047,8 @@ document.addEventListener('click',ev=>{
   if(t.id==='btnStamm'){mode='stamm';sel=null;form=null;confirmDel=false;$('#layer').innerHTML='';renderLayer(true);return}
   if(t.dataset.zsx&&zsF){zsF.sex=t.dataset.zsx;const b=runs.get(zsF.bid);if(b&&(/^Ph\d+$/i.test(zsF.name||'')||!zsF.name))zsF.name=zsNext(b,zsF.sex);renderLayer(true);return}
   if(t.dataset.zsadd){zsCreate(t.dataset.zsadd);return}
+  if(t.dataset.zsweg&&sel){save(sel,{zucht:'',zuchtAb:''});flash(sel+' ist nicht mehr im Zuchtstamm. Die Karte bleibt.');return}
+  if(t.dataset.ren&&sel){const r=runs.get(sel);if(!r)return;if(t.dataset.ren==='ok'){renDo();return}zsRen=t.dataset.ren==='ask'?{id:sel,name:r.pheno||'',err:''}:null;renderLayer(true);const e=document.getElementById('ren-name');if(e){e.focus();e.select()}return}
   if(t.dataset.zsset&&sel){const [k,v]=t.dataset.zsset.split('|'),r=runs.get(sel);if(!r)return;const pt={[k]:v};if(k==='zucht'&&!r.zuchtAb)pt.zuchtAb=isoToday();if(k==='zucht'&&!r.sex&&sexOf(r))pt.sex=sexOf(r);save(sel,pt);return}
   if(t.id==='btnAdd'){openAdd();return}
   if(t.dataset.add){openAdd(t.dataset.add,+t.dataset.g);return}
@@ -3231,7 +3272,7 @@ document.addEventListener('change',ev=>{
     if(k==='gen'||k==='sorte'||k==='mutter'||k==='vater'||k==='fem'){renderLayer(true)}
   }
 });
-document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t.tagName==='INPUT')form[t.dataset.a]=t.value;if(t.dataset.zsn&&zsF)zsF.name=t.value});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t.tagName==='INPUT')form[t.dataset.a]=t.value;if(t.dataset.zsn&&zsF)zsF.name=t.value;if(t.dataset.renn&&zsRen)zsRen.name=t.value});
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.matches)return;
   if(d.matches('details.key')){if(d.open)openKeys.add(d.dataset.key);else openKeys.delete(d.dataset.key)}},true);
 document.addEventListener('keydown',ev=>{if(lb){lbKey(ev);return}if(duftId){if(ev.key==='Escape')closeDuft();return}if(treeSorte){if(ev.key==='Escape')closeTree();return}if(plOpen){if(ev.key==='Escape'){if(plSel||plGrowSel){plSel=null;plPrev=null;plGrowSel=null;renderPlan()}else closePlan()}return}if(ev.key==='Escape'&&(sel||mode==='add'))closeLayer()});
@@ -3323,7 +3364,7 @@ let deepDone=false;
     runs=new Map(docs.filter(d=>d.typ!=='meta').map(d=>[d.id,d]));runsVer++;
     loaded=true;
     if(sel&&!runs.has(sel)&&mode!=='add'){sel=null}
-    if(!deepDone){deepDone=true;try{const q=new URLSearchParams(location.search),o=q.get('open'),so=q.get('sorte');
+    if(!deepDone){deepDone=true;try{const q=new URLSearchParams(location.search),o=idJetzt(q.get('open')),so=q.get('sorte');
       if(o&&runs.has(o)){cur=runs.get(o).sorte;try{localStorage.setItem('zb-sorte',cur)}catch(e){}sel=o;mode='view';view='sorten'}
       else if(so&&[...runs.values()].some(x=>x.sorte===so)){view='sorten';cur=so;try{localStorage.setItem('zb-sorte',cur)}catch(e){}}
       if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}}
@@ -3362,6 +3403,7 @@ let deepDone=false;
   <p>Immer nur an einem Gerät gleichzeitig arbeiten, sonst gibt es Streit zwischen Natel und PC.</p>
   <h4>Wenn etwas schiefgeht</h4>
   <ul><li><b>Frühere Stände:</b> Die App macht selbst Kopien (beim Start, vor dem Löschen, vor dem Laden). Dort holst du alte Stände zurück.</li>
+  <li><b>Vertippt?</b> In der Karte der Pflanze: «Name ändern» oder «Aus Zuchtstamm nehmen». Die Karte bleibt dabei erhalten.</li>
   <li><b>Endgültig löschen</b> steht ganz unten in jedem Eintrag und gilt beim Abgleich auch auf dem anderen Gerät.</li>
   <li><b>Passwort:</b> Daten, Fotos und Logos sind immer verschlüsselt, auch die Sicherungen. Ohne Passwort kommt niemand mehr daran. Schreib es auf Papier auf.</li></ul>
   <p style="opacity:.7">Düngerplan: «Dünger» (am Natel unter «Mehr») oder im Eintrag «Düngerplan öffnen».</p>`;
@@ -3641,7 +3683,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v83';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
+const APP_VERSION='zb-v84';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;

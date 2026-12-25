@@ -82,6 +82,7 @@ Bei einer **einzelnen Pflanze** (der Mutter) und bei einem **Batch** gibt es den
 - **Fotogrösse:** Fotos werden mit 3072 Pixeln an der langen Seite gespeichert (WebP, Qualität 85, etwa 1 MB). Für besondere Bilder vor dem Foto «Super-Foto» anhaken: volle Grösse, WebP 90 (etwa 2–3 MB). Der Haken geht nach dem Speichern von selbst wieder aus.
 - **Scharfe Fotos am Handy:** Das Handy behält neben der Kachel eine Vollbild-Vorschau mit 1600 Pixeln (etwa 0,3 bis 0,5 MB pro Foto). Ältere Fotos: im Vollbild «Schärfer laden» und die Originale vom Handy wählen, auch mehrere auf einmal. Die App ordnet sie selbst zu.
 - **Zuchtstamm:** Verzeichnis aller ausgewählten Mütter und Väter aus allen Sorten. Status «aktiv» (Steckling/Pflanze da) oder «ausgemustert» (bleibt für Stammbaum und Inzucht). Beim Kreuzen stehen aktive Zuchtpflanzen mit ★ zuoberst. Fem-Batch: alle Weibchen; als Vater nur umgedreht über «Fem-Kreuzung».
+- **Vertippt?** In der Karte der Pflanze: «Aus Zuchtstamm nehmen» entfernt sie nur aus dem Verzeichnis, die Karte mit Fotos und Noten bleibt. «Name ändern» benennt sie um, Fotos und Nachkommen ziehen mit. Vorher legt die App einen «Früheren Stand» an.
 
 ---
 

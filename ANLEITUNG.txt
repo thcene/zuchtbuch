@@ -82,6 +82,7 @@ Bei einer einzelnen Pflanze (der Mutter) und bei einem Batch gibt es den Abschni
 - Scharfe Fotos am Handy: Das Handy behält neben der Kachel eine Vollbild-Vorschau mit 1600 Pixeln (etwa 0,3 bis 0,5 MB pro Foto). Ältere Fotos: im Vollbild «Schärfer laden» und die Originale vom Handy wählen, auch mehrere auf einmal. Die App ordnet sie selbst zu.
 - Agenda «Was als Nächstes kommt»: eine Karte pro Tag mit grossem Datum und «in X Tagen». Termin antippen = Grow planen.
 - Zuchtstamm: Verzeichnis aller ausgewählten Mütter und Väter aus allen Sorten. Status «aktiv» (Steckling/Pflanze da) oder «ausgemustert» (bleibt für Stammbaum und Inzucht). Beim Kreuzen stehen aktive Zuchtpflanzen mit ★ zuoberst. Fem-Batch: alle Weibchen; als Vater nur umgedreht über «Fem-Kreuzung».
+- Vertippt? In der Karte der Pflanze: «Aus Zuchtstamm nehmen» entfernt sie nur aus dem Verzeichnis, die Karte mit Fotos und Noten bleibt. «Name ändern» benennt sie um, Fotos und Nachkommen ziehen mit. Vorher legt die App einen «Früheren Stand» an.
 
 
 4. Planung
