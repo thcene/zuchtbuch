@@ -129,6 +129,7 @@ Oben «Planung» zeigt ein Jahr: welcher deiner Schränke wann wie voll ist, daz
 - **Windows-Programm:** Menü «Datei» → «Sicherungsordner hinzufügen» schreibt zusätzlich in einen zweiten Ordner mit, z. B. auf einen USB-Stick.
 - **Stick:** einmal «Datei» → «Sicherungsordner hinzufügen» und das Laufwerk vom Stick wählen. Danach genügt Einstecken, solange das Programm läuft (oder beim nächsten Start): Fehlende Fotos und der neuste Stand werden von selbst kopiert, danach jede Minute. Oben im Fenstertitel steht «Stick aktuell». Erst dann abziehen. Liegt eine Zuchtbuch.exe auf dem Stick, wird sie auch erneuert. Von Hand: «Datei» → «Stick jetzt aktualisieren».
 - **Fotos vom Natel:** Im Eintrag «Foto aufnehmen», dann «In OneDrive ablegen» (Ordner Zuchtbuch-Daten › Bilder). Den Dateinamen nicht ändern. Das PC-Programm ordnet die Fotos von selbst dem richtigen Eintrag zu und nimmt sie auf den Stick mit. Der Eintrag muss dafür am PC schon vorhanden sein.
+- **Fotos vom PC aufs Handy:** Am PC «Jetzt sichern», am Handy «Sicherung laden»: Kacheln und Vollbild-Vorschauen (1600 Pixel) kommen verschlüsselt mit, auch von Fotos, die nur am PC sind. Schon vorhandene bleiben. Die Datei wird dadurch grösser (bis etwa 80 MB). Bei sehr vielen Fotos kommen die ältesten nur als Kachel mit. Die Originale bleiben am PC.
 
 ---
 
