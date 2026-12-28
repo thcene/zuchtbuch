@@ -148,7 +148,7 @@ button.trn:hover,button.trn:focus-visible{border-color:var(--accent);outline:2px
 .lb-btns button.danger{color:#F29080;border-color:#F29080}
 .lb-stage{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;padding-bottom:env(safe-area-inset-bottom,0px)}
 .lb-stage img{width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;transform-origin:center center;will-change:transform}
-.lb-msg{color:#9DB0A6}
+.lb-msg{color:#9DB0A6;padding:0 64px;text-align:center}
 .lb-klein{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));font-size:14px;color:#C9D6CF}
 .lb-klein button{flex:none;min-height:44px;padding:0 14px;border-radius:4px;border:1px solid rgba(255,255,255,.28);background:#EAF1ED;color:#0B100D;font-weight:600}
 .lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border-radius:4px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font-size:30px;line-height:1}
@@ -953,17 +953,24 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       if(neu!==alt){d.altIds=[...new Set((d.altIds||[]).concat(alt))].filter(x=>x!==neu);d.id=neu;delete store[alt];store[neu]=d;tomb[alt]=t;delete tomb[neu];saveTomb()}
       persist();emit();return true;
     },
-    exportJson(){return logoDoc().catch(()=>[]).then(x=>this.exportFile(x))},
-    async exportFile(extra){
+    async exportJson(){
+      if(this.sichert)return;this.sichert=true;
+      try{
+        const x=await logoDoc().catch(()=>[]);let f=null;
+        try{f=window.zbFotosZu?await window.zbFotosZu(Object.values(store)):null}catch(e){}
+        await this.exportFile(f?x.concat({id:'_fotos',sorte:'_',typ:'meta',liste:f.liste}):x,f);
+      }finally{this.sichert=false}
+    },
+    async exportFile(extra,fotos){
       const say=t=>{try{window.zbFlash(t)}catch(e){}};
       const arr=Object.values(store).sort((a,b)=>(a.order||0)-(b.order||0));
       if(Object.keys(tomb).length)arr.push({id:'_geloescht',sorte:'_',typ:'meta',tomb});
       arr.push(...keyDoc(),...extra);
-      let txt;try{txt=await kisteZu(JSON.stringify(arr))}catch(e){say('Nicht gesichert: '+((e&&e.message)||'Verschlüsseln hat nicht geklappt')+'.');return}
+      let txt;try{txt=await kisteZu(JSON.stringify(arr),fotos&&fotos.teile)}catch(e){say('Nicht gesichert: '+((e&&e.message)||'Verschlüsseln hat nicht geklappt')+'.');return}
       const blob=new Blob([txt],{type:'application/json'});
       const d=new Date(),p2=n=>String(n).padStart(2,'0'),wo=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?'Natel':window.__ZB_DESKTOP?'PC':'PC-Browser',fname='zuchtbuch-sicherung_'+wo+'_'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'_'+p2(d.getHours())+'-'+p2(d.getMinutes())+'.json';
       try{localStorage.setItem('zb-last-backup',String(Date.now()))}catch(e){}
-      const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);say('Sicherung geladen: '+fname+'. Sie liegt im Ordner «Downloads» deines Geräts (Dateien-App).')};
+      const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);say('Sicherung geladen: '+fname+(fotos?', mit '+fotos.n+' Foto'+(fotos.n===1?'':'s')+(fotos.fehlt?' ('+fotos.fehlt+' nicht lesbar)':'')+(fotos.klein?' ('+fotos.klein+' ältere nur klein)':''):'')+'. Sie liegt im Ordner «Downloads» deines Geräts (Dateien-App).')};
       if(window.zbPhone&&window.zbPhone()&&navigator.share){
         let file=null;
         for(const t of ['application/json','text/plain']){try{const f=new File([txt],fname,{type:t});if(!navigator.canShare||navigator.canShare({files:[f]})){file=f;break}}catch(e){}}
@@ -974,10 +981,12 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       dl();
     },
     importJson(file){
+      let fotoIdx=null;
       file.arrayBuffer().then(b=>kisteAuf(new Uint8Array(b))).then(k=>{if(!k)return;try{
         const j=JSON.parse(k.text);const all=Array.isArray(j)?j:Object.values(j);
         const meta=all.find(d=>d&&d.typ==='meta'&&d.tomb);const arr0=all.filter(keepDoc);
         if(!arr0.length||!arr0.every(d=>d&&d.id&&d.sorte))throw new Error('format');
+        fotoIdx=all.find(d=>d&&d.id==='_fotos'&&d.typ==='meta');
         keyTake(all);if(window.zbLogosTake)window.zbLogosTake(all.find(d=>d&&d.id==='_logos'&&d.typ==='meta'));
         const ftomb=(meta&&meta.tomb)||{};
         const strip=o=>{const c=Object.assign({},o);delete c._mod;return JSON.stringify(c)};
@@ -1001,7 +1010,9 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
         if(takeFile)unclear.forEach(id=>{plan[id]=arr.find(d=>d.id===id)});
         snapNow('Vor dem Zusammenführen');Object.assign(store,plan);delIds.forEach(id=>{delete store[id]});Object.keys(ftomb).forEach(id=>{tomb[id]=Math.max(tomb[id]||0,ftomb[id])});saveTomb();migrate(store);persist();emit();
         alert('Fertig. Übernommen: '+Object.keys(plan).length+' Einträge, gelöscht: '+delIds.length+'.')}
-        catch(e){alert('Diese Datei ist keine Zuchtbuch-Sicherung.')}
+        catch(e){fotoIdx=null;alert('Diese Datei ist keine Zuchtbuch-Sicherung.')}
+        /* Vorschauen auch dann nachtragen, wenn an den Einträgen nichts geändert wurde. Nur für Fotos, die hier in einem Eintrag stehen. */
+        finally{if(fotoIdx&&k.fotos&&window.zbFotosTake)window.zbFotosTake(fotoIdx.liste,k.fotos,Object.values(store)).catch(()=>{try{window.zbFlash('Die Fotos aus der Sicherung liessen sich nicht übernehmen.')}catch(e){}})}
         if(k.offen)alert('Diese Sicherung war noch eine offene Datei aus einer älteren Version. Lösche sie, sobald alles stimmt, und sichere neu.');
       }).catch(e=>alert((e&&e.message)||'Diese Datei lässt sich nicht öffnen.'));
     }
@@ -1027,8 +1038,8 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
   setTimeout(()=>{if(!locked)startSnap()},2500);
 
   /* ---------- Passwortschutz ---------- */
-  const b64=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
-  const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+  const b64=u=>{const L=[];for(let i=0;i<u.length;i+=24576)L.push(btoa(String.fromCharCode.apply(null,u.subarray(i,i+24576))));return L.join('')}; /* Stücke durch 3 teilbar, sonst stünde «=» mittendrin */
+  const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
   const IT=300000;
   async function derive(pw,saltB64,it){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
     return crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(saltB64),iterations:it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])} /* auslesbar, damit der Finger ihn verpacken kann (fpSetup) */
@@ -1080,11 +1091,11 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
     return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(6,18)},await fkImp(key||mkRaw()),c))}
   /* Sicherungsdatei: Inhalt mit dem Hauptschlüssel verschlüsselt, der Hauptschlüssel selbst mit dem Passwort (PBKDF2).
      Kennt ein Gerät den Hauptschlüssel schon, geht die Datei ohne Passwort auf. */
-  async function kisteZu(text){
+  async function kisteZu(text,fotos){
     let w,pc;
     if(window.__ZB_DESKTOP){w=await window.__zbWeb();pc=true;if(!w)throw new Error('dafür braucht es einmal das Passwort')}
     else{if(!lockCfg||!mk)throw new Error('gesperrt');w={salt:lockCfg.salt,it:lockCfg.it,mk:lockCfg.mk};pc=!!lockCfg.pc}
-    return JSON.stringify({zuchtbuch:'verschluesselt',v:1,von:window.__ZB_DESKTOP?'PC':'Natel',pc,salt:w.salt,it:w.it,mk:w.mk,daten:b64(await mkZu(ENC.encode(text)))});
+    return JSON.stringify({zuchtbuch:'verschluesselt',v:1,von:window.__ZB_DESKTOP?'PC':'Natel',pc,salt:w.salt,it:w.it,mk:w.mk,daten:b64(await mkZu(ENC.encode(text))),...(fotos&&fotos.length?{fotos}:{})}); /* fotos: jedes Bild einzeln verschlüsselt, Namen stehen nur in «daten» */
   }
   async function kisteAuf(u){
     if(istEnc(u)){try{return {text:DEC.decode(await mkAuf(u))}}catch(e){throw new Error('Diese Datei gehört zu einem anderen Schlüssel. Lade zuerst eine neue Sicherung vom PC.')}}
@@ -1106,7 +1117,7 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
       lockCfg.pc=1;localStorage.setItem('zb-lock',JSON.stringify(lockCfg));
       try{window.dispatchEvent(new Event('zb-gekoppelt'))}catch(e){}
     }
-    return {text:DEC.decode(t)};
+    return {text:DEC.decode(t),fotos:Array.isArray(j.fotos)?{teile:j.fotos,auf:x=>mkAuf(unb64(x),raw||undefined)}:null};
   }
   function pwFrage(titel,text,fehler){return new Promise(res=>{
     const o=document.createElement('div');o.id='zbfrage';o.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
@@ -1115,7 +1126,7 @@ body:not([data-view="sorten"]) .wrap>main{grid-column:1/-1}
     const i=o.querySelector('input'),end=v=>{o.remove();res(v)};
     o.querySelector('form').onsubmit=ev=>{ev.preventDefault();if(i.value)end(i.value)};o.querySelector('[data-no]').onclick=()=>end(null);
     document.body.appendChild(o);setTimeout(()=>i.focus(),50)})}
-  Object.assign(window.__zbLocal,{fotoZu:async b=>mkZu(new Uint8Array(await b.arrayBuffer())),gekoppelt:()=>!!(lockCfg&&lockCfg.pc),kisteZu,
+  Object.assign(window.__zbLocal,{fotoZu:async b=>mkZu(new Uint8Array(await b.arrayBuffer())),gekoppelt:()=>!!(lockCfg&&lockCfg.pc),kisteZu,b64,fotoAuf:u=>mkAuf(u),
     /* für den Düngerplan */
     dg:{get:()=>dgText,put:dgPut,runs:()=>JSON.parse(JSON.stringify(store)),zu:async t=>'ZBM1:'+b64(await mkZu(ENC.encode(t))),auf:async t=>t.startsWith('ZBM1:')?DEC.decode(await mkAuf(unb64(t.slice(5)))):t}});
   const picStart=()=>{try{window.dispatchEvent(new Event('zb-fotos-offen'))}catch(e){}picSweep().catch(()=>{})};
@@ -2879,8 +2890,8 @@ function lbRender(){
   let el=document.getElementById('lb');
   if(!el){el=document.createElement('div');el.id='lb';el.className='lb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Bild vergrössert');document.body.appendChild(el)}
   el.innerHTML=`<div class="lb-bar"><span class="lb-t">${lb.seq?`${esc(r.id)}${picTs(list[lb.idx])?' · '+galDat(picTs(list[lb.idx])):''} · ${lb.pos+1} von ${lb.seq.length}`:`${esc(r.id)} · Bild ${lb.idx+1} von ${list.length}`}</span><span class="lb-btns"><button type="button" data-lb="out" aria-label="Verkleinern">−</button><button type="button" data-lb="fit">Anpassen</button><button type="button" data-lb="in" aria-label="Vergrössern">+</button>${lb.seq&&lb.glas===undefined?'<button type="button" data-lb="goto">'+(glasVon(r,nm)?'Zum Glas':'Zum Eintrag')+'</button>':canWrite?'<button type="button" class="danger" data-lb="del">Entfernen</button>':''}<button type="button" data-lb="close" aria-label="Schliessen">×</button></span></div>
-  <div class="lb-stage" id="lbstage">${u?`<img id="lbimg" src="${u}" alt="" draggable="false">`:`<div class="lb-msg">${u===''?'Bild lädt …':'Bild nicht verfügbar'}</div>`}</div>
-  ${nat&&big===null?'<div class="lb-klein"><span>Nur kleine Vorschau</span><button type="button" data-scharf="eins">Schärfer laden</button></div>':''}
+  <div class="lb-stage" id="lbstage">${u?`<img id="lbimg" src="${u}" alt="" draggable="false">`:`<div class="lb-msg">${u===''?'Bild lädt …':nat?'Dieses Foto ist noch nicht auf dem Natel. Am PC «Jetzt sichern», hier «Sicherung laden».':'Bild nicht verfügbar'}</div>`}</div>
+  ${nat&&big===null?`<div class="lb-klein"><span>${u?'Nur kleine Vorschau':'Oder das Original vom Natel'}</span><button type="button" data-scharf="eins">${u?'Schärfer laden':'Foto wählen'}</button></div>`:''}
   ${lbN()>1?'<button type="button" class="lb-nav prev" data-lb="prev" aria-label="Vorheriges Bild">‹</button><button type="button" class="lb-nav next" data-lb="next" aria-label="Nächstes Bild">›</button>':''}`;
   lbApply();
 }
@@ -3124,7 +3135,7 @@ async function zbThumbPut(name,thumb,big){
     if(window.__zbRerender)window.__zbRerender();return true;
   }catch(e){flash('Die Vorschau liess sich hier nicht speichern. Ist der Speicher voll? Das Original ist nicht betroffen.');return false}
 }
-async function zbThumbDel(name){try{zbTU.delete(name);if(zbBigSet)zbBigSet.delete(name);const u=zbBU.get(name);if(u){URL.revokeObjectURL(u);zbBU.delete(name)}const os=(await zbThumbDb()).transaction('th','readwrite').objectStore('th');os.delete(name);os.delete('g|'+name);os.delete('p|'+name);os.delete('pm|'+name);pq=pq.filter(x=>x.name!==name);pqRender()}catch(e){}}
+async function zbThumbDel(name){try{zbTU.delete(name);if(zbBigSet)zbBigSet.delete(name);const u=zbBU.get(name);if(u){URL.revokeObjectURL(u);zbBU.delete(name)}const os=(await zbThumbDb()).transaction('th','readwrite').objectStore('th');os.delete(name);os.delete('g|'+name);os.delete('p|'+name);os.delete('pm|'+name);os.delete('sich|'+name);pq=pq.filter(x=>x.name!==name);pqRender()}catch(e){}}
 /* «Schärfer laden»: Originale vom Gerät wählen. Die App findet am Bildinhalt heraus, zu welcher kleinen Vorschau sie gehören. */
 async function zbSig(blob){
   const b=await createImageBitmap(blob),c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
@@ -3154,6 +3165,45 @@ async function zbScharf(files){
   i.addEventListener('change',()=>{const L=[...i.files];i.value='';if(L.length)zbScharf(L).catch(()=>flash('Schärfer laden hat nicht geklappt.'))});
   document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-scharf]');if(!b)return;
     const r=lb&&runs.get(lb.id);scharfZiel=b.dataset.scharf==='eins'&&r?picsOf(r)[lb.idx]:null;i.click()})})();
+/* Fotos reisen als Vorschau in der Sicherung vom PC mit (Kachel 400 px, Vollbild 1600 px). Fertig Verschlüsseltes bleibt am PC unter «sich|Name» liegen,
+   damit nicht jede Sicherung alle Fotos neu rechnet. Neuste zuerst: Kacheln immer, Vollbilder bis FOTO_MAX Bytes. */
+const FOTO_MAX=60e6;
+const thKeys=async()=>thReq((await zbThumbDb()).transaction('th').objectStore('th').getAllKeys());
+window.zbFotosZu=async docs=>{
+  const I=window.__zbImg,L=window.__zbLocal;if(!I||!I.ready()||!I.bildBlob)return null;
+  const N=[...new Set(docs.filter(d=>d&&d.typ!=='meta').flatMap(picsOf))].sort((a,b)=>(picTs(b)||0)-(picTs(a)||0));if(!N.length)return null;
+  const liste=[],teile=[];let fehlt=0,klein=0,sum=0,t0=0;
+  try{const da=new Set(N.map(n=>'sich|'+n)),weg=(await thKeys()).filter(k=>String(k).startsWith('sich|')&&!da.has(k));
+    if(weg.length){const os=(await zbThumbDb()).transaction('th','readwrite').objectStore('th');weg.forEach(k=>os.delete(k))}}catch(e){}
+  for(let i=0;i<N.length;i++){
+    const n=N[i];if(Date.now()-t0>1000){t0=Date.now();flash('Fotos werden eingepackt: '+(i+1)+' von '+N.length+' …')}
+    let c=null;
+    try{c=await thReq((await zbThumbDb()).transaction('th').objectStore('th').get('sich|'+n));if(c)await L.fotoAuf(c.k)}catch(e){c=null}
+    if(!c){
+      try{const m=await I.klein(await I.bildBlob(n));c={e:1,k:await L.fotoZu(m.thumb),g:await L.fotoZu(m.big),t:m.thumb.type}}catch(e){fehlt++;continue}
+      try{const d=await zbThumbDb();await new Promise((res,rej)=>{const tx=d.transaction('th','readwrite');tx.objectStore('th').put(c,'sich|'+n);tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error)})}catch(e){}
+    }
+    const x={n,t:c.t,k:teile.push(L.b64(c.k))-1};sum+=c.k.length;
+    if(sum+c.g.length<=FOTO_MAX){x.g=teile.push(L.b64(c.g))-1;sum+=c.g.length}else klein++;
+    liste.push(x);
+  }
+  return {liste,teile,n:liste.length,fehlt,klein};
+};
+/* Am Natel: nur ergänzen, was hier fehlt. Eigene Vorschauen bleiben. */
+window.zbFotosTake=async(liste,F,docs)=>{
+  const I=window.__zbImg;if(!Array.isArray(liste)||(I&&I.ready()))return;
+  const mein=new Set(docs.filter(d=>d&&d.typ!=='meta').flatMap(picsOf)),da=new Set(await thKeys()),typ=/^image\/(webp|jpeg)$/;
+  const L=liste.filter(x=>x&&mein.has(x.n)&&typ.test(x.t)&&(!da.has(x.n)||(x.g!==undefined&&!da.has('g|'+x.n))));let n=0,kaputt=0,t0=0;
+  for(let i=0;i<L.length;i++){
+    const x=L[i];if(Date.now()-t0>1000){t0=Date.now();flash('Fotos werden geladen: '+(i+1)+' von '+L.length+' …')}
+    const hol=async k=>typeof F.teile[k]==='string'?new Blob([await F.auf(F.teile[k])],{type:x.t}):null;
+    let k=null,g=null;
+    try{if(!da.has(x.n))k=await hol(x.k);if(x.g!==undefined&&!da.has('g|'+x.n))g=await hol(x.g)}catch(e){kaputt++;continue}
+    if(!await zbThumbPut(x.n,k,g))return;
+    n++;
+  }
+  if(n||kaputt)flash((n===1?'1 Foto':n+' Fotos')+' aus der Sicherung geladen.'+(kaputt?' '+kaputt+' nicht lesbar.':''));
+};
 /* Logos aus einer Sicherung übernehmen. Eine ältere Sicherung ersetzt keine neueren Logos. */
 window.zbLogosTake=async d=>{
   const I=window.__zbImg;if(!d||!d.logos||typeof d.logos!=='object'||(I&&I.ready())||(d.t||0)<natelLogos.t)return;
@@ -3632,6 +3682,7 @@ let deepDone=false;
     ready(){return !!dir},
     get(name){if(!dir)return window.zbThumbGet?window.zbThumbGet(name):null;if(urls.has(name))return urls.get(name);return load(name,'bilder',name)},
     logo(name){if(!dir)return null;const k='L:'+name;if(urls.has(k))return urls.get(k);return load(k,'logo',name)},
+    async bildBlob(name){const d=await sub('bilder',false);return (await d.getFileHandle(name)).getFile()},
     async logoBlob(name){const d=await sub('logo',false);return (await d.getFileHandle(name)).getFile()},
     async make(id,file){
       const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
@@ -3683,7 +3734,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v84';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
+const APP_VERSION='zb-v85';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
