@@ -114,34 +114,9 @@ def t_vater(b, u):
         a.ende()
 
 
-def charge(p, name, stk, **k):
-    p.click('[data-sbneu]'); p.fill('#sb-name', name); p.fill('#sb-stk', str(stk))
-    if k.get('mutter'): p.select_option('#sb-mutter', k['mutter'])
-    assert p.input_value('#sb-name') == name
-    p.click('[data-sbok]')
-
-
-def t_samenbank(b, u):
-    a = App(b, u, True); p = a.p; p.click('#zbnav [data-go=btnSet]'); p.click('[data-go=btnSamen]'); a.bild('samenbank_leer')
-    p.click('[data-sbneu]'); p.click('[data-sbok]'); assert 'Name' in p.inner_text('#sb-err'); p.click('[data-sbno]')
-    charge(p, 'TS-F3', 40, mutter='TS-F2-Ph3'); c = [d for d in a.daten().values() if d['id'].startswith('_samen-')][0]; assert c['stk'] == 40 and c['mutter'] == 'TS-F2-Ph3'
-    p.click('[data-ktneu]'); p.fill('#kt-k', '11'); p.click('[data-ktok]'); assert 'Mehr gekeimt' in p.inner_text('#sb-err')
-    p.fill('#kt-k', '4'); p.click('[data-ktok]'); c = a.daten()[c['id']]; assert c['stk'] == 30 and c['tests'][0]['k'] == 4
-    assert '40 %, jetzt auffrischen' in p.inner_text('.sb-c') and not a.zu_breit(); a.bild('samenbank')
-    p.click('#zbnav [data-go=btnHeute]'); assert 'TS-F3: nur 40 % keimen' in p.inner_text('.op')
-    p.click('.op >> text=TS-F3'); p.click('[data-ktweg]'); c = a.daten()[c['id']]; assert c['stk'] == 40 and not c['tests']
-    p.click('[data-sbdel]'); p.click('[data-sbweg]'); p.wait_for_timeout(100); assert c['id'] not in a.daten(); a.ende()
-
-
-def t_umbenennen(b, u):
-    a = App(b, u); a.p.click('#btnSamen'); charge(a.p, 'TS-F3', 10, mutter='TS-F2-Ph3'); a.karte('TS-F2-Ph3')
-    a.p.click('[data-ren=ask]'); a.p.fill('#ren-name', 'Ph5'); a.p.click('[data-ren=ok]'); a.p.wait_for_timeout(100)
-    assert [d['mutter'] for d in a.daten().values() if d['id'].startswith('_samen-')] == ['TS-F2-Ph5']; a.ende()
-
-
 def t_offene_punkte(b, u):
     d = [dict(x) for x in DATEN]; d[2]['zwLog'] = zw('ja'); d[3]['zwLog'] = zw('nein')
-    d += [dict(id=f'_samen-{i}', typ='meta', sorte='_', name=f'Alt{i}', stk=5, tests=[dict(d='', n=10, k=6)]) for i in range(2)]
+    d += [eintrag(f'TS-F2-B{i}', bnr=i, order=i, startGrow=TAG(-300)) for i in (4, 5)]
     for handy in (True, False):
         a = App(b, u, handy, daten=d); T = a.p.locator('.op .tm'); assert T.count() == 3 and 'offen oder unsicher' in T.first.inner_text()
         assert 'TS-F2-B3: Bewertung fehlt' in a.p.inner_text('.op'); a.p.click('[data-opall]'); assert T.count() == 5; a.bild('heute_' + ('handy' if handy else 'pc'))
@@ -158,31 +133,39 @@ def t_vergleich(b, u):
 
 
 def t_sicherung(b, u):
-    """Sicherung vom einen Gerät aufs andere: neue Felder und Chargen kommen verschlüsselt mit, der neuere Stand gewinnt."""
+    """Sicherung vom einen Gerät aufs andere: neue Felder kommen verschlüsselt mit, der neuere Stand gewinnt."""
     d = [dict(x) for x in DATEN]; d[2].update(zwLog=zw('nein'), vaterS='sicher', _mod=5000)
-    a = App(b, u, daten=d); a.p.click('#btnSamen'); charge(a.p, 'Reserve', 25); a.p.click('#btnSet')
+    a = App(b, u, daten=d); a.p.click('#btnSet')
     with a.p.expect_download() as dl: a.p.click('#btnExp')
-    f = BILDER / 'sicherung.json'; dl.value.save_as(f); text = f.read_text(); assert 'Reserve' not in text and 'zwLog' not in text
+    f = BILDER / 'sicherung.json'; dl.value.save_as(f); text = f.read_text(); assert 'Testsorte' not in text and 'zwLog' not in text
     z = App(b, u, True); z.p.evaluate("window.__zbLocal.loadText(window.__zbLocal.jsonText())")
     z.p.click('#zbnav [data-go=btnSet]'); z.p.set_input_files('#fileImp', str(f)); z.p.wait_for_timeout(1200)
     if z.p.locator('input[type=password]:visible').count():
         z.p.locator('input[type=password]:visible').first.fill(PW); z.p.keyboard.press('Enter')
-    z.p.wait_for_function("window.__zbLocal.jsonText().includes('Reserve')", timeout=15000)
+    z.p.wait_for_function("window.__zbLocal.jsonText().includes('zwLog')", timeout=15000)
     n = z.daten(); assert n['TS-F2-B1']['vaterS'] == 'sicher' and n['TS-F2-B1']['zwLog'][0]['p'] == 'Nr. 1'; f.unlink(); a.ende(); z.ende()
 
 
 def t_alle_seiten(b, u):
     for w, handy in ((360, True), (820, False), (1100, False), (1360, False), (1920, False)):
         a = App(b, u, handy, w)
-        for k in ('btnHeute', 'btnSorten', 'btnPlan', 'btnGal', 'btnStamm', 'btnGlas', 'btnSamen', 'btnSet'):
+        for k in ('btnHeute', 'btnSorten', 'btnPlan', 'btnGal', 'btnStamm', 'btnGlas', 'btnSet'):
             a.p.evaluate("k=>document.getElementById(k).click()", k); a.p.wait_for_timeout(60)
             assert not a.p.evaluate("document.documentElement.scrollWidth>innerWidth+1"), (w, k, 'zu breit')
+        if handy: assert a.p.evaluate("document.querySelector('#zbnav').getBoundingClientRect().top<=document.querySelector('#setbox').getBoundingClientRect().bottom"), 'Spalt über der Leiste'
         a.p.evaluate("document.getElementById('btnHeute').click()"); a.bild(f'breite_{w}'); a.ende()
 
 
+def t_samenbank_weg(b, u):
+    """Chargen aus zb-v89 verschwinden beim Laden, alles andere bleibt."""
+    a = App(b, u, daten=DATEN); a.p.evaluate("()=>{return window.claude.use('db').then(d=>d.doc('runs/_samen-1').set({id:'_samen-1',typ:'meta',sorte:'_',name:'X',stk:5}))}"); a.p.wait_for_timeout(400)
+    a.p.reload(); a.p.fill('#zbpw', PW); a.p.click('#zblock [type=submit]'); a.p.wait_for_selector('.hte'); d = a.daten()
+    assert '_samen-1' not in d and len([x for x in d if x[0] != '_']) == len(DATEN); assert 'Samenbank' not in a.p.inner_text('body'); a.ende()
+
+
 def t_duengerplan(b, u):
-    a = App(b, u, daten=DATEN); a.p.click('#btnSamen'); charge(a.p, 'NurSamen', 3); a.p.click('#btnDg'); f = a.p.frame_locator('#dgbox iframe')
-    f.locator('body').wait_for(); a.p.wait_for_timeout(500); assert '_samen-' not in f.locator('body').inner_html(); a.ende()
+    a = App(b, u); a.p.click('#btnDg'); f = a.p.frame_locator('#dgbox iframe'); f.locator('body').wait_for(); a.p.wait_for_timeout(500)
+    assert 'Testsorte' in f.locator('body').inner_html(); a.ende()
 
 
 def main():

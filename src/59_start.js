@@ -10,7 +10,6 @@ let deepDone=false;
     clearTimeout(timer);
     const docs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
     planDoc=docs.find(d=>d.id==='_plan')||null;
-    samen=new Map(docs.filter(d=>d.typ==='meta'&&/^_samen-/.test(d.id)).map(d=>[d.id,d]));
     runs=new Map(docs.filter(d=>d.typ!=='meta').map(d=>[d.id,d]));runsVer++;
     loaded=true;
     if(sel&&!runs.has(sel)&&mode!=='add'){sel=null}

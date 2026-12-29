@@ -46,7 +46,7 @@ function closeAll(){
   const g=document.getElementById('glasbox');if(g)g.remove();$('#setbox').hidden=true;
 }
 function navSync(){
-  const on=plOpen?'btnPlan':mode==='gal'?'btnGal':mode==='stamm'?'btnStamm':mode==='samen'?'btnSamen':mode==='vgl'?'btnSorten':document.getElementById('glasbox')?'btnGlas':!$('#setbox').hidden?'btnSet':such?'':view==='heute'?'btnHeute':'btnSorten';
+  const on=plOpen?'btnPlan':mode==='gal'?'btnGal':mode==='stamm'?'btnStamm':mode==='vgl'?'btnSorten':document.getElementById('glasbox')?'btnGlas':!$('#setbox').hidden?'btnSet':such?'':view==='heute'?'btnHeute':'btnSorten';
   document.querySelectorAll('#topnav button,#btnSet').forEach(b=>{if(b.id===on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const ph={btnHeute:'btnHeute',btnSorten:'btnSorten',btnPlan:'btnPlan','':''}[on];
   document.querySelectorAll('#zbnav button').forEach(b=>{if(b.dataset.go===(ph===undefined?'btnSet':ph))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});

@@ -19,11 +19,10 @@ function zwHinweis(mid,v,attr){
   return `<div class="nf-box warn">Bei <b>${esc(z.id)}</b> ist im gleichen Umfeld eine Zwitterblüte offen oder unsicher notiert. Stammen die Samen aus diesem Grow, ist der Vater nicht sicher. ${canWrite?`<button type="button" class="btn" ${attr}="unklar">Auf «unklar» setzen</button>`:''}</div>`;
 }
 function vaterSec(r){
-  if(!r.mutter&&!r.vater)return '';const v=r.vaterS||'', C=[...samen.values()].filter(c=>c.mutter&&c.mutter===r.mutter);
+  if(!r.mutter&&!r.vater)return '';const v=r.vaterS||'';
   return `<div class="sec"><h4>Wie sicher ist der Vater?</h4>${vaterKnoepfe('data-vs',v,canWrite?'':' disabled')}
    ${v?`<div class="nf-box ${VATER[v][0]}">${VATER[v][2]}</div>`:'<div class="hint" style="margin-top:6px">Nicht angegeben. Nochmal tippen setzt wieder auf «nicht angegeben».</div>'}
-   ${v==='sicher'&&(r.vaeter2||[]).length?'<div class="hint">Du hast weitere Väter gewählt. Passt «gemischt» besser?</div>':''}${zwHinweis(r.mutter,v,'data-vs')}
-   ${C.length?`<div class="hint" style="margin-top:8px">Samen dieser Mutter in der Samenbank: ${C.map(c=>`${esc(c.name)} (${c.stk})`).join(', ')}</div>`:''}</div>`;
+   ${v==='sicher'&&(r.vaeter2||[]).length?'<div class="hint">Du hast weitere Väter gewählt. Passt «gemischt» besser?</div>':''}${zwHinweis(r.mutter,v,'data-vs')}</div>`;
 }
 function zwSec(r){
   const L=zwListe(r), wahl=(id,k,O,v)=>`<select id="${id}" data-zwf="${k}">${O.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select>`, f=zwF&&zwF.id===r.id?zwF:null, B=r.typ==='batch';
@@ -47,7 +46,7 @@ document.addEventListener('click',ev=>{
   if(d.zwdel){zwDel=sel+'|'+d.zwdel;renderLayer(true);return}
   if(d.zwweg){const i=+d.zwweg;zwDel=null;save(sel,{zwLog:zwListe(r).filter((_,k)=>k!==i)});return}
   if(d.zwok&&zwF&&zwF.id===sel){
-    const er=x=>{const e=document.getElementById('zw-err');if(e)e.textContent=x}, w=samZahl(zwF.w), p=zwF.p.trim();
+    const er=x=>{const e=document.getElementById('zw-err');if(e)e.textContent=x}, w=/^\d+$/.test(String(zwF.w).trim())?+zwF.w:0, p=zwF.p.trim();
     if(r.typ==='batch'&&!p){er('Welche Pflanze war es?');return}
     if(!w||w>30){er('Bitte die Blütewoche eintragen (1 bis 30).');return}
     if(!zwF.offen){er('Hat sich etwas geöffnet? Bitte antippen.');return}
