@@ -10,11 +10,12 @@ function offenePunkte(){
     if(r.typ==='batch'&&st==='laeuft'&&plTs(r.startGrow)!=null&&ratedN(r)<3){let g=null;try{g=plGrow1(r)}catch(e){}
       if(g&&g.end<jetzt)L.push({p:3,c:'warn',id:r.id,t:'be',a:r.id+': Bewertung fehlt',b:'Die Blütezeit ist laut Plan vorbei.'})}
   });
+  samGruppen().filter(g=>g.faellig).forEach(g=>{const r=g.L[0];L.push({p:4,c:'warn',id:r.id,t:'ge',a:r.sorte+' F'+r.gen+': Samen '+(g.ca?'mindestens ':'')+g.alter+' Jahre alt',b:'Keimen sie noch gut? Sonst neue machen. '+(g.L.length>1?g.L.length+' Einträge':r.id)})});
   return L.sort((a,b)=>a.p-b.p||a.a.localeCompare(b.a));
 }
 function ampelHtml(){
   const L=offenePunkte();if(!L.length)return '';
-  return `<section class="op"><h2>Offene Punkte</h2>${(ampAlle?L:L.slice(0,3)).map(x=>`<button type="button" class="tm" data-op="${esc(x.id)}"><i class="op-p ${x.c}" aria-hidden="true"></i><span><b>${esc(x.a)}</b><small>${esc(x.b)}</small></span></button>`).join('')}${L.length>3?`<button type="button" class="btn mt" data-opall="1">${ampAlle?'Weniger zeigen':(L.length-3)+' weitere zeigen'}</button>`:''}</section>`;
+  return `<section class="op"><h2>Offene Punkte</h2>${(ampAlle?L:L.slice(0,3)).map(x=>`<button type="button" class="tm" data-op="${esc(x.id)}" data-opt="${x.t}"><i class="op-p ${x.c}" aria-hidden="true"></i><span><b>${esc(x.a)}</b><small>${esc(x.b)}</small></span></button>`).join('')}${L.length>3?`<button type="button" class="btn mt" data-opall="1">${ampAlle?'Weniger zeigen':(L.length-3)+' weitere zeigen'}</button>`:''}</section>`;
 }
 /* ---------- Vergleich: zwei Einträge nebeneinander ---------- */
 let vglA='', vglB='';
@@ -40,5 +41,5 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest&&ev.target.closest('[data-vgl],[data-op],[data-opall]');if(!t)return;
   if(t.dataset.vgl!==undefined){vglOpen(t.dataset.vgl);return}
   if(t.dataset.opall){ampAlle=!ampAlle;renderMain();return}
-  if(t.dataset.op){dtab='be';openCard(t.dataset.op)}
+  if(t.dataset.op){dtab=t.dataset.opt;openCard(t.dataset.op)}
 });

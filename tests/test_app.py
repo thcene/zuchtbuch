@@ -125,6 +125,21 @@ def t_offene_punkte(b, u):
     a = App(b, u, daten=DATEN[:2]); assert a.p.locator('.op').count() == 0; a.ende()
 
 
+def t_samen_alter(b, u):
+    j = datetime.date.today().year
+    d = [eintrag('AL-F2-B1', jahr=str(j - 5), mutter='x', vater='y'), eintrag('AL-F2-B2', bnr=2, order=1, mutter='x', vater='y'),
+         eintrag('JU-F2', sorte='Jung', order=2, jahr=f'01.{j - 4}'), eintrag('ST-F2', sorte='Start', order=3, startGrow=TAG(-6 * 366), ratings=NOTEN),
+         eintrag('EN-F2', sorte='Ende', order=4, jahr='2001', entscheid='beenden'), eintrag('UN-F2', sorte='Unbekannt', order=5, jahr='weiss nicht')]
+    a = App(b, u, True, daten=d); p = a.p; T = p.inner_text('.op'); assert p.locator('.op .tm').count() == 2, T
+    assert 'Testsorte F2: Samen 5 Jahre alt' in T and '2 Einträge' in T and 'Start F2: Samen mindestens' in T
+    p.click('.op >> text=Testsorte F2'); assert 'Zeit für einen Keimtest' in p.inner_text('.drawer') and not a.zu_breit(); p.locator('[data-samchk=gut]').scroll_into_view_if_needed(); a.bild('samen_alter')
+    p.click('[data-samchk=gut]'); D = a.daten(); assert D['AL-F2-B1']['samenChk']['a'] == D['AL-F2-B2']['samenChk']['a'] == 'gut' and str(j + 1) in p.inner_text('.drawer')
+    p.click('[data-samchk=gut]'); assert 'Zeit für einen Keimtest' in p.inner_text('.drawer')
+    p.click('[data-samchk=neu]'); assert str(j + 5) in p.inner_text('.drawer'); p.click('[data-samchk=leer]'); assert 'keine Erinnerung' in p.inner_text('.drawer')
+    a.karte('UN-F2', 'Genetik'); assert 'Unbekannt. Trag' in p.inner_text('.drawer'); p.fill('#f-jahr', '03.2015'); p.press('#f-jahr', 'Tab'); p.wait_for_timeout(100)
+    p.click('.drawer [data-close]'); assert 'Unbekannt F2' in p.inner_text('.op') and 'Testsorte' not in p.inner_text('.op'); a.ende()
+
+
 def t_vergleich(b, u):
     a = App(b, u, True, 360); a.karte('TS-F2-B1', 'Bewertung'); a.p.click('.drawer [data-vgl]')
     assert a.p.input_value('#vgl-a') == 'TS-F2-B1' and a.p.input_value('#vgl-b') == 'TS-F2-B2'
