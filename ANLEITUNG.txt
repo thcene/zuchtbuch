@@ -84,14 +84,12 @@ Bei einer einzelnen Pflanze (der Mutter) und bei einem Batch gibt es den Abschni
 - Zuchtstamm: Verzeichnis aller ausgewählten Mütter und Väter aus allen Sorten. Status «aktiv» (Steckling/Pflanze da) oder «ausgemustert» (bleibt für Stammbaum und Inzucht). Beim Kreuzen stehen aktive Zuchtpflanzen mit ★ zuoberst. Fem-Batch: alle Weibchen; als Vater nur umgedreht über «Fem-Kreuzung».
 - Vertippt? In der Karte der Pflanze: «Aus Zuchtstamm nehmen» entfernt sie nur aus dem Verzeichnis, die Karte mit Fotos und Noten bleibt. «Name ändern» benennt sie um, Fotos und Nachkommen ziehen mit. Vorher legt die App einen «Früheren Stand» an.
 
-Zwitter, Vater und Samenbank
+Zwitter, Vater und Vergleich
 
 - Zwitter-Protokoll: In der Karte unter «Bewertung». Pro Zwitter: Pflanze, Blütewoche, ob sich etwas geöffnet hat, wie viele Blüten, wo und was vorher war. Die Note «Zwitter-Freiheit» bleibt daneben bestehen.
 - Wie sicher ist der Vater? In der Karte unter «Genetik»: sicher, gemischt oder unklar. Ohne Angabe steht dort «Nicht angegeben». Ist im gleichen Batch oder laut Planung im gleichen Schrank eine offene Zwitterblüte notiert, schlägt die App «unklar» vor. Sie ändert nie selbst etwas.
-- Samenbank (oben, am Handy unter «Mehr»): pro Charge Name, Anzahl, Ernte, Lagerort, Mutter, Vater und Keimrate. Beim Keimtest gehen die getesteten Samen vom Vorrat ab. Grün ab 80 %, gelb ab 50 %, darunter rot.
-- Offene Punkte: Auf «Heute» stehen höchstens drei Zeilen, Dringendes zuerst: Zwitter, fehlende Bewertung, tiefe Keimrate. Ist nichts offen, fehlt der Abschnitt.
+- Offene Punkte: Auf «Heute» stehen höchstens drei Zeilen, Dringendes zuerst: Zwitter und fehlende Bewertung. Ist nichts offen, fehlt der Abschnitt.
 - Vergleich: Zwei Einträge nebeneinander. Knopf bei der Sorte, in der Karte unter «Bewertung» und am Handy unter «Mehr».
-- Wichtig: Handy und PC-Programm beide aktualisieren, bevor du abgleichst. Versionen vor zb-v89 kennen die Samenbank nicht und lassen sie beim Laden weg.
 
 
 4. Planung

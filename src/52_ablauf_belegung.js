@@ -256,7 +256,7 @@ function plMove(id,a,d){const rec=abRec(id),g=abG(id);if(!rec||!g)return;const S
   plHi=id;flash((d>0?'+':'')+d+' Tage verschoben.');if(plOpen)renderPlan()}
 function closePlan(){plOpen=false;plHi=null;plClr=null;plSel=null;plPrev=null;plGrowSel=null;renderPlan();const b=document.getElementById('btnPlan');if(b)b.focus()}
 let view='heute';
-const SEITEN={gal:'Fotos',stamm:'Zuchtstamm',samen:'Samenbank',vgl:'Vergleich'}; /* ganze Seiten in der Schublade */
+const SEITEN={gal:'Fotos',stamm:'Zuchtstamm',vgl:'Vergleich'}; /* ganze Seiten in der Schublade */
 function render(force){renderTabs();renderMain();if(sel||mode==='add'||SEITEN[mode])renderLayer(force);if(treeSorte)renderTree();if(duftId)renderDuft();if(plOpen)renderPlan()}
 let zbRrT=0;window.__zbRerender=()=>{clearTimeout(zbRrT);zbRrT=setTimeout(()=>{render(false);if(lb)lbRender()},80)};
 let sdOpen=false;document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.sdo)sdOpen=d.open},true);

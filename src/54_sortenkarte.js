@@ -124,7 +124,6 @@ function renderLayer(force){
   if(mode==='add')body=addHtml();
   else if(mode==='stamm')body=stammHtml();
   else if(mode==='gal')body=galHtml();
-  else if(mode==='samen')body=samenHtml();
   else if(mode==='vgl')body=vglHtml();
   else{const r=runs.get(sel);if(!r){sel=null;L.innerHTML='';return}body=viewHtml(r)}
   const scroll=L.querySelector('.drawer')?L.querySelector('.drawer').scrollTop:0;

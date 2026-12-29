@@ -10,7 +10,6 @@ function offenePunkte(){
     if(r.typ==='batch'&&st==='laeuft'&&plTs(r.startGrow)!=null&&ratedN(r)<3){let g=null;try{g=plGrow1(r)}catch(e){}
       if(g&&g.end<jetzt)L.push({p:3,c:'warn',id:r.id,t:'be',a:r.id+': Bewertung fehlt',b:'Die Blütezeit ist laut Plan vorbei.'})}
   });
-  samen.forEach(c=>{const q=samRate(c);if(q!=null&&q<80&&c.stk>0)L.push({p:q<50?1:4,c:q<50?'bad':'warn',id:'',a:c.name+': nur '+q+' % keimen',b:q<50?'Jetzt auffrischen, solange noch etwas keimt.':'Bald auffrischen.'})});
   return L.sort((a,b)=>a.p-b.p||a.a.localeCompare(b.a));
 }
 function ampelHtml(){
@@ -41,5 +40,5 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest&&ev.target.closest('[data-vgl],[data-op],[data-opall]');if(!t)return;
   if(t.dataset.vgl!==undefined){vglOpen(t.dataset.vgl);return}
   if(t.dataset.opall){ampAlle=!ampAlle;renderMain();return}
-  if(t.dataset.op){dtab='be';openCard(t.dataset.op)}else document.getElementById('btnSamen').click();
+  if(t.dataset.op){dtab='be';openCard(t.dataset.op)}
 });

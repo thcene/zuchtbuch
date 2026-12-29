@@ -1,15 +1,14 @@
-/* Zwitter-Protokoll, Vater, Samenbank, offene Punkte, Vergleich */
+/* Zwitter-Protokoll, Vater, offene Punkte, Vergleich */
 .nf{display:inline-block;border-radius:4px;padding:2px 8px;font-size:14px;font-weight:600;white-space:nowrap}
-.nf.ok,.nf-box.ok{background:var(--ok-bg);color:var(--ok)}.nf.warn,.nf-box.warn{background:var(--warn-bg);color:var(--warn)}.nf.bad,.nf-box.bad{background:var(--bad-bg);color:var(--bad)}.nf.off{background:var(--off-bg);color:var(--off)}
+.nf.ok,.nf-box.ok{background:var(--ok-bg);color:var(--ok)}.nf.warn,.nf-box.warn{background:var(--warn-bg);color:var(--warn)}.nf.bad,.nf-box.bad{background:var(--bad-bg);color:var(--bad)}
 .nf-box{border-radius:4px;padding:10px 12px;margin:10px 0}.nf-box .btn{margin-top:8px;color:var(--ink)}
 .nf-t,.nf-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.nf-b .btn{min-height:44px}
-.nf-form{background:var(--surface2);border-radius:4px;padding:14px;margin-top:12px}.nf-form h4{font:600 20px/1.2 var(--f-head);margin:0 0 10px}
+.nf-form{background:var(--surface2);border-radius:4px;padding:14px;margin-top:12px}
 .nf-err{color:var(--bad);font-weight:600;min-height:1.5em}
 .zw-r{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-top:1px solid var(--line);padding:10px 0}.zw-r>div:first-child{min-width:0;overflow-wrap:anywhere}.zw-r>.btn{flex:none;width:44px;min-height:44px;padding:0}.zw-r>.nf-b{margin:0;flex:none}
-.sb-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:0 36px;margin-top:18px}
-.sb-c{border-top:1px solid var(--line);padding:14px 0 18px;min-width:0}.sb-h{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.sb-h h3{margin:0;font-size:20px;overflow-wrap:anywhere;min-width:0}.sb-h b{white-space:nowrap}
-.sb-bar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;margin:10px 0 4px}.sb-bar i{display:block;height:100%;background:var(--ok)}.sb-bar i.warn{background:var(--warn)}.sb-bar i.bad{background:var(--bad)}
 .op-p{flex:none;width:12px;height:12px;border-radius:50%;margin:0 6px;background:var(--warn)}.op-p.bad{background:var(--bad)}
 .vgl{width:100%;max-width:760px;border-collapse:collapse;table-layout:fixed;margin-top:14px}.vgl th,.vgl td{border-top:1px solid var(--line);padding:10px 8px 10px 0;text-align:left;vertical-align:middle;overflow-wrap:anywhere}.vgl thead th{border-top:0}.vgl tbody th{font-weight:500;color:var(--muted)}.vgl .top{font-weight:700;color:var(--accent)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (min-width:1101px) and (max-width:1500px){#topnav a,#topnav button{padding:0 7px}.srch{flex-basis:150px}.wrap>header.top{column-gap:9px}}
+/* Leiste am Natel gleich hoch wie der freie Platz darunter, sonst schaut die Seite dahinter durch */
+@media (max-width:760px){#zbnav{min-height:calc(72px + env(safe-area-inset-bottom,0px))}}

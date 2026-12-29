@@ -10,9 +10,9 @@
   if(lockCfg&&lockCfg.salt){locked=true;try{encBlob=localStorage.getItem(KEY)}catch(e){}if(encBlob&&!encBlob.startsWith('ZBE1:')){offenRest=store;encBlob=null}store={}}else lockCfg=null;
   let warned=false;
   /* Die Planung liegt als eigener Eintrag «_plan» (typ meta) im Speicher. So reist sie mit Sichern, Laden, Stick und Früheren Ständen mit.
-     Gleich die Chargen der Samenbank («_samen-…», eine pro Eintrag). Ältere Versionen der App lassen Meta-Einträge beim Laden einfach weg. */
+     Ältere Versionen der App lassen Meta-Einträge beim Laden einfach weg. */
   const PLAN_ID='_plan';
-  const keepDoc=d=>!!d&&(d.typ!=='meta'||d.id===PLAN_ID||/^_samen-/.test(d.id));
+  const keepDoc=d=>!!d&&(d.typ!=='meta'||d.id===PLAN_ID);
   function persist(){if(locked)return;if(lockCfg){if(ckey&&!stickOnly)persistEnc();try{if(window.__zbLocal&&window.__zbLocal.onPersist)window.__zbLocal.onPersist()}catch(e){}return}if(!stickOnly&&!window.__ZB_DESKTOP){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){if(!warned){warned=true;alert('Der Browser speichert nicht. Bitte regelmässig «Sichern» drücken.')}}}
     try{if(window.__zbLocal&&window.__zbLocal.onPersist)window.__zbLocal.onPersist()}catch(e){}}
   function snap(){return {docs:Object.keys(store).map(id=>({id,data:()=>JSON.parse(JSON.stringify(store[id]))}))}}
@@ -23,6 +23,8 @@
     /* Alte Planung (Zeitplan, Projekte, Väter, Fems, Regeln) wird nicht mehr verwendet: entfernen, die Plätze pro Schrank bleiben. */
     const pd=st._plan;
     if(pd&&pd.plan!==undefined){delete pd.plan;pd._mod=Date.now();ch=true}
+    /* Samenbank aus zb-v89 gibt es nicht mehr */
+    Object.keys(st).forEach(id=>{if(/^_samen-/.test(id)){delete st[id];ch=true}});
     /* Stretch-Feld in alten Einträgen ergänzen. Planung und andere Meta-Einträge haben keine Noten. */
     Object.keys(st).forEach(id=>{
       const d=st[id]; if(!d||d.typ==='meta')return;
@@ -91,7 +93,7 @@
       this.snapNow('Vor dem Umbenennen von '+alt);
       const t=Date.now(),lang=n=>[d.sorte,'F'+d.gen,n].filter(Boolean).join(' '),von=lang(d.pheno),nach=lang(name);
       const pn=id=>{const p=store[id];return p?[p.sorte,'F'+p.gen,p.pheno].filter(Boolean).join(' '):''};
-      Object.values(store).forEach(x=>{if(x&&x.typ==='meta'&&x.mutter===alt&&neu!==alt){x.mutter=neu;x._mod=t}if(!x||x.typ==='meta')return;let ch=false;
+      Object.values(store).forEach(x=>{if(!x||x.typ==='meta')return;let ch=false;
         if((x.mutter===alt||x.vater===alt)&&von!==nach&&x.mutter&&x.vater&&x.genetik===pn(x.mutter)+' x '+pn(x.vater)){x.genetik=(x.mutter===alt?nach:pn(x.mutter))+' x '+(x.vater===alt?nach:pn(x.vater));ch=true}
         if(neu!==alt){['mutter','vater'].forEach(k=>{if(x[k]===alt){x[k]=neu;ch=true}});
           ['muetter2','vaeter2'].forEach(k=>{if(Array.isArray(x[k])&&x[k].includes(alt)){x[k]=x[k].map(y=>y===alt?neu:y);ch=true}})}
