@@ -88,7 +88,8 @@ Zwitter, Vater und Vergleich
 
 - Zwitter-Protokoll: In der Karte unter «Bewertung». Pro Zwitter: Pflanze, Blütewoche, ob sich etwas geöffnet hat, wie viele Blüten, wo und was vorher war. Die Note «Zwitter-Freiheit» bleibt daneben bestehen.
 - Wie sicher ist der Vater? In der Karte unter «Genetik»: sicher, gemischt oder unklar. Ohne Angabe steht dort «Nicht angegeben». Ist im gleichen Batch oder laut Planung im gleichen Schrank eine offene Zwitterblüte notiert, schlägt die App «unklar» vor. Sie ändert nie selbst etwas.
-- Offene Punkte: Auf «Heute» stehen höchstens drei Zeilen, Dringendes zuerst: Zwitter und fehlende Bewertung. Ist nichts offen, fehlt der Abschnitt.
+- Alter der Samen: In der Karte unter «Genetik». Gerechnet wird ab «Herstellung», sonst ab dem ersten Start Grow. Nach 5 Jahren steht auf «Heute» die Frage, ob sie noch gut keimen. «Keimen noch gut» fragt in 1 Jahr wieder, «Neu gemacht» zählt wieder 5 Jahre, «Keine mehr da» beendet die Erinnerung.
+- Offene Punkte: Auf «Heute» stehen höchstens drei Zeilen, Dringendes zuerst: Zwitter, fehlende Bewertung und alte Samen. Ist nichts offen, fehlt der Abschnitt.
 - Vergleich: Zwei Einträge nebeneinander. Knopf bei der Sorte, in der Karte unter «Bewertung» und am Handy unter «Mehr».
 
 

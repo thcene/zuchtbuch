@@ -2039,6 +2039,49 @@ function renderDuft(){
 function openDuft(id){const r=runs.get(id);duftId=id;duftHtml='';duftConf=false;const n=r?duftPlants(r).length:0;duftTab=n===1?0:'sum';renderDuft()}
 function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#duft').innerHTML='';if(id){const b=document.querySelector('[data-duft="'+CSS.escape(id)+'"]');if(b)b.focus()}}
 
+/* ---------- Alter der Samen: nach 5 Jahren erinnern, ob sie noch gut keimen ----------
+   Alter aus «Herstellung» (jahr), sonst aus dem frühsten Start Grow (älter sind sie sicher).
+   Einträge aus denselben Samen (gleiche Eltern bzw. gleicher Kauf) zählen als eine Gruppe.
+   samenChk {a:'gut'|'neu'|'leer', d:Datum}: gut = in 1 Jahr wieder, neu = zählt ab dann neu, leer = nie mehr. */
+const SAM_JAHRE=5;
+function samDatum(s){
+  s=String(s||'').trim();let m;const iso=(j,mo)=>+mo>=1&&+mo<=12?j+'-'+String(+mo).padStart(2,'0')+'-01':null;
+  if(m=/\b((?:19|20)\d\d)[-\/.](\d{1,2})\b/.exec(s))return iso(m[1],m[2])||m[1]+'-01-01';
+  if(m=/\b(\d{1,2})[-\/. ]+((?:19|20)\d\d)\b/.exec(s))return iso(m[2],m[1])||m[2]+'-01-01';
+  if(m=/\b((?:19|20)\d\d)\b/.exec(s))return m[1]+'-01-01';
+  if(m=/^(\d{1,2})[\/.](\d\d)$/.exec(s))return iso('20'+m[2],m[1]);
+  return null;
+}
+const samPlus=(d,n)=>(+d.slice(0,4)+n)+d.slice(4);
+const samKey=r=>JSON.stringify(r.mutter||r.vater?[r.sorte,r.gen,r.mutter,r.vater]:[r.sorte,r.gen,'',r.genetik||'',r.prod||'']);
+function samGruppen(){
+  const M=new Map();
+  runs.forEach(r=>{if(r.ausBatch)return;const k=samKey(r);if(!M.has(k))M.set(k,[]);M.get(k).push(r)});
+  return [...M.values()].map(samGruppe);
+}
+function samGruppe(L){
+  const J=L.map(r=>samDatum(r.jahr)).filter(Boolean).sort(), S=L.map(r=>r.startGrow).filter(x=>plTs(x)!=null).sort(), chk=L.map(r=>r.samenChk).filter(c=>c&&c.a&&c.d).sort((a,b)=>b.d.localeCompare(a.d))[0]||null;
+  const seit=chk&&chk.a==='neu'?chk.d:J.length?J[J.length-1]:S[0]||null, ca=!(chk&&chk.a==='neu')&&!J.length;
+  let ab=seit?samPlus(seit,SAM_JAHRE):null;if(ab&&chk&&chk.a==='gut'){const x=samPlus(chk.d,1);if(x>ab)ab=x}
+  if(chk&&chk.a==='leer')ab=null;
+  const h=isoToday(), alter=seit?Math.max(0,+h.slice(0,4)-+seit.slice(0,4)-(h.slice(5)<seit.slice(5)?1:0)):null;
+  return {L,seit,ca,chk,ab,alter,faellig:!!ab&&ab<=h&&!L.every(r=>r.entscheid==='beenden')};
+}
+function samenSec(r){
+  if(r.ausBatch)return '';
+  const g=samGruppe([...runs.values()].filter(x=>!x.ausBatch&&samKey(x)===samKey(r))), a=g.chk&&g.chk.a, jr=n=>n+(n===1?' Jahr':' Jahre');
+  const kn=(k,l)=>`<button type="button" class="btn" data-samchk="${k}" aria-pressed="${a===k}"${canWrite?'':' disabled'}>${l}</button>`;
+  return `<div class="sec"><h4>Alter der Samen</h4>${!g.seit?'<div class="hint">Unbekannt. Trag unten bei «Herkunft» die Herstellung ein (z. B. 2025 oder 07.2025), dann erinnert dich die App nach 5 Jahren.</div>'
+   :`<div>${g.ca?'mindestens ':'rund '}<b>${jr(g.alter)}</b>${g.ca?' (gerechnet ab dem ersten Start Grow, genauer mit «Herstellung»)':''}</div>
+   ${g.faellig?'<div class="nf-box warn">Zeit für einen Keimtest: Keimen sie noch gut, oder musst du neue machen?</div>':`<div class="hint">${a==='leer'?'Keine Samen mehr da, keine Erinnerung.':'Nächste Erinnerung ab '+fmtDat(g.ab)+'.'}</div>`}
+   <div class="nf-b">${kn('gut','Keimen noch gut')}${kn('neu','Neu gemacht')}${kn('leer','Keine mehr da')}</div>
+   <div class="hint" style="margin-top:6px">«Keimen noch gut» fragt in 1 Jahr wieder, «Neu gemacht» in 5 Jahren. Nochmal tippen nimmt es zurück.${g.L.length>1?' Gilt für alle '+g.L.length+' Einträge aus diesen Samen.':''}</div>`}</div>`;
+}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest&&ev.target.closest('[data-samchk]'), r=t&&runs.get(sel);if(!r||!canWrite)return;
+  const k=samKey(r), L=[...runs.values()].filter(x=>!x.ausBatch&&samKey(x)===k), alt=samGruppe(L).chk, weg=alt&&alt.a===t.dataset.samchk, v=weg?null:{a:t.dataset.samchk,d:isoToday()};
+  L.forEach(x=>save(x.id,{samenChk:v}));flash(weg?'Zurückgenommen.':'Gemerkt.');
+});
 /* ---------- Zwitter-Protokoll und Vater-Angabe ----------
    zwLog [{p Pflanze, w Blütewoche, n wie viele, o wo, offen 'nein'|'ja'|'unsicher', u was war vorher}], vaterS am Eintrag. */
 const VATER={sicher:['ok','Vater sicher','Nur dieses eine Männchen konnte bestäuben.'],gemischt:['warn','Vater gemischt','Mehrere bekannte Männchen. Gut für den Erhalt, nicht für eine gezielte Kreuzung.'],unklar:['bad','Vater unklar','Fremder Pollen oder ein Zwitter ist möglich. Nicht für den Linienerhalt nehmen.']};
@@ -2808,7 +2851,7 @@ function tabbed(html){
   const i=html.indexOf('<div class="sec"'); if(i<0)return html;
   const head=html.slice(0,i), secs=html.slice(i).split(/(?=<div class="sec")/);
   const grp=s=>{const m=/<h4>([^<]*)/.exec(s), x=m?m[1]:'';
-    return /^Duftkarte/.test(x)?'du':/^Erwartung/.test(x)?'er':/^(Abstammung|Anzahl Eltern|Wie sicher|Inzucht|Genetik-Anteile|Herkunft)/.test(x)?'ge':/^(Merkmale|Zwitter-Protokoll|Vergleich)/.test(x)?'be':'ue'};
+    return /^Duftkarte/.test(x)?'du':/^Erwartung/.test(x)?'er':/^(Abstammung|Anzahl Eltern|Wie sicher|Alter der Samen|Inzucht|Genetik-Anteile|Herkunft)/.test(x)?'ge':/^(Merkmale|Zwitter-Protokoll|Vergleich)/.test(x)?'be':'ue'};
   const has=new Set(secs.map(grp)); if(!has.has('er')&&dtab==='er')dtab='ue';
   const bar=`<div class="dtabs" role="tablist" aria-label="Bereiche der Sortenkarte">${DT.filter(([k])=>k!=='er'||has.has('er')).map(([k,l])=>`<button type="button" role="tab" data-dt="${k}" aria-selected="${k===dtab}">${l}</button>`).join('')}</div>`;
   return head+bar+secs.filter(s=>grp(s)===dtab).join('');
@@ -2846,7 +2889,7 @@ function viewHtml0(r){
     ${r.mutter||r.vater?`<span>♀</span>${r.mutter?chip(r.mutter):'<span class="hint">?</span>'}<span>×</span><span>♂</span>${r.vater?chip(r.vater):'<span class="hint">?</span>'}`:`<span class="hint">${esc(r.genetik||'Herkunft unbekannt')}${r.prod?' · '+esc(r.prod):''}</span>`}
   </div>${kids.length?`<div class="lin" style="margin-top:8px"><span class="hint">Nachkommen:</span>${kids.map(k=>chip(k.id)).join('')}</div>`:''}</div>
   ${r.typ==='batch'?zsBatchSec(r):zsPlantSec(r)+renSec(r)}
-  ${elternHtml(r)}${vaterSec(r)}${inzHtml(r)}${anteileHtml(r)}
+  ${elternHtml(r)}${vaterSec(r)}${samenSec(r)}${inzHtml(r)}${anteileHtml(r)}
   <div class="sec"><h4>Merkmale (1 schwach, 5 stark)</h4><div class="hint" style="margin-bottom:6px">Faustregel: 3 = normal. Eine 5 gibt es nur, wenn es nichts zu meckern gibt. Im Zweifel die kleinere Note. Nicht beobachtet = leer lassen. Nochmal auf dieselbe Note tippen setzt zurück.</div>${TRAITS.map(t=>dots(r,t)).join('')}${dots(r,STRETCH_T)}
     <div class="fld" style="margin-top:12px"><label for="f-wochen">Blütezeit in Wochen</label><input id="f-wochen" data-f="wochen" type="number" step="0.1" min="0" value="${esc(r.wochen)}"${dis}></div></div>
   ${zwSec(r)}
@@ -3491,11 +3534,12 @@ function offenePunkte(){
     if(r.typ==='batch'&&st==='laeuft'&&plTs(r.startGrow)!=null&&ratedN(r)<3){let g=null;try{g=plGrow1(r)}catch(e){}
       if(g&&g.end<jetzt)L.push({p:3,c:'warn',id:r.id,t:'be',a:r.id+': Bewertung fehlt',b:'Die Blütezeit ist laut Plan vorbei.'})}
   });
+  samGruppen().filter(g=>g.faellig).forEach(g=>{const r=g.L[0];L.push({p:4,c:'warn',id:r.id,t:'ge',a:r.sorte+' F'+r.gen+': Samen '+(g.ca?'mindestens ':'')+g.alter+' Jahre alt',b:'Keimen sie noch gut? Sonst neue machen. '+(g.L.length>1?g.L.length+' Einträge':r.id)})});
   return L.sort((a,b)=>a.p-b.p||a.a.localeCompare(b.a));
 }
 function ampelHtml(){
   const L=offenePunkte();if(!L.length)return '';
-  return `<section class="op"><h2>Offene Punkte</h2>${(ampAlle?L:L.slice(0,3)).map(x=>`<button type="button" class="tm" data-op="${esc(x.id)}"><i class="op-p ${x.c}" aria-hidden="true"></i><span><b>${esc(x.a)}</b><small>${esc(x.b)}</small></span></button>`).join('')}${L.length>3?`<button type="button" class="btn mt" data-opall="1">${ampAlle?'Weniger zeigen':(L.length-3)+' weitere zeigen'}</button>`:''}</section>`;
+  return `<section class="op"><h2>Offene Punkte</h2>${(ampAlle?L:L.slice(0,3)).map(x=>`<button type="button" class="tm" data-op="${esc(x.id)}" data-opt="${x.t}"><i class="op-p ${x.c}" aria-hidden="true"></i><span><b>${esc(x.a)}</b><small>${esc(x.b)}</small></span></button>`).join('')}${L.length>3?`<button type="button" class="btn mt" data-opall="1">${ampAlle?'Weniger zeigen':(L.length-3)+' weitere zeigen'}</button>`:''}</section>`;
 }
 /* ---------- Vergleich: zwei Einträge nebeneinander ---------- */
 let vglA='', vglB='';
@@ -3521,7 +3565,7 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest&&ev.target.closest('[data-vgl],[data-op],[data-opall]');if(!t)return;
   if(t.dataset.vgl!==undefined){vglOpen(t.dataset.vgl);return}
   if(t.dataset.opall){ampAlle=!ampAlle;renderMain();return}
-  if(t.dataset.op){dtab='be';openCard(t.dataset.op)}
+  if(t.dataset.op){dtab=t.dataset.opt;openCard(t.dataset.op)}
 });
 /* ---------- Start ---------- */
 render();
@@ -3568,6 +3612,7 @@ let deepDone=false;
   <li><b>Ampel am Paket:</b> Rot, Tendenz = erst ein Batch bewertet, mit Vorsicht kreuzen. Gelb, Hinweis = zwei Batches oder grosse Streuung. Grün, belastbar = drei oder mehr passen zusammen.</li>
   <li><b>Zwitter-Protokoll:</b> In der Karte unter «Bewertung». Wichtig ist, ob sich etwas geöffnet hat.</li>
   <li><b>Wie sicher ist der Vater?</b> In der Karte unter «Genetik»: sicher, gemischt oder unklar.</li>
+  <li><b>Alter der Samen:</b> Nach 5 Jahren erinnert dich «Heute» an einen Keimtest. Gerechnet wird ab «Herstellung».</li>
   <li><b>Offene Punkte:</b> Erscheinen auf «Heute», wenn etwas wartet.</li>
   <li><b>Tipp:</b> Weibchen mit ungeraden Nummern (Ph1, Ph3), Männchen mit geraden (Ph2, Ph4). Dann stimmt jede Kreuzung auf einen Blick.</li></ul>
   <h4>Fotos</h4>
@@ -3861,7 +3906,7 @@ let deepDone=false;
 </script>
 <script>
 /* Handy-/Browser-App: Update wie beim PC-Programm. APP_VERSION muss zu VERSION in sw.js passen (prüft GitHub beim Bauen). */
-const APP_VERSION='zb-v90';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
+const APP_VERSION='zb-v91';{const v=document.getElementById('zbver');if(v)v.textContent='Version '+APP_VERSION}
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
   let updShown=false, lastChk=0;
