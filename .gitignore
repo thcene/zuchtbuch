@@ -5,3 +5,5 @@ windows/seed-daten/
 windows/Zuchtbuch-Daten/
 windows/*.log
 windows/Zuchtbuch-Log.txt
+tests/bilder/
+__pycache__/

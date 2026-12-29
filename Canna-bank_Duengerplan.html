@@ -401,7 +401,7 @@ const curPlan=()=>ST.plans.find(p=>p.id===ST.planId)||ST.plans[0];
 /* ---------- Zuchtbuch (falls im selben Browser lesbar) ---------- */
 function zbRuns(){
   try{const j=ZB?ZB.runs():JSON.parse(localStorage.getItem(ZB_KEY)||'null');if(!j)return[];
-    return Object.values(j).filter(r=>r&&r.id&&r.sorte).sort((a,b)=>String(a.sorte).localeCompare(b.sorte)||((a.order||0)-(b.order||0)))}catch(e){return[]}
+    return Object.values(j).filter(r=>r&&r.id&&r.sorte&&r.typ!=='meta').sort((a,b)=>String(a.sorte).localeCompare(b.sorte)||((a.order||0)-(b.order||0)))}catch(e){return[]}
 }
 function zbBase(){const l=(ST.zbLink||'').trim();return l?l.split('?')[0].split('#')[0]:ZB_FILE}
 function zbUrl(){const q=[];if(S().entry)q.push('open='+encodeURIComponent(S().entry));else if(S().sorte)q.push('sorte='+encodeURIComponent(S().sorte));return zbBase()+(q.length?'?'+q.join('&'):'')}
