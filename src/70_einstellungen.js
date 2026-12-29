@@ -16,7 +16,7 @@
   <li><b>Ampel am Paket:</b> Rot, Tendenz = erst ein Batch bewertet, mit Vorsicht kreuzen. Gelb, Hinweis = zwei Batches oder grosse Streuung. Grün, belastbar = drei oder mehr passen zusammen.</li>
   <li><b>Zwitter-Protokoll:</b> In der Karte unter «Bewertung». Wichtig ist, ob sich etwas geöffnet hat.</li>
   <li><b>Wie sicher ist der Vater?</b> In der Karte unter «Genetik»: sicher, gemischt oder unklar.</li>
-  <li><b>Alter der Samen:</b> Nach 5 Jahren erinnert dich «Heute» an einen Keimtest. Gerechnet wird ab «Herstellung».</li>
+  <li><b>Alter der Samen:</b> Nach 5 Jahren erinnert dich «Heute» an einen Keimtest. Gerechnet wird ab «Herstellung». Gibt es schon eine jüngere Generation, melden sich die alten Samen nicht mehr.</li>
   <li><b>Offene Punkte:</b> Erscheinen auf «Heute», wenn etwas wartet.</li>
   <li><b>Tipp:</b> Weibchen mit ungeraden Nummern (Ph1, Ph3), Männchen mit geraden (Ph2, Ph4). Dann stimmt jede Kreuzung auf einen Blick.</li></ul>
   <h4>Fotos</h4>
