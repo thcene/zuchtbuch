@@ -1,0 +1,7 @@
+@media (max-width:760px){
+ body{font-size:16px}
+ .btn{min-height:46px;padding:10px 16px;font-size:16px}
+ .fld input,.fld select,.fld textarea{min-height:48px;font-size:16px;padding:10px 12px}
+ .seg button{min-height:48px;font-size:14px}
+ .drawer{width:100%;border-left:0}
+}

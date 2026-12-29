@@ -1,0 +1,200 @@
+"""Prüft das Zuchtbuch im simulierten Browser, nur mit Beispieldaten.
+Start:  pip install playwright && playwright install chromium && python tests/test_app.py
+Bilder der wichtigsten Ansichten liegen danach in tests/bilder/ (nicht im Repo)."""
+import datetime, functools, http.server, json, pathlib, sys, threading, traceback
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+BILDER = ROOT / 'tests' / 'bilder'; BILDER.mkdir(exist_ok=True)
+PW = 'beispiel-passwort'
+NAME = 'Canna-bank_Zuchtbuch.html'
+TAG = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+
+
+class Still(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+
+def eintrag(id, **k):
+    d = dict(id=id, order=0, sorte='Testsorte', linie='L1', gen=2, typ='batch', bnr=1, status='', pheno='', mutter='', vater='', muetter2=[], vaeter2=[],
+             genetik='', prod='', jahr='', methode='', wochen=9, aromen='', farbe='', notiz='', startGrow='', endeBloom='', entscheid='', _mod=1000,
+             ratings=dict(vital=None, zwitter=None, uniform=None, wuchs=None, bluete=None, harz=None, aroma=None, stretch=None))
+    d.update(k); return d
+
+
+NOTEN = dict(vital=4, zwitter=2, uniform=3, wuchs=4, bluete=3, harz=5, aroma=4, stretch=3)
+DATEN = [
+    eintrag('TS-F1-Ph1', gen=1, typ='pflanze', pheno='Ph1', ratings=NOTEN),
+    eintrag('TS-F1-Ph2', gen=1, typ='pflanze', pheno='Ph2', order=1),
+    eintrag('TS-F2-B1', order=2, mutter='TS-F1-Ph1', vater='TS-F1-Ph2', startGrow=TAG(-70), imPlan=True, pflanzen=5, ratings=NOTEN),
+    eintrag('TS-F2-B2', order=3, bnr=2, mutter='TS-F1-Ph1', vater='TS-F1-Ph2', startGrow=TAG(-70), imPlan=True, pflanzen=5),
+    eintrag('TS-F2-B3', order=4, bnr=3, mutter='TS-F1-Ph1', vater='TS-F1-Ph2', startGrow=TAG(-300)),
+    eintrag('TS-F2-Ph3', order=5, typ='pflanze', pheno='Ph3', bnr=None, mutter='TS-F1-Ph1', vater='TS-F1-Ph2', ausBatch='TS-F2-B1', zucht='aktiv', sex='f'),
+    eintrag('AN-F1', order=6, sorte='Andere', linie='A', gen=1, startGrow=TAG(5), imPlan=True),
+]
+
+
+class App:
+    """Ein frisches Gerät mit Passwort. fehler sammelt alle Skriptfehler der Seite."""
+    def __init__(self, browser, url, handy=False, breite=None, daten=DATEN, seite=NAME):
+        w = breite or (390 if handy else 1360)
+        ua = dict(user_agent='Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36') if handy else {}
+        self.ctx = browser.new_context(viewport=dict(width=w, height=844), service_workers='block', accept_downloads=True, **ua)
+        self.ctx.add_init_script("try{localStorage.setItem('zb-setup-seen','1');localStorage.setItem('zb-help-seen','1');localStorage.setItem('zb-last-backup',String(Date.now()))}catch(e){};Object.defineProperty(navigator,'share',{value:undefined})")
+        self.p = self.ctx.new_page(); self.fehler = []; self.dialoge = []
+        self.p.on('pageerror', lambda e: self.fehler.append(str(e)))
+        self.p.on('dialog', lambda d: (self.dialoge.append(d.message), d.accept()))
+        self.p.goto(url + seite)
+        self.p.fill('#zbp1', PW); self.p.fill('#zbp2', PW); self.p.click('#zblock [type=submit]')
+        self.p.wait_for_selector('#zblock', state='detached')
+        if daten: self.p.evaluate('t=>window.__zbLocal.loadText(t)', json.dumps(daten)); self.p.wait_for_selector('.hte')
+
+    def daten(self): return {d['id']: d for d in json.loads(self.p.evaluate('window.__zbLocal.jsonText()'))}
+    def karte(self, id, reiter=None):
+        self.p.evaluate("id=>{const b=document.createElement('button');b.dataset.open=id;document.body.appendChild(b);b.click();b.remove()}", id)
+        assert self.p.inner_text('#dhead') == id
+        if reiter: self.p.click(f'.dtabs >> text={reiter}')
+    def bild(self, n): self.p.wait_for_timeout(150); self.p.screenshot(path=str(BILDER / (n + '.png')))
+    def zu_breit(self): return self.p.evaluate("[document.documentElement,...document.querySelectorAll('#layer .drawer')].some(e=>e.scrollWidth>e.clientWidth+1)")
+    def ende(self):
+        self.ctx.close(); assert not self.fehler, 'Skriptfehler: ' + ' | '.join(self.fehler)
+
+
+# ---------- Prüfungen ----------
+def t_oeffnen_und_passwort(b, u):
+    a = App(b, u); a.karte('TS-F2-B1'); a.p.wait_for_timeout(300)
+    roh = a.p.evaluate("localStorage.getItem('canna-bank-zuchtbuch-runs-v1')")
+    assert roh.startswith('ZBE1:') and 'Testsorte' not in roh, 'Daten liegen offen im Speicher'
+    a.p.reload(); a.p.fill('#zbpw', 'falsch-falsch'); a.p.click('#zblock [type=submit]'); a.p.wait_for_function("document.querySelector('#zberr').textContent!==''")
+    a.p.fill('#zbpw', PW); a.p.click('#zblock [type=submit]'); a.p.wait_for_selector('.hte')
+    assert 'TS-F2-B1' in a.daten(); a.ende()
+
+
+def t_note_speichern(b, u):
+    a = App(b, u); a.karte('TS-F2-B2', 'Bewertung'); a.p.click('[data-rate=vital][data-v="4"]')
+    assert a.daten()['TS-F2-B2']['ratings']['vital'] == 4; a.ende()
+
+
+def t_neuer_eintrag(b, u):
+    a = App(b, u); a.p.click('#btnAdd'); a.p.fill('#a-sorte', 'Neue Sorte'); a.p.press('#a-sorte', 'Tab'); a.p.fill('#a-linie', 'N1'); a.p.fill('#a-pheno', 'Ph1'); a.p.click('[data-create]')
+    a.p.wait_for_function("document.querySelector('#dhead')?.textContent.startsWith('NS')")
+    assert any(d['sorte'] == 'Neue Sorte' for d in a.daten().values()); a.ende()
+
+
+def t_planung(b, u):
+    for handy in (False, True):
+        a = App(b, u, handy); a.p.click('#zbnav [data-go=btnPlan]' if handy else '#btnPlan'); a.p.wait_for_selector('#plan .dk-box')
+        assert 'Testsorte' in a.p.inner_text('#plan'); a.bild('planung_' + ('handy' if handy else 'pc')); a.ende()
+
+
+def t_zwitter(b, u):
+    a = App(b, u, True); a.karte('TS-F2-B1', 'Bewertung'); p = a.p
+    p.click('[data-zwneu]'); p.click('[data-zwok]'); assert 'Welche Pflanze' in p.inner_text('#zw-err')
+    p.fill('#zw-p', '<b>Nr. 3</b>'); p.fill('#zw-w', '4'); p.click('[data-zwok]'); assert 'geöffnet' in p.inner_text('#zw-err')
+    p.click('[data-zwo=nein]'); assert p.input_value('#zw-p') == '<b>Nr. 3</b>'
+    p.select_option('#zw-u', 'Licht im Dunkeln'); a.bild('zwitter_formular'); p.click('[data-zwok]')
+    z = a.daten()['TS-F2-B1']['zwLog']; assert len(z) == 1 and z[0]['w'] == 4 and z[0]['offen'] == 'nein' and z[0]['u'] == 'Licht im Dunkeln'
+    assert '<b>Nr. 3</b>' in p.inner_text('.zw-r') and not a.zu_breit(); a.bild('zwitter')
+    p.click('[data-zwdel="0"]'); p.click('[data-zwweg="0"]'); assert a.daten()['TS-F2-B1']['zwLog'] == []; a.ende()
+
+
+def zw(offen): return [dict(p='Nr. 1', w=4, n='1', o='unten', u='Hitze', offen=offen)]
+
+
+def t_vater(b, u):
+    # Nichts geöffnet: kein Hinweis. Geöffnet: Hinweis auch für das Batch im gleichen Schrank.
+    for offen, soll in (('nein', 0), ('ja', 1), ('unsicher', 1)):
+        d = [dict(x) for x in DATEN] + [eintrag('TS-F3-B1', gen=3, mutter='TS-F2-Ph3', vater='TS-F1-Ph2', order=9)]
+        next(x for x in d if x['id'] == 'TS-F2-B2')['zwLog'] = zw(offen)
+        a = App(b, u, True, daten=d); a.karte('TS-F3-B1', 'Genetik'); p = a.p
+        assert 'Nicht angegeben' in p.inner_text('.drawer'), 'alte Einträge dürfen nicht als sicher gelten'
+        assert p.locator('.nf-box.warn').count() == soll, (offen, soll)
+        if soll: p.click('.nf-box [data-vs=unklar]'); assert a.daten()['TS-F3-B1']['vaterS'] == 'unklar'; a.bild('vater')
+        else: p.click('[data-vs=sicher]'); p.click('[data-vs=sicher]'); assert a.daten()['TS-F3-B1']['vaterS'] == ''
+        a.ende()
+
+
+def charge(p, name, stk, **k):
+    p.click('[data-sbneu]'); p.fill('#sb-name', name); p.fill('#sb-stk', str(stk))
+    if k.get('mutter'): p.select_option('#sb-mutter', k['mutter'])
+    assert p.input_value('#sb-name') == name
+    p.click('[data-sbok]')
+
+
+def t_samenbank(b, u):
+    a = App(b, u, True); p = a.p; p.click('#zbnav [data-go=btnSet]'); p.click('[data-go=btnSamen]'); a.bild('samenbank_leer')
+    p.click('[data-sbneu]'); p.click('[data-sbok]'); assert 'Name' in p.inner_text('#sb-err'); p.click('[data-sbno]')
+    charge(p, 'TS-F3', 40, mutter='TS-F2-Ph3'); c = [d for d in a.daten().values() if d['id'].startswith('_samen-')][0]; assert c['stk'] == 40 and c['mutter'] == 'TS-F2-Ph3'
+    p.click('[data-ktneu]'); p.fill('#kt-k', '11'); p.click('[data-ktok]'); assert 'Mehr gekeimt' in p.inner_text('#sb-err')
+    p.fill('#kt-k', '4'); p.click('[data-ktok]'); c = a.daten()[c['id']]; assert c['stk'] == 30 and c['tests'][0]['k'] == 4
+    assert '40 %, jetzt auffrischen' in p.inner_text('.sb-c') and not a.zu_breit(); a.bild('samenbank')
+    p.click('#zbnav [data-go=btnHeute]'); assert 'TS-F3: nur 40 % keimen' in p.inner_text('.op')
+    p.click('.op >> text=TS-F3'); p.click('[data-ktweg]'); c = a.daten()[c['id']]; assert c['stk'] == 40 and not c['tests']
+    p.click('[data-sbdel]'); p.click('[data-sbweg]'); p.wait_for_timeout(100); assert c['id'] not in a.daten(); a.ende()
+
+
+def t_umbenennen(b, u):
+    a = App(b, u); a.p.click('#btnSamen'); charge(a.p, 'TS-F3', 10, mutter='TS-F2-Ph3'); a.karte('TS-F2-Ph3')
+    a.p.click('[data-ren=ask]'); a.p.fill('#ren-name', 'Ph5'); a.p.click('[data-ren=ok]'); a.p.wait_for_timeout(100)
+    assert [d['mutter'] for d in a.daten().values() if d['id'].startswith('_samen-')] == ['TS-F2-Ph5']; a.ende()
+
+
+def t_offene_punkte(b, u):
+    d = [dict(x) for x in DATEN]; d[2]['zwLog'] = zw('ja'); d[3]['zwLog'] = zw('nein')
+    d += [dict(id=f'_samen-{i}', typ='meta', sorte='_', name=f'Alt{i}', stk=5, tests=[dict(d='', n=10, k=6)]) for i in range(2)]
+    for handy in (True, False):
+        a = App(b, u, handy, daten=d); T = a.p.locator('.op .tm'); assert T.count() == 3 and 'offen oder unsicher' in T.first.inner_text()
+        assert 'TS-F2-B3: Bewertung fehlt' in a.p.inner_text('.op'); a.p.click('[data-opall]'); assert T.count() == 5; a.bild('heute_' + ('handy' if handy else 'pc'))
+        if handy: assert a.p.evaluate("document.querySelector('.op').getBoundingClientRect().top<document.querySelector('.shelf').getBoundingClientRect().top")
+        a.p.click('.op .tm'); assert a.p.inner_text('#dhead') == 'TS-F2-B1' and a.p.locator('.zw-r').count() == 1; a.ende()
+    a = App(b, u, daten=DATEN[:2]); assert a.p.locator('.op').count() == 0; a.ende()
+
+
+def t_vergleich(b, u):
+    a = App(b, u, True, 360); a.karte('TS-F2-B1', 'Bewertung'); a.p.click('.drawer [data-vgl]')
+    assert a.p.input_value('#vgl-a') == 'TS-F2-B1' and a.p.input_value('#vgl-b') == 'TS-F2-B2'
+    a.p.select_option('#vgl-b', 'TS-F1-Ph1'); assert 'Vitalität' in a.p.inner_text('.vgl') and not a.zu_breit(); a.bild('vergleich')
+    a.ende(); a = App(b, u, daten=DATEN[:1]); a.p.click('#btnSorten'); assert a.p.locator('.sk-b [data-vgl]').count() == 0; a.ende()
+
+
+def t_sicherung(b, u):
+    """Sicherung vom einen Gerät aufs andere: neue Felder und Chargen kommen verschlüsselt mit, der neuere Stand gewinnt."""
+    d = [dict(x) for x in DATEN]; d[2].update(zwLog=zw('nein'), vaterS='sicher', _mod=5000)
+    a = App(b, u, daten=d); a.p.click('#btnSamen'); charge(a.p, 'Reserve', 25); a.p.click('#btnSet')
+    with a.p.expect_download() as dl: a.p.click('#btnExp')
+    f = BILDER / 'sicherung.json'; dl.value.save_as(f); text = f.read_text(); assert 'Reserve' not in text and 'zwLog' not in text
+    z = App(b, u, True); z.p.evaluate("window.__zbLocal.loadText(window.__zbLocal.jsonText())")
+    z.p.click('#zbnav [data-go=btnSet]'); z.p.set_input_files('#fileImp', str(f)); z.p.wait_for_timeout(1200)
+    if z.p.locator('input[type=password]:visible').count():
+        z.p.locator('input[type=password]:visible').first.fill(PW); z.p.keyboard.press('Enter')
+    z.p.wait_for_function("window.__zbLocal.jsonText().includes('Reserve')", timeout=15000)
+    n = z.daten(); assert n['TS-F2-B1']['vaterS'] == 'sicher' and n['TS-F2-B1']['zwLog'][0]['p'] == 'Nr. 1'; f.unlink(); a.ende(); z.ende()
+
+
+def t_alle_seiten(b, u):
+    for w, handy in ((360, True), (820, False), (1100, False), (1360, False), (1920, False)):
+        a = App(b, u, handy, w)
+        for k in ('btnHeute', 'btnSorten', 'btnPlan', 'btnGal', 'btnStamm', 'btnGlas', 'btnSamen', 'btnSet'):
+            a.p.evaluate("k=>document.getElementById(k).click()", k); a.p.wait_for_timeout(60)
+            assert not a.p.evaluate("document.documentElement.scrollWidth>innerWidth+1"), (w, k, 'zu breit')
+        a.p.evaluate("document.getElementById('btnHeute').click()"); a.bild(f'breite_{w}'); a.ende()
+
+
+def t_duengerplan(b, u):
+    a = App(b, u, daten=DATEN); a.p.click('#btnSamen'); charge(a.p, 'NurSamen', 3); a.p.click('#btnDg'); f = a.p.frame_locator('#dgbox iframe')
+    f.locator('body').wait_for(); a.p.wait_for_timeout(500); assert '_samen-' not in f.locator('body').inner_html(); a.ende()
+
+
+def main():
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Still, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f'http://localhost:{srv.server_port}/'; nur = sys.argv[1:]; schlecht = 0
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for n, f in [(n, f) for n, f in globals().items() if n.startswith('t_') and (not nur or n[2:] in nur)]:
+            try: f(b, url); print('ok     ', n[2:], flush=True)
+            except Exception: schlecht += 1; print('FEHLER ', n[2:]); traceback.print_exc(limit=3)
+        b.close()
+    print('Alles bestanden.' if not schlecht else f'{schlecht} Prüfungen fehlgeschlagen.'); sys.exit(1 if schlecht else 0)
+
+
+if __name__ == '__main__': main()
