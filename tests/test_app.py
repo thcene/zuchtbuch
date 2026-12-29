@@ -140,6 +140,24 @@ def t_samen_alter(b, u):
     p.click('.drawer [data-close]'); assert 'Unbekannt F2' in p.inner_text('.op') and 'Testsorte' not in p.inner_text('.op'); a.ende()
 
 
+def t_samen_abgeloest(b, u):
+    """Alte Samen melden sich nicht mehr, sobald es die nächste Generation gibt."""
+    alt = str(datetime.date.today().year - 7); neu = str(datetime.date.today().year - 2)
+    def s(n, o, **f3): return [eintrag(n + '-F2', sorte=n, order=o, jahr='1Q ' + alt, mutter=n + '-a', vater=n + '-b'), eintrag(n + '-F3', sorte=n, order=o + 1, gen=3, **f3)]
+    d = (s('Papaya', 0, jahr='4Q. ' + neu) + s('Geplant', 2) + s('Andere', 4, jahr=neu, linie='L2') + s('Kind', 6, jahr=neu, linie='L2', mutter='Kind-F2')
+         + s('Leer', 8, jahr=neu, samenChk=dict(a='leer', d=TAG(-1))) + s('Beendet', 10, jahr=neu, entscheid='beenden') + s('Laeuft', 12, startGrow=TAG(-30)))
+    a = App(b, u, True, daten=d); p = a.p
+    if p.locator('.op [data-opall], .op .op-mehr').count(): p.locator('.op [data-opall], .op .op-mehr').first.click()
+    alle = p.evaluate("[...document.querySelectorAll('.op .tm')].map(e=>e.textContent)"); T = ' '.join(alle)
+    assert not any(x in T for x in ('Papaya', 'Kind', 'Laeuft')) and len(alle) >= 3, alle
+    for n in ('Papaya', 'Kind', 'Laeuft'):
+        a.karte(n + '-F2', 'Genetik'); K = p.inner_text('.drawer'); assert 'Es gibt schon F3' in K and '7 Jahre' in K, K
+        assert p.locator('[data-samchk]').count() == 0; p.click('.drawer [data-close]')
+    for n in ('Geplant', 'Andere', 'Leer', 'Beendet'):
+        a.karte(n + '-F2', 'Genetik'); assert 'Zeit für einen Keimtest' in p.inner_text('.drawer'), n; p.click('.drawer [data-close]')
+    a.karte('Papaya-F2', 'Genetik'); p.locator('.drawer >> text=Es gibt schon F3').scroll_into_view_if_needed(); a.bild('samen_abgeloest'); assert not a.zu_breit(); a.ende()
+
+
 def t_vergleich(b, u):
     a = App(b, u, True, 360); a.karte('TS-F2-B1', 'Bewertung'); a.p.click('.drawer [data-vgl]')
     assert a.p.input_value('#vgl-a') == 'TS-F2-B1' and a.p.input_value('#vgl-b') == 'TS-F2-B2'
