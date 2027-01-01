@@ -13,6 +13,8 @@ let natelLogos={t:0,logos:{}}; // Logos aus der letzten Sicherung vom PC, für G
 let treeSorte=null;
 function hue(t){let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return h}
 function initials(t){const w=String(t).split(/[^A-Za-z0-9ÄÖÜäöü]+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:String(t).replace(/[^A-Za-z0-9ÄÖÜäöü]/g,'').slice(0,2)).toUpperCase()}
+/* Logos aus der Sicherung hängen am Sortennamen und ziehen beim Umbenennen mit. */
+function logoUmzug(alt,neu){const G=natelLogos.logos;let n=0;['logo','logoBig'].forEach(k=>{if(G[alt+'|'+k]){G[neu+'|'+k]=G[alt+'|'+k];delete G[alt+'|'+k];n++}});if(n){thPut('_logos',natelLogos).catch(()=>{});render(true)}}
 function logoOf(name,big){
   const k=big?'logoBig':'logo',I=window.__zbImg;
   if(!(I&&I.ready())&&natelLogos.logos[name+'|'+k])return natelLogos.logos[name+'|'+k];

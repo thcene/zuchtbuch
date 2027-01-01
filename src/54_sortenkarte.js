@@ -18,7 +18,7 @@ window.addEventListener('popstate',()=>{if(dgAuf)dgWeg()});
 window.__zbDgZu=href=>{const q=new URLSearchParams(String(href||'').split('?')[1]||''),o=idJetzt(q.get('open')),so=q.get('sorte');dgWeg();try{history.back()}catch(e){}
   if(o&&runs.has(o)){closeAll();cur=runs.get(o).sorte;openCard(o)}else if(so&&[...runs.values()].some(x=>x.sorte===so)){closeAll();cur=so;setView('sorten')}};
 if(!window.__ZB_DESKTOP)document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[href^="Canna-bank_Duengerplan.html"]');if(!a)return;ev.preventDefault();dgOeffnen(a.getAttribute('href'))});
-function dgUrl(r){const q=['sorte='+encodeURIComponent(r.sorte||''),'id='+encodeURIComponent(r.id)];
+function dgUrl(r){const q=['sorte='+encodeURIComponent(r.sorte||''),...(r.sorteAlt||[]).map(x=>'frueher='+encodeURIComponent(x)),'id='+encodeURIComponent(r.id)];
   if(parseFloat(r.wochen)>0)q.push('bluete='+encodeURIComponent(r.wochen));
   if(r.startGrow)q.push('start='+encodeURIComponent(r.startGrow));else if(r.endeBloom)q.push('ernte='+encodeURIComponent(r.endeBloom));
   return DG_FILE+'?'+q.join('&')}
@@ -35,8 +35,8 @@ function tabbed(html){
 }
 function duftList(r){
   const pl=duftPlants(r); if(!pl.length)return '';
-  const sums=pl.map(pSum), bi=sums.indexOf(Math.max(...sums));
-  return `<div class="dk-ls">${pl.map((p,i)=>{const e=DUFT_ENT.find(x=>x[0]===p.entscheid);return `<button type="button" class="dk-li" data-duft="${esc(r.id)}" data-dp="${i}"><b>${esc(p.name||'P'+(i+1))}</b><span>${sums[i]} von ${DUFT_MAX}${i===bi&&pl.length>1?' · beste':''}</span><span class="en ${p.entscheid||''}">${e?e[1]:'offen'}</span></button>`}).join('')}<button type="button" class="dk-li" data-duft="${esc(r.id)}" data-dp="sum"><b>Zusammenfassung</b><span>Tabelle und Rangliste</span><span></span></button></div>`;
+  const no=pl.map(pAvg),top=Math.max(...no.map(x=>x||0)),kurz=(v,L)=>[v?v+' von 5':'',(L||[]).join(', ')].filter(Boolean).join(' · ')||'offen';
+  return `<div class="dk-ls">${pl.map((p,i)=>{const e=DUFT_ENT.find(x=>x[0]===p.entscheid);return `<button type="button" class="dk-li" data-duft="${esc(r.id)}" data-dp="${i}"><b>${esc(p.name||'P'+(i+1))}</b><span>Duftnote ${n1(no[i])}${no[i]!=null&&no[i]===top&&no.filter(y=>y!=null).length>1?' · beste':''}</span><span class="en ${p.entscheid||''}">${e?e[1]:'offen'}</span><span class="dk-pg">An der Pflanze: <b>${esc(kurz((pflStk(r,p)||{}).v,p.aromaFrisch))}</b><br>Getrocknet: <b>${esc(kurz(p.d4,p.aromaCuring))}</b></span></button>`}).join('')}<button type="button" class="dk-li" data-duft="${esc(r.id)}" data-dp="sum"><b>Zusammenfassung</b><span>Tabelle und Rangliste</span><span></span></button></div>`;
 }
 function schnittSec(r){
   if(r.typ!=='pflanze'&&r.typ!=='batch')return '';const isB=r.typ==='batch', L=(r.schnitte||[]).slice().sort((a,b)=>b.nr-a.nr), dis=canWrite?'':' disabled';
@@ -65,7 +65,7 @@ function viewHtml0(r){
   <div class="sec"><h4>Abstammung</h4><div class="lin">
     ${r.mutter||r.vater?`<span>♀</span>${r.mutter?chip(r.mutter):'<span class="hint">?</span>'}<span>×</span><span>♂</span>${r.vater?chip(r.vater):'<span class="hint">?</span>'}`:`<span class="hint">${esc(r.genetik||'Herkunft unbekannt')}${r.prod?' · '+esc(r.prod):''}</span>`}
   </div>${kids.length?`<div class="lin" style="margin-top:8px"><span class="hint">Nachkommen:</span>${kids.map(k=>chip(k.id)).join('')}</div>`:''}</div>
-  ${r.typ==='batch'?zsBatchSec(r):zsPlantSec(r)+renSec(r)}
+  ${r.typ==='batch'?zsBatchSec(r):zsPlantSec(r)}${renSec(r)}
   ${elternHtml(r)}${vaterSec(r)}${samenSec(r)}${inzHtml(r)}${anteileHtml(r)}
   <div class="sec"><h4>Merkmale (1 schwach, 5 stark)</h4><div class="hint" style="margin-bottom:6px">Faustregel: 3 = normal. Eine 5 gibt es nur, wenn es nichts zu meckern gibt. Im Zweifel die kleinere Note. Nicht beobachtet = leer lassen. Nochmal auf dieselbe Note tippen setzt zurück.</div>${TRAITS.map(t=>dots(r,t)).join('')}${dots(r,STRETCH_T)}
     <div class="fld" style="margin-top:12px"><label for="f-wochen">Blütezeit in Wochen</label><input id="f-wochen" data-f="wochen" type="number" step="0.1" min="0" value="${esc(r.wochen)}"${dis}></div></div>
@@ -75,13 +75,12 @@ function viewHtml0(r){
   <div class="sec"><h4>Zeitraum</h4>${canWrite?`<div class="impl${r.imPlan===true?' on':''}"><button type="button" class="btn${r.imPlan===true?'':' primary'}" data-implan="${esc(r.id)}">${r.imPlan===true?'✓ In der Planung · entfernen':'<svg class="i" aria-hidden="true"><use href="#i-plan"/></svg>In Planung aufnehmen'}</button><span class="hint">${r.imPlan===true?'Erscheint in Planung und Agenda.':'Erscheint erst nach dem Aufnehmen in Planung und Agenda.'}</span></div>`:''}<div class="two"><div class="fld"><label for="f-startgrow">Start Grow</label><input id="f-startgrow" data-f="startGrow" type="date" value="${esc(r.startGrow)}"${dis}></div><div></div></div>
     ${r.typ==='batch'||r.typ==='pflanze'?abHtml(r.id):''}
     <div class="hint" style="margin-top:6px">Für die Schrankbelegung unter «Planung». Die Blütezeit in Wochen trägst du bei den Merkmalen ein; ohne Eintrag nimmt die App die der Sorte.</div></div>
-  <div class="sec"><h4>Duftkarte</h4><div class="dk-link"><button class="btn" type="button" data-duft="${esc(r.id)}">Duftkarte öffnen →</button><span class="dk-val">${duftAvg(r)==null?'Noch nicht bewertet.':'Duft-Ø <b>'+duftAvg(r).toFixed(1)+'</b> · '+duftPlants(r).length+' Pflanze'+(duftPlants(r).length===1?'':'n')+' · beste Summe <b>'+duftBest(r)+'</b> von '+DUFT_MAX}</span></div>${duftList(r)}<div class="hint" style="margin-top:6px">Der Batch wird pro Pflanze bewertet, dazu gibt es eine Zusammenfassung. Das ist die Bewertung des Endprodukts. Die Pflanze (Woche 5 bis 6) bewertest du oben bei den Merkmalen. Sobald dort Noten stehen, zählt der Duft-Ø als neunte Note im Gesamt-Ø.</div></div>
+  <div class="sec"><h4>Duftkarte</h4><div class="dk-link"><button class="btn" type="button" data-duft="${esc(r.id)}">Duftkarte öffnen →</button><span class="dk-val">${duftAvg(r)==null?'Noch keine Duftnote.':'Duftnote <b>'+n1(duftAvg(r))+'</b> von 5'}</span></div>${duftList(r)}${!duftPlants(r).length&&pflStk(r)?`<div class="hint" style="margin-top:8px">An der Pflanze: frühere Note <b>${pflStk(r).v} von 5</b>${r.typ==='batch'?' (ganzer Batch)':''}</div>`:''}<div class="fld" style="margin-top:12px"><label for="f-aromen">Aromen in Worten (stärkstes zuerst)</label><input id="f-aromen" data-f="aromen" value="${esc(r.aromen)}"${dis}></div><div class="hint" style="margin-top:6px">Hier steht alles zum Duft: an der Pflanze (Blüte-Woche 5 bis 6) und getrocknet (nach 4 Wochen Curing). Die Duftnote zählt als eine Note im Gesamt-Ø.</div></div>
   <div class="sec"><h4>Düngerplan</h4><a class="btn" href="${dgUrl(r)}">Düngerplan für diesen Eintrag öffnen →</a><div class="hint" style="margin-top:6px">Übernimmt Sorte, Start Grow und Blütezeit. Die Datei Canna-bank_Duengerplan.html muss im selben Ordner liegen.</div></div>
   <div class="sec"><h4>Entscheid</h4><div class="seg">${ENT.map(e=>`<button type="button" class="${e[0]}" data-ent="${e[0]}" aria-pressed="${r.entscheid===e[0]}"${dis}>${e[1]}</button>`).join('')}</div>
     <div class="hint" style="margin-top:6px">Nochmal tippen setzt zurück auf «offen».</div></div>
   <div class="sec"><h4>Beschreibung</h4>
-    <div class="two"><div class="fld"><label for="f-aromen">Aromen (stärkstes zuerst)</label><input id="f-aromen" data-f="aromen" value="${esc(r.aromen)}"${dis}></div>
-    <div class="fld"><label for="f-farbe">Blütenfarbe</label><input id="f-farbe" data-f="farbe" value="${esc(r.farbe)}"${dis}></div></div>
+    <div class="fld"><label for="f-farbe">Blütenfarbe</label><input id="f-farbe" data-f="farbe" value="${esc(r.farbe)}"${dis}></div>
     <div class="fld"><label for="f-notiz">Notizen bearbeiten (Punkte mit | trennen)</label><textarea id="f-notiz" data-f="notiz"${dis}>${esc(r.notiz)}</textarea></div></div>
   <div class="sec"><h4>Herkunft</h4>
     <div class="fld"><label for="f-genetik">Genetik</label><input id="f-genetik" data-f="genetik" value="${esc(r.genetik)}"${dis}></div>
@@ -136,7 +135,7 @@ function closeLayer(){
   const was=sel; sel=null; mode=''; confirmDel=false; form=null; $('#layer').innerHTML=''; renderMain();
   const c=was&&document.querySelector('.card[data-id="'+CSS.escape(was)+'"]'); if(c)c.focus();
 }
-function openCard(id){zwF=zwDel=null;sel=id;mode='view';confirmDel=false;$('#layer').innerHTML='';render(true)}
+function openCard(id){zwF=zwDel=zsRen=null;sel=id;mode='view';confirmDel=false;$('#layer').innerHTML='';render(true)}
 function openAdd(linie,gen){
   mode='add';sel=null;
   form={sorte:cur||'',linie:linie||'',gen:gen||1,typ:'pflanze',pheno:'',mutter:'',vater:'',genetik:''};

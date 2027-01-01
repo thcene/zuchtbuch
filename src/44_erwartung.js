@@ -1,11 +1,11 @@
 /* ---------- Erwartung: Schätzung aus den Noten der Eltern ---------- */
 let erwAll=false;
 const f1=x=>String(Math.round(x*10)/10).replace('.',',');
-function parAvg(ids,key){const v=ids.map(i=>runs.get(i)).filter(Boolean).map(p=>(p.ratings||{})[key]).filter(x=>typeof x==='number');return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function parAvg(ids,key){const v=ids.map(i=>runs.get(i)).filter(Boolean).map(p=>key==='_duft'?duftNote(p):(p.ratings||{})[key]).filter(x=>typeof x==='number');return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 function erwRows(f){
   const M=[f.mutter].concat(f.muetter2||[]).filter(x=>x&&runs.has(x)),V=[f.vater].concat(f.vaeter2||[]).filter(x=>x&&runs.has(x));
   if(!M.length||!V.length)return [];
-  return TRAITS.map(t=>{const a=parAvg(M,t[0]),b=parAvg(V,t[0]);if(a==null||b==null)return null;
+  return TRAITS.concat([['_duft','Duft']]).map(t=>{const a=parAvg(M,t[0]),b=parAvg(V,t[0]);if(a==null||b==null)return null;
     const lo=Math.min(a,b),hi=Math.max(a,b);return {k:t[0],n:t[1],a,b,mid:(a+b)/2,lo:Math.max(1,lo-.4),hi:Math.min(5,hi+.4),d:Math.abs(a-b)}}).filter(Boolean);
 }
 const heteros=F=>F==null?null:F<=.0625?['hoch','Eltern kaum verwandt']:F<=.125?['mittel','Eltern entfernt verwandt']:['gering','Eltern näher verwandt'];
@@ -19,9 +19,9 @@ function erwSec(r){
   const L=h.S.length>=2?h.S:h.G, ht=heteros(h.F), [fk]=fq(h.F);
   const chips=`<div class="erw-chips"><div><small>GENETIK</small><b>${L.length>=2?L.slice(0,2).map(x=>fmtS(x[1]).replace(' %','')).join(' / '):'–'}</b><span>${L.length>=2?esc(L.slice(0,2).map(x=>x[0]).join(' · ')):'Ausgangsgenetik unbekannt'}</span></div><div><small>INZUCHT KIND</small><b class="fq ${fk}"><i></i>${fmtF(h.F)}</b><span>${fq(h.F)[1]}</span></div><div><small>HETEROSIS</small><b>${ht?ht[0]:'–'}</b><span>${ht?ht[1]:''}</span></div></div>`;
   const rows=erwRows(f).sort((a,b)=>b.d-a.d), shown=erwAll?rows:rows.slice(0,4);
-  const pc=v=>(v-1)/4*100, act=r.ratings||{};
+  const pc=v=>(v-1)/4*100, act=Object.assign({},r.ratings,{_duft:duftNote(r)});
   const bars=shown.map(x=>{const m=typeof act[x.k]==='number'?act[x.k]:null;
-    return `<div class="erw-r"><div class="erw-h"><b>${esc(x.n)}</b><span>♀ ${f1(x.a)} · ♂ ${f1(x.b)} → ca. ${f1(x.mid)}${m!=null?' · jetzt '+m:''}</span></div><div class="erw-t"><i class="erw-band" style="left:${pc(x.lo)}%;width:${pc(x.hi)-pc(x.lo)}%"></i><i class="erw-mid" style="left:calc(${pc(x.mid)}% - 1px)"></i><i class="erw-m" style="left:${pc(x.a)}%"></i><i class="erw-v" style="left:${pc(x.b)}%"></i>${m!=null?`<i class="erw-act" style="left:${pc(m)}%"></i>`:''}</div></div>`}).join('');
+    return `<div class="erw-r"><div class="erw-h"><b>${esc(x.n)}</b><span>♀ ${f1(x.a)} · ♂ ${f1(x.b)} → ca. ${f1(x.mid)}${m!=null?' · jetzt '+f1(m):''}</span></div><div class="erw-t"><i class="erw-band" style="left:${pc(x.lo)}%;width:${pc(x.hi)-pc(x.lo)}%"></i><i class="erw-mid" style="left:calc(${pc(x.mid)}% - 1px)"></i><i class="erw-m" style="left:${pc(x.a)}%"></i><i class="erw-v" style="left:${pc(x.b)}%"></i>${m!=null?`<i class="erw-act" style="left:${pc(m)}%"></i>`:''}</div></div>`}).join('');
   const more=rows.length>4?`<button type="button" class="erw-more" data-erw="1">${erwAll?'Nur die 4 grössten Unterschiede':'Alle '+rows.length+' Merkmale anzeigen'}</button>`:'';
   const body=rows.length?`<div class="erw-top"><b>Was ist zu erwarten (Schätzung)</b><span>Skala 1 bis 5</span></div>${bars}${more}<div class="erw-leg"><span><i class="erw-m"></i>Mutter</span><span><i class="erw-v"></i>Vater</span><span><i class="erw-band"></i>möglicher Bereich</span><span><i class="erw-mid"></i>Mitte</span>${shown.some(x=>typeof act[x.k]==='number')?'<span><i class="erw-act"></i>so ist es geworden</span>':''}</div>`
     :'<div class="hint">Sobald Mutter und Vater Noten haben, erscheinen hier die Balken.</div>';

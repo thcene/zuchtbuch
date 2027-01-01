@@ -216,6 +216,7 @@ document.addEventListener('change',ev=>{
     return;
   }
   if(t.dataset.df&&duftId){if(t.dataset.df==='run'){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{run:t.value})}else duftPatchPlant(duftTab,{[t.dataset.df]:t.value});return}
+  if(t.id==='dk-ziel'&&duftId){zielSetzen(runs.get(duftId),t.value);return}
   if(t.dataset.dl&&duftId){const r=runs.get(duftId);duftWrite(duftPlants(r).map(p=>Object.assign({},p)),{['l'+t.dataset.dl]:t.value.trim()});return}
   if(t.dataset.f==='seed'&&sel){const r0=runs.get(sel);if(r0){const pt=seedPatch(t.value);[...runs.values()].filter(x=>x.sorte===r0.sorte&&x.genetik===r0.genetik&&!runs.has(x.mutter)&&!runs.has(x.vater)).forEach(x=>save(x.id,pt))}return}
   if(t.dataset.ab3){const w=t.closest('[data-abid]');if(!w)return;const id=w.dataset.abid,rec=abRec(id),g=abG(id);if(!rec||!g)return;
@@ -231,8 +232,8 @@ document.addEventListener('change',ev=>{
     if(k==='gen'||k==='sorte'||k==='mutter'||k==='vater'||k==='fem'){renderLayer(true)}
   }
 });
-document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t.tagName==='INPUT')form[t.dataset.a]=t.value;if(t.dataset.zsn&&zsF)zsF.name=t.value;if(t.dataset.renn&&zsRen)zsRen.name=t.value});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.a&&form&&t.tagName==='INPUT')form[t.dataset.a]=t.value;if(t.dataset.zsn&&zsF)zsF.name=t.value;if(t.dataset.renn&&zsRen)zsRen.name=t.value;if(t.dataset.renk&&zsRen)zsRen.kurz=t.value;if(t.id==='dk-such'){duftQ=t.value;const l=document.getElementById('dk-liste');if(l)l.innerHTML=aromaListe()}});
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d||!d.matches)return;
-  if(d.matches('details.key')){if(d.open)openKeys.add(d.dataset.key);else openKeys.delete(d.dataset.key)}},true);
+  if(d.matches('details.key,details.ar-g')){if(d.open)openKeys.add(d.dataset.key);else openKeys.delete(d.dataset.key)}},true);
 document.addEventListener('keydown',ev=>{if(lb){lbKey(ev);return}if(duftId){if(ev.key==='Escape')closeDuft();return}if(treeSorte){if(ev.key==='Escape')closeTree();return}if(plOpen){if(ev.key==='Escape'){if(plSel||plGrowSel){plSel=null;plPrev=null;plGrowSel=null;renderPlan()}else closePlan()}return}if(ev.key==='Escape'&&(sel||mode==='add'))closeLayer()});
 
