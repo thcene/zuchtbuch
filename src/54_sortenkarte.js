@@ -28,7 +28,7 @@ function tabbed(html){
   const i=html.indexOf('<div class="sec"'); if(i<0)return html;
   const head=html.slice(0,i), secs=html.slice(i).split(/(?=<div class="sec")/);
   const grp=s=>{const m=/<h4>([^<]*)/.exec(s), x=m?m[1]:'';
-    return /^Duftkarte/.test(x)?'du':/^Erwartung/.test(x)?'er':/^(Abstammung|Anzahl Eltern|Wie sicher|Alter der Samen|Inzucht|Genetik-Anteile|Herkunft)/.test(x)?'ge':/^(Merkmale|Zwitter-Protokoll|Vergleich)/.test(x)?'be':'ue'};
+    return /^Duftkarte/.test(x)?'du':/^Erwartung/.test(x)?'er':/^(Abstammung|Anzahl Eltern|Wie sicher|Alter der Samen|Inzucht|Genetik-Anteile|Herkunft)/.test(x)?'ge':/^(Merkmale|Duft an der Pflanze|Zwitter-Protokoll|Vergleich)/.test(x)?'be':'ue'};
   const has=new Set(secs.map(grp)); if(!has.has('er')&&dtab==='er')dtab='ue';
   const bar=`<div class="dtabs" role="tablist" aria-label="Bereiche der Sortenkarte">${DT.filter(([k])=>k!=='er'||has.has('er')).map(([k,l])=>`<button type="button" role="tab" data-dt="${k}" aria-selected="${k===dtab}">${l}</button>`).join('')}</div>`;
   return head+bar+secs.filter(s=>grp(s)===dtab).join('');
@@ -69,6 +69,7 @@ function viewHtml0(r){
   ${elternHtml(r)}${vaterSec(r)}${samenSec(r)}${inzHtml(r)}${anteileHtml(r)}
   <div class="sec"><h4>Merkmale (1 schwach, 5 stark)</h4><div class="hint" style="margin-bottom:6px">Faustregel: 3 = normal. Eine 5 gibt es nur, wenn es nichts zu meckern gibt. Im Zweifel die kleinere Note. Nicht beobachtet = leer lassen. Nochmal auf dieselbe Note tippen setzt zurück.</div>${TRAITS.map(t=>dots(r,t)).join('')}${dots(r,STRETCH_T)}
     <div class="fld" style="margin-top:12px"><label for="f-wochen">Blütezeit in Wochen</label><input id="f-wochen" data-f="wochen" type="number" step="0.1" min="0" value="${esc(r.wochen)}"${dis}></div></div>
+  ${pflDuftSec(r)}
   ${zwSec(r)}
   <div class="sec"><h4>Vergleich</h4><button type="button" class="btn" data-vgl="${esc(r.id)}">Mit einem anderen Eintrag vergleichen</button></div>
   ${schnittSec(r)}
@@ -135,7 +136,7 @@ function closeLayer(){
   const was=sel; sel=null; mode=''; confirmDel=false; form=null; $('#layer').innerHTML=''; renderMain();
   const c=was&&document.querySelector('.card[data-id="'+CSS.escape(was)+'"]'); if(c)c.focus();
 }
-function openCard(id){zwF=zwDel=zsRen=null;sel=id;mode='view';confirmDel=false;$('#layer').innerHTML='';render(true)}
+function openCard(id){zwF=zwDel=zsRen=null;sdTab=0;duftPick='';duftQ='';sel=id;mode='view';confirmDel=false;$('#layer').innerHTML='';render(true)}
 function openAdd(linie,gen){
   mode='add';sel=null;
   form={sorte:cur||'',linie:linie||'',gen:gen||1,typ:'pflanze',pheno:'',mutter:'',vater:'',genetik:''};
