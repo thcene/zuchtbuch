@@ -412,7 +412,8 @@ function switchSorte(name){
 }
 function applyUrl(){
   const q=new URLSearchParams(location.search);
-  if(q.get('sorte'))switchSorte(q.get('sorte'));
+  const nS=q.get('sorte');if(nS&&!ST.profiles[nS]){const a=q.getAll('frueher').reverse().find(x=>ST.profiles[x]);if(a){ST.profiles[nS]=Object.assign(clone(ST.profiles[a]),{sorte:nS});delete ST.profiles[a]}}
+  if(nS)switchSorte(nS);
   if(q.get('id'))S().entry=q.get('id');
   const b=parseFloat(q.get('bluete'));if(isFinite(b)&&b>0)S().bloom=b;
   if(/^\d{4}-\d{2}-\d{2}$/.test(q.get('start')||'')){S().anchor='start';S().date=q.get('start')}

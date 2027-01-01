@@ -87,19 +87,25 @@
       if(n){persist();emit()}
       return n;
     },
-    /* Pflanze umbenennen: neue ID, Verweise der Nachkommen ziehen mit. Alte IDs bleiben in «altIds», damit Fotos unter dem alten Namen noch ankommen. */
-    rename(alt,neu,name){
-      const d=store[alt];if(locked||!d||!neu||(neu!==alt&&store[neu]))return false;
-      this.snapNow('Vor dem Umbenennen von '+alt);
-      const t=Date.now(),lang=n=>[d.sorte,'F'+d.gen,n].filter(Boolean).join(' '),von=lang(d.pheno),nach=lang(name);
-      const pn=id=>{const p=store[id];return p?[p.sorte,'F'+p.gen,p.pheno].filter(Boolean).join(' '):''};
-      Object.values(store).forEach(x=>{if(!x||x.typ==='meta')return;let ch=false;
-        if((x.mutter===alt||x.vater===alt)&&von!==nach&&x.mutter&&x.vater&&x.genetik===pn(x.mutter)+' x '+pn(x.vater)){x.genetik=(x.mutter===alt?nach:pn(x.mutter))+' x '+(x.vater===alt?nach:pn(x.vater));ch=true}
-        if(neu!==alt){['mutter','vater'].forEach(k=>{if(x[k]===alt){x[k]=neu;ch=true}});
-          ['muetter2','vaeter2'].forEach(k=>{if(Array.isArray(x[k])&&x[k].includes(alt)){x[k]=x[k].map(y=>y===alt?neu:y);ch=true}})}
-        if(ch)x._mod=t});
-      d.pheno=name;d._mod=t;
-      if(neu!==alt){d.altIds=[...new Set((d.altIds||[]).concat(alt))].filter(x=>x!==neu);d.id=neu;delete store[alt];store[neu]=d;tomb[alt]=t;delete tomb[neu];saveTomb()}
+    /* Umbenennen: Pflanze, Batch, Linie oder Sorte. L = [{alt,neu,name}], feld = Änderung an jedem dieser Einträge.
+       Verweise (Eltern, Batch) und der automatische Genetik-Text ziehen mit. Alte IDs bleiben in «altIds», damit Fotos unter dem alten Namen noch ankommen. */
+    rename(L,feld,titel){
+      if(locked||!L.length||L.some(x=>!store[x.alt]||!x.neu))return false;
+      const weg=new Map(L.filter(x=>x.alt!==x.neu).map(x=>[x.alt,x.neu])),ziel=[...weg.values()];
+      if(new Set(ziel).size!==ziel.length||ziel.some(n=>store[n]&&!weg.has(n)))return false;
+      this.snapNow(titel);
+      const t=Date.now(),alle=Object.values(store).filter(x=>x&&x.typ!=='meta');
+      const pn=id=>{const p=store[id];return p?[p.sorte,'F'+p.gen,p.pheno].filter(Boolean).join(' '):''},gen=x=>pn(x.mutter)+' x '+pn(x.vater);
+      const auto=alle.filter(x=>store[x.mutter]&&store[x.vater]&&x.genetik===gen(x));
+      L.forEach(x=>{const d=store[x.alt];if(x.name!=null)d.pheno=x.name;if(feld)feld(d);d._mod=t});
+      auto.forEach(x=>{const g=gen(x);if(g!==x.genetik){x.genetik=g;x._mod=t}});
+      if(weg.size){
+        alle.forEach(x=>{let ch=false;
+          ['mutter','vater','ausBatch'].forEach(k=>{if(weg.has(x[k])){x[k]=weg.get(x[k]);ch=true}});
+          ['muetter2','vaeter2'].forEach(k=>{if(Array.isArray(x[k])&&x[k].some(y=>weg.has(y))){x[k]=x[k].map(y=>weg.get(y)||y);ch=true}});
+          if(ch)x._mod=t});
+        const um=[...weg].map(([a,n])=>[a,n,store[a]]);um.forEach(([a])=>{delete store[a];tomb[a]=t});
+        um.forEach(([a,n,d])=>{d.altIds=[...new Set((d.altIds||[]).concat(a))].filter(y=>y!==n);d.id=n;store[n]=d;delete tomb[n]});saveTomb()}
       persist();emit();return true;
     },
     async exportJson(){

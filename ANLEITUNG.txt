@@ -77,12 +77,13 @@ Bei einer einzelnen Pflanze (der Mutter) und bei einem Batch gibt es den Abschni
 - Mit «In Planung» kommt ein Schnitt als eigener Grow in die Planung.
 - Zuchtpflanze aus einem Batch: Im Batch unter «Zuchtpflanzen aus diesem Batch» Name (z. B. Ph4) und Geschlecht wählen, «Als Zuchtpflanze übernehmen». Geht jederzeit, nicht erst bei der Ernte. Die Pflanze bekommt eine eigene Karte mit den Eltern des Batches und steht im Zuchtstamm (oben «Zuchtstamm», am Handy unter «Mehr»), auch wenn der Batch fertig ist.
 - Galerie (Knopf oben, Handy unten «Fotos»): alle Fotos aus allen Einträgen. Filter nach Sorte, ordnen nach Eintrag oder Monat. Foto antippen = gross, mit ‹ › durch alle blättern.
+- Duft: Alles zum Duft steht in der Duftkarte. Oben siehst du den Vergleich «An der Pflanze» (Blüte-Woche 5 bis 6) und «Getrocknet» (nach 4 Wochen Curing). Die Duftnote ist der Durchschnitt aus 5 Fragen: stark, klar, angenehm, Zuchtziel, Geschmack. Leere Fragen zählen nicht. Düfte wählst du aus der Liste mit Suche, höchstens 3 pro Seite, eigene kannst du eintippen.
 - Bilder vom Glas: In der Duftkarte gleich wie bei den Pflanzen, aber höchstens 3 pro Glas. Sie stehen nur beim Glas, nicht bei den Pflanzenfotos. Unter «Fotos» umschalten zwischen Pflanzen, Gläser und Alle. Entfernen: antippen, dann «Entfernen».
 - Fotogrösse: Fotos werden mit 3072 Pixeln an der langen Seite gespeichert (WebP 85, etwa 1 MB). Für besondere Bilder vorher «Super-Foto» anhaken: volle Grösse, WebP 90 (etwa 2–3 MB). Der Haken geht danach von selbst wieder aus.
 - Scharfe Fotos am Handy: Das Handy behält neben der Kachel eine Vollbild-Vorschau mit 1600 Pixeln (etwa 0,3 bis 0,5 MB pro Foto). Ältere Fotos: im Vollbild «Schärfer laden» und die Originale vom Handy wählen, auch mehrere auf einmal. Die App ordnet sie selbst zu.
 - Agenda «Was als Nächstes kommt»: eine Karte pro Tag mit grossem Datum und «in X Tagen». Termin antippen = Grow planen.
 - Zuchtstamm: Verzeichnis aller ausgewählten Mütter und Väter aus allen Sorten. Status «aktiv» (Steckling/Pflanze da) oder «ausgemustert» (bleibt für Stammbaum und Inzucht). Beim Kreuzen stehen aktive Zuchtpflanzen mit ★ zuoberst. Fem-Batch: alle Weibchen; als Vater nur umgedreht über «Fem-Kreuzung».
-- Vertippt? In der Karte der Pflanze: «Aus Zuchtstamm nehmen» entfernt sie nur aus dem Verzeichnis, die Karte mit Fotos und Noten bleibt. «Name ändern» benennt sie um, Fotos und Nachkommen ziehen mit. Vorher legt die App einen «Früheren Stand» an.
+- Vertippt? In der Karte der Pflanze: «Aus Zuchtstamm nehmen» entfernt sie nur aus dem Verzeichnis, die Karte mit Fotos und Noten bleibt. Unter «Namen» änderst du Pflanze, Batch, Linie oder Sorte (bei der Sorte auch das Kürzel in den Nummern). Fotos, Noten, Logo und Nachkommen ziehen mit. Vorher legt die App einen «Früheren Stand» an.
 
 Zwitter, Vater und Vergleich
 

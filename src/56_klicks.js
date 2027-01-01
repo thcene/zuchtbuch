@@ -50,7 +50,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.plcard){const id=t.dataset.plcard;closePlan();openCard(id);return}
   if(t.hasAttribute('data-dkclose')){closeDuft();return}
   if(t.dataset.duft){openDuft(t.dataset.duft);if(t.dataset.dp!==undefined){duftTab=t.dataset.dp==='sum'?'sum':+t.dataset.dp;duftHtml='';renderDuft()}return}
-  if(t.dataset.dtab!==undefined){duftTab=t.dataset.dtab==='sum'?'sum':+t.dataset.dtab;duftConf=false;duftHtml='';renderDuft();return}
+  if(t.dataset.dtab!==undefined){duftPick='';duftQ='';duftTab=t.dataset.dtab==='sum'?'sum':+t.dataset.dtab;duftConf=false;duftHtml='';renderDuft();return}
   if(t.dataset.dadd){const r=runs.get(duftId);if(!r)return;const pl=duftPlants(r).map(p=>Object.assign({},p));pl.push({name:'P'+(pl.length+1),entscheid:'',kommentar:''});duftTab=pl.length-1;duftWrite(pl);return}
   if(t.dataset.drate){const r=runs.get(duftId),k=t.dataset.drate,v=+t.dataset.v;if(duftTab==='sum'||!r)return;duftPatchPlant(duftTab,{[k]:(duftPlants(r)[duftTab][k]===v)?null:v});return}
   if(t.dataset.glasopen){openGlaeser();return}
@@ -64,7 +64,8 @@ document.addEventListener('click',ev=>{
     if(other){if(!confirm('Glas '+n+' gehört schon zu '+other.rr.id+' · '+(duftPlants(other.rr)[other.ii].name||'P'+(other.ii+1))+'.\n\nAuf diese Pflanze übertragen?'))return;
       const opl=duftPlants(other.rr).map(p=>Object.assign({},p));opl[other.ii].glas=null;save(other.rr.id,{duft:Object.assign({},other.rr.duft||{},{pflanzen:opl})})}
     duftPatchPlant(duftTab,{glas:n});return}
-  if(t.dataset.dar){const r=runs.get(duftId);if(duftTab==='sum'||!r)return;const w=t.dataset.dar.slice(0,1),name=t.dataset.dar.slice(2),key=w==='F'?'aromaFrisch':'aromaCuring';const cur=(duftPlants(r)[duftTab][key]||[]).slice();const i=cur.indexOf(name);if(i>=0)cur.splice(i,1);else cur.push(name);duftPatchPlant(duftTab,{[key]:cur});return}
+  if(t.dataset.dar){const r=runs.get(duftId);if(duftTab==='sum'||!r)return;const w=t.dataset.dar.slice(0,1),name=t.dataset.dar.slice(2),key=w==='F'?'aromaFrisch':'aromaCuring';const cur=(duftPlants(r)[duftTab][key]||[]).slice();const i=cur.indexOf(name);if(i>=0)cur.splice(i,1);else if(cur.length>=AROMA_MAX){flash(AROMA_MAX+' Düfte sind das Maximum. Zuerst einen entfernen.');return}else cur.push(name);duftQ='';duftHtml='';duftPatchPlant(duftTab,{[key]:cur});return}
+  if(t.dataset.dpick){duftPick=duftPick===t.dataset.dpick?'':t.dataset.dpick;duftQ='';duftHtml='';renderDuft();return}
   if(t.dataset.dhap){const r=runs.get(duftId);if(duftTab==='sum'||!r)return;const cur=(duftPlants(r)[duftTab].haptik||[]).slice();const i=cur.indexOf(t.dataset.dhap);if(i>=0)cur.splice(i,1);else{const o=cur.indexOf(HAP_OPP[t.dataset.dhap]);if(o>=0)cur.splice(o,1);cur.push(t.dataset.dhap)}duftPatchPlant(duftTab,{haptik:cur});return}
   if(t.dataset.dent){const r=runs.get(duftId);if(duftTab==='sum'||!r)return;duftPatchPlant(duftTab,{entscheid:(duftPlants(r)[duftTab].entscheid===t.dataset.dent)?'':t.dataset.dent});return}
   if(t.dataset.ddel){if(t.dataset.ddel==='ask'){duftConf=true;duftHtml='';renderDuft()}else if(t.dataset.ddel==='no'){duftConf=false;duftHtml='';renderDuft()}else{const r=runs.get(duftId);const pl=duftPlants(r).filter((p,i)=>i!==duftTab).map(p=>Object.assign({},p));duftConf=false;duftTab='sum';duftWrite(pl)}return}
@@ -94,7 +95,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.zsx&&zsF){zsF.sex=t.dataset.zsx;const b=runs.get(zsF.bid);if(b&&(/^Ph\d+$/i.test(zsF.name||'')||!zsF.name))zsF.name=zsNext(b,zsF.sex);renderLayer(true);return}
   if(t.dataset.zsadd){zsCreate(t.dataset.zsadd);return}
   if(t.dataset.zsweg&&sel){save(sel,{zucht:'',zuchtAb:''});flash(sel+' ist nicht mehr im Zuchtstamm. Die Karte bleibt.');return}
-  if(t.dataset.ren&&sel){const r=runs.get(sel);if(!r)return;if(t.dataset.ren==='ok'){renDo();return}zsRen=t.dataset.ren==='ask'?{id:sel,name:r.pheno||'',err:''}:null;renderLayer(true);const e=document.getElementById('ren-name');if(e){e.focus();e.select()}return}
+  if(t.dataset.ren&&sel){const r=runs.get(sel);if(!r)return;if(t.dataset.ren==='ok'){renDo();return}zsRen=null;if(t.dataset.ren!=='no')renStart(t.dataset.ren);renderLayer(true);const e=document.getElementById('ren-name');if(e){e.focus();e.select()}return}
   if(t.dataset.zsset&&sel){const [k,v]=t.dataset.zsset.split('|'),r=runs.get(sel);if(!r)return;const pt={[k]:v};if(k==='zucht'&&!r.zuchtAb)pt.zuchtAb=isoToday();if(k==='zucht'&&!r.sex&&sexOf(r))pt.sex=sexOf(r);save(sel,pt);return}
   if(t.id==='btnAdd'){openAdd();return}
   if(t.dataset.add){openAdd(t.dataset.add,+t.dataset.g);return}

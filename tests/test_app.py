@@ -201,6 +201,49 @@ def t_duengerplan(b, u):
     assert 'Testsorte' in f.locator('body').inner_html(); a.ende()
 
 
+DUFT = dict(run='1', pflanzen=[dict(name='P1', d4=5, d5=4, d9=3, d7=5, d11=2, aromaFrisch=['Erdbeere', 'Süss'], aromaCuring=['Käse', 'Erdbeere'], glas=3), dict(name='P2')])
+
+
+def t_duftkarte(b, u):
+    """Alte Noten bleiben, nur die 5 Fragen zählen, Pflanze und getrocknet stehen nebeneinander."""
+    d = [dict(x) for x in DATEN]; d[2].update(duft=DUFT)
+    a = App(b, u, True, 360, daten=d); p = a.p; a.karte('TS-F2-B1', 'Bewertung'); assert 'Aroma' not in p.inner_text('.drawer')
+    p.click('.dtabs >> text=Duftkarte'); s = p.inner_text('.drawer'); assert 'Duftnote 4.0' in s and '4 von 5 · Erdbeere, Süss' in s and '5 von 5 · Käse, Erdbeere' in s, s
+    assert not a.zu_breit(); a.bild('duft_sortenkarte'); p.click('.dk-li >> nth=0')
+    assert 'ganzer Batch' in p.inner_text('.dv') and 'Wurde stärker. Neu: Käse. Weg: Süss.' in p.inner_text('.dv-s'); a.bild('duft_vergleich')
+    P = lambda: a.daten()['TS-F2-B1']['duft']['pflanzen'][0]
+    p.click('[data-drate=dPfl][data-v="2"]'); assert P()['dPfl'] == 2 and 'ganzer Batch' not in p.inner_text('.dv')
+    p.click('[data-drate=d13][data-v="2"]'); assert P()['d13'] == 2 and 'Duftnote 3.5' in p.inner_text('.dk-sum') and P()['d7'] == 5
+    p.fill('#dk-ziel', 'Käse'); p.press('#dk-ziel', 'Tab'); p.wait_for_timeout(200); z = a.daten(); assert z['TS-F2-B1']['duftZiel'] == z['TS-F2-B2']['duftZiel'] == 'Käse' and 'duftZiel' not in z['AN-F1']
+    p.click('[data-dpick=C]'); p.type('#dk-such', 'zi'); assert 'Zimt' in p.inner_text('#dk-liste') and 'Mango' not in p.inner_text('#dk-liste'); a.bild('duft_suche')
+    p.fill('#dk-such', 'Omas <b>Keller'); p.click('#dk-liste .btn'); assert P()['aromaCuring'] == ['Käse', 'Erdbeere', 'Omas <b>Keller']
+    p.click('.ar-g >> nth=1 >> summary'); a.bild('duft_liste'); p.click('#dk-liste [data-dar="C:Orange"]'); assert len(P()['aromaCuring']) == 3
+    p.click('[data-dar="C:Käse"] >> nth=0'); p.click('#dk-liste [data-dar="C:Orange"]'); assert P()['aromaCuring'] == ['Erdbeere', 'Omas <b>Keller', 'Orange'], P()
+    p.click('[data-dtab="1"]'); p.click('[data-dpick=F]'); assert 'Omas <b>Keller' in p.inner_text('#dk-liste')
+    assert not p.evaluate("(e=>e.scrollWidth>e.clientWidth+1)(document.querySelector('.dk-body'))")
+    p.click('[data-dtab=sum]'); assert '3.5' in p.inner_text('.dk-rank') and 'P2' not in p.inner_text('.dk-rank'); a.bild('duft_summe'); a.ende()
+
+
+def t_umbenennen(b, u):
+    d = [dict(x) for x in DATEN]; d[2].update(genetik='Testsorte F1 Ph1 x Testsorte F1 Ph2', bilder=['TS-F2-B1-abcdefghij.webp'])
+    a = App(b, u, True, 360, daten=d); p = a.p
+    def neu(id, was, name, kurz=None):
+        a.karte(id, 'Übersicht'); p.click(f'[data-ren={was}]'); p.fill('#ren-name', name)
+        if kurz: p.fill('#ren-kurz', kurz)
+        p.click('[data-ren=ok]'); p.wait_for_timeout(250)
+    a.karte('TS-F2-B1', 'Übersicht'); p.locator('.ren-z').first.scroll_into_view_if_needed(); a.bild('namen')
+    neu('TS-F2-B1', 'ich', 'Erster'); z = a.daten(); assert z['TS-F2-Ph3']['ausBatch'] == 'TS-F2-Erster' and 'TS-F2-B1' not in z and z['TS-F2-Erster']['bilder']
+    neu('TS-F2-Erster', 'ich', 'B2'); assert 'gibt es schon' in p.inner_text('.drawer')
+    neu('TS-F1-Ph1', 'ich', 'Ph5'); z = a.daten(); assert z['TS-F2-Erster']['mutter'] == 'TS-F1-Ph5' and z['TS-F2-Erster']['genetik'] == 'Testsorte F1 Ph5 x Testsorte F1 Ph2'
+    neu('TS-F1-Ph5', 'linie', 'Linie Neu'); z = a.daten(); assert sum(x.get('linie') == 'Linie Neu' for x in z.values()) == 6 and z['AN-F1']['linie'] == 'A'
+    neu('TS-F1-Ph5', 'sorte', 'andere'); assert 'gibt es schon' in p.inner_text('.drawer')
+    neu('TS-F1-Ph5', 'sorte', 'Käse Prinz', 'AN'); assert 'andere Sorte' in p.inner_text('.drawer'); a.bild('sorte_umbenennen')
+    neu('TS-F1-Ph5', 'sorte', 'Käse Prinz', 'kp'); z = a.daten(); assert p.inner_text('#dhead') == 'KP-F1-Ph5' and not a.zu_breit()
+    e = z['KP-F2-Erster']; assert e['mutter'] == 'KP-F1-Ph5' and e['vater'] == 'KP-F1-Ph2' and e['genetik'] == 'Käse Prinz F1 Ph5 x Käse Prinz F1 Ph2' and 'TS-F2-B1' in e['altIds'] and e['sorteAlt'] == ['Testsorte'], e
+    assert z['KP-F2-Ph3']['ausBatch'] == 'KP-F2-Erster' and len([x for x in z if x[0] != '_']) == len(DATEN) and not [x for x in z if x.startswith('TS-')]
+    p.reload(); p.fill('#zbpw', PW); p.click('#zblock [type=submit]'); p.wait_for_selector('.hte'); assert 'KP-F2-Erster' in a.daten(); a.ende()
+
+
 def main():
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Still, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f'http://localhost:{srv.server_port}/'; nur = sys.argv[1:]; schlecht = 0

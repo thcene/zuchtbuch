@@ -29,26 +29,54 @@ function zsPlantSec(r){
     <div class="hint" style="margin-top:6px">aktiv = Steckling oder Pflanze ist da. Ausgemustert bleibt für Stammbaum und Inzucht erhalten.</div>
     ${canWrite?`<button type="button" class="btn" data-zsweg="1" style="margin-top:10px">Aus Zuchtstamm nehmen</button><div class="hint" style="margin-top:6px">Aus Versehen aufgenommen? Die Karte mit Fotos, Noten und Notizen bleibt, nur der Eintrag im Zuchtstamm geht weg.</div>`:''}</div>`;
 }
-/* Pflanze umbenennen (Tippfehler) */
-let zsRen=null;
+/* Namen ändern: Pflanze oder Batch, Linie, Sorte */
+let zsRen=null; // {id, was:'ich'|'linie'|'sorte', name, kurz, err}
 const idJetzt=x=>x&&!runs.has(x)?([...runs.values()].find(r=>(r.altIds||[]).includes(x))||{}).id||x:x; // alter Name → heutige ID
+const renKurz=r=>r.id.split('-')[0];
+const renName=r=>r.pheno||r.id.split('-').slice(2).join('-')||(r.typ==='batch'?'B'+bnrOf(r):'');
+function renStart(was){const r=runs.get(sel);if(r)zsRen={id:sel,was,name:was==='ich'?renName(r):r[was]||'',kurz:renKurz(r),err:''}}
 function renSec(r){
-  if(r.typ!=='pflanze'||!canWrite)return '';
-  if(!zsRen||zsRen.id!==r.id)return `<div class="sec"><h4>Name</h4><button type="button" class="btn" data-ren="ask">Name ändern</button></div>`;
-  return `<div class="sec"><h4>Name</h4><div class="fld"><label for="ren-name">Neuer Name der Pflanze</label><input id="ren-name" data-renn="1" maxlength="40" autocomplete="off" value="${esc(zsRen.name)}"></div>
-    ${zsRen.err?`<div class="hint" role="alert" style="color:var(--bad);margin-bottom:8px">${esc(zsRen.err)}</div>`:''}
+  if(!canWrite)return '';
+  const ich=r.typ==='batch'?'Batch':'Pflanze',Z=zsRen&&zsRen.id===r.id?zsRen:null;
+  if(!Z)return `<div class="sec"><h4>Namen</h4>${[['ich',ich,renName(r)||r.id],['linie','Linie',r.linie],['sorte','Sorte',r.sorte]].map(([k,l,n])=>`<div class="ren-z"><span><small>${l}</small>${esc(n)}</span><button type="button" class="btn" data-ren="${k}" aria-label="${l} umbenennen">Ändern</button></div>`).join('')}</div>`;
+  const nS=[...runs.values()].filter(x=>x.sorte===r.sorte),nL=nS.filter(x=>x.linie===r.linie),zahl=n=>n+(n===1?' Eintrag':' Einträge');
+  const T={ich:[ich,'Fotos, Noten und Nachkommen ziehen mit.'+(r.typ==='pflanze'?' Geschlecht bitte danach kurz prüfen.':' Die Batch-Nummer B'+bnrOf(r)+' bleibt.')],linie:['Linie','Gilt für '+zahl(nL.length)+' dieser Linie.'],sorte:['Sorte','Gilt für '+zahl(nS.length)+' dieser Sorte. Logo, Fotos und Nachkommen ziehen mit.']}[Z.was];
+  return `<div class="sec"><h4>${T[0]} umbenennen</h4><div class="fld"><label for="ren-name">Neuer Name</label><input id="ren-name" data-renn="1" maxlength="40" autocomplete="off" value="${esc(Z.name)}"></div>
+    ${Z.was==='sorte'?`<div class="fld"><label for="ren-kurz">Kürzel in den Nummern (z. B. ${esc(renKurz(r))}-F${r.gen})</label><input id="ren-kurz" data-renk="1" maxlength="6" autocomplete="off" value="${esc(Z.kurz)}"></div>`:''}
+    ${Z.err?`<div class="hint" role="alert" style="color:var(--bad);margin-bottom:8px">${esc(Z.err)}</div>`:''}
     <div class="two"><button type="button" class="btn primary" data-ren="ok">Speichern</button><button type="button" class="btn" data-ren="no">Abbrechen</button></div>
-    <div class="hint" style="margin-top:6px">Fotos, Noten und Nachkommen ziehen mit. Geschlecht bitte danach kurz prüfen.</div></div>`;
+    <div class="hint" style="margin-top:6px">${esc(T[1])}</div></div>`;
 }
 async function renDo(){
-  const r=zsRen&&runs.get(zsRen.id);if(!r||!canWrite)return;
-  const alt=r.id,name=String(zsRen.name||'').trim().replace(/\s+/g,''),sauber=name.replace(/[^A-Za-z0-9_.\-]/g,'');
-  const fehler=t=>{zsRen.err=t;renderLayer(true)};
-  if(!sauber){fehler('Name fehlt noch. Er braucht mindestens einen Buchstaben oder eine Zahl.');return}
-  if(name===r.pheno){zsRen=null;renderLayer(true);return}
-  const id=[alt.split('-')[0],'F'+r.gen,sauber].join('-');
-  if(id!==alt&&runs.has(id)){fehler(id+' gibt es schon. Bitte anderen Namen wählen.');return}
+  const Z=zsRen,r=Z&&runs.get(Z.id);if(!r||!canWrite)return;
+  const fehler=t=>{Z.err=t;renderLayer(true)},alle=[...runs.values()],gleich=(a,b)=>String(a||'').toLowerCase()===String(b||'').toLowerCase();
+  const name=String(Z.name||'').trim().replace(/\s+/g,Z.was==='ich'?'':' ');
+  let L,feld=null,msg,auf=r.id;
+  if(Z.was==='ich'){
+    const sauber=name.replace(/[^A-Za-z0-9_.\-]/g,'');
+    if(!sauber){fehler('Name fehlt noch. Er braucht mindestens einen Buchstaben oder eine Zahl.');return}
+    if(name===renName(r)){zsRen=null;renderLayer(true);return}
+    const id=[renKurz(r),'F'+r.gen,sauber].join('-');
+    if(id!==r.id&&runs.has(id)){fehler(id+' gibt es schon. Bitte anderen Namen wählen.');return}
+    L=[{alt:r.id,neu:id,name}];auf=id;msg=r.id+' heisst jetzt '+id+'.';
+  }else if(!name){fehler('Name fehlt noch.');return}
+  else if(Z.was==='linie'){
+    if(name===r.linie){zsRen=null;renderLayer(true);return}
+    if(alle.some(x=>x.sorte===r.sorte&&x.linie!==r.linie&&gleich(x.linie,name))){fehler('Die Linie «'+name+'» gibt es bei dieser Sorte schon. Bitte anderen Namen wählen.');return}
+    L=alle.filter(x=>x.sorte===r.sorte&&x.linie===r.linie).map(x=>({alt:x.id,neu:x.id}));feld=d=>{d.linie=name};msg='Die Linie heisst jetzt '+name+'.';
+  }else{
+    const k0=renKurz(r),k=String(Z.kurz||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()||k0,neuK=!gleich(k,k0);
+    if(name===r.sorte&&!neuK){zsRen=null;renderLayer(true);return}
+    if(alle.some(x=>x.sorte!==r.sorte&&gleich(x.sorte,name))){fehler('Die Sorte «'+name+'» gibt es schon. Bitte anderen Namen wählen.');return}
+    if(neuK&&alle.some(x=>x.sorte!==r.sorte&&gleich(renKurz(x),k))){fehler('Das Kürzel '+k+' braucht schon eine andere Sorte.');return}
+    const neu=x=>neuK&&renKurz(x)===k0?k+x.id.slice(k0.length):x.id,vor=r.sorte;
+    L=alle.filter(x=>x.sorte===vor).map(x=>({alt:x.id,neu:neu(x)}));auf=neu(r);
+    feld=d=>{d.sorte=name;if(name!==vor)d.sorteAlt=[...new Set((d.sorteAlt||[]).concat(vor))].filter(x=>x!==name)};msg='Die Sorte heisst jetzt '+name+'.';
+  }
   await Promise.all([...queue.values()]);
-  if(!window.__zbLocal.rename(alt,id,name)){fehler('Umbenennen hat nicht geklappt.');return}
-  zsRen=null;openCard(id);flash(alt+' heisst jetzt '+id+'.');
+  const vor=r.sorte;
+  if(Z.was==='sorte'){cur=name;try{localStorage.setItem('zb-sorte',cur)}catch(e){}}
+  if(!window.__zbLocal.rename(L,feld,'Vor dem Umbenennen von '+(Z.was==='ich'?r.id:Z.was==='linie'?r.linie:vor))){if(Z.was==='sorte')cur=vor;fehler('Umbenennen hat nicht geklappt. Eine der neuen Nummern gibt es schon.');return}
+  if(Z.was==='sorte'&&name!==vor){logoUmzug(vor,name);if(plSorte===vor)plSorte=name}
+  zsRen=null;openCard(auf);flash(msg);
 }

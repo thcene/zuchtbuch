@@ -29,7 +29,7 @@
   <p>Immer nur an einem Gerät gleichzeitig arbeiten, sonst gibt es Streit zwischen Natel und PC.</p>
   <h4>Wenn etwas schiefgeht</h4>
   <ul><li><b>Frühere Stände:</b> Die App macht selbst Kopien (beim Start, vor dem Löschen, vor dem Laden). Dort holst du alte Stände zurück.</li>
-  <li><b>Vertippt?</b> In der Karte der Pflanze: «Name ändern» oder «Aus Zuchtstamm nehmen». Die Karte bleibt dabei erhalten.</li>
+  <li><b>Vertippt?</b> In der Karte der Pflanze: unter «Namen» Pflanze, Batch, Linie oder Sorte ändern, oder «Aus Zuchtstamm nehmen». Die Karte bleibt dabei erhalten.</li>
   <li><b>Endgültig löschen</b> steht ganz unten in jedem Eintrag und gilt beim Abgleich auch auf dem anderen Gerät.</li>
   <li><b>Passwort:</b> Daten, Fotos und Logos sind immer verschlüsselt, auch die Sicherungen. Ohne Passwort kommt niemand mehr daran. Schreib es auf Papier auf.</li></ul>
   <p style="opacity:.7">Düngerplan: «Dünger» (am Natel unter «Mehr») oder im Eintrag «Düngerplan öffnen».</p>`;
