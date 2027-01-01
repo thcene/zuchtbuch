@@ -87,6 +87,14 @@ def t_planung(b, u):
         assert 'Testsorte' in a.p.inner_text('#plan'); a.bild('planung_' + ('handy' if handy else 'pc')); a.ende()
 
 
+def t_planung_quer(b, u):
+    a = App(b, u, True, 848); p = a.p; p.set_viewport_size(dict(width=848, height=400))
+    p.evaluate("document.querySelector('#btnPlan').click()"); p.wait_for_selector('#plan .dk-body')
+    p.wait_for_timeout(200); a.bild('planung_quer'); k = p.evaluate("document.querySelector('.wrap>header.top').offsetHeight"); h = p.locator('#plan .dk-body').bounding_box()['height']
+    assert p.locator('#plan .dk-head').bounding_box()['height'] <= 1 and h >= 330, (k, h)
+    assert not a.zu_breit(); a.ende()
+
+
 def t_zwitter(b, u):
     a = App(b, u, True); a.karte('TS-F2-B1', 'Bewertung'); p = a.p
     p.click('[data-zwneu]'); p.click('[data-zwok]'); assert 'Welche Pflanze' in p.inner_text('#zw-err')
