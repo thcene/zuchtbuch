@@ -52,7 +52,9 @@ document.addEventListener('click',ev=>{
   if(t.dataset.duft){openDuft(t.dataset.duft);if(t.dataset.dp!==undefined){duftTab=t.dataset.dp==='sum'?'sum':+t.dataset.dp;duftHtml='';renderDuft()}return}
   if(t.dataset.dtab!==undefined){duftPick='';duftQ='';duftTab=t.dataset.dtab==='sum'?'sum':+t.dataset.dtab;duftConf=false;duftHtml='';renderDuft();return}
   if(t.dataset.dadd){const r=runs.get(duftId);if(!r)return;const pl=duftPlants(r).map(p=>Object.assign({},p));pl.push({name:'P'+(pl.length+1),entscheid:'',kommentar:''});duftTab=pl.length-1;duftWrite(pl);return}
-  if(t.dataset.drate){const r=runs.get(duftId),k=t.dataset.drate,v=+t.dataset.v;if(duftTab==='sum'||!r)return;duftPatchPlant(duftTab,{[k]:(duftPlants(r)[duftTab][k]===v)?null:v});return}
+  if(t.dataset.drate){const o=duftOrt(),r=runs.get(o.id),k=t.dataset.drate,v=+t.dataset.v;if(o.i==='sum'||!r)return;duftSetzen(o,{[k]:((duftPlants(r)[o.i]||{})[k]===v)?null:v});return}
+  if(t.dataset.sdtab){sdTab=+t.dataset.sdtab;duftPick='';duftQ='';renderLayer(true);return}
+  if(t.dataset.sdadd){const r=runs.get(sel);if(!r)return;const pl=duftPlants(r).map(p=>Object.assign({},p));if(!pl.length)pl.push(duftNeu(r,0));pl.push(duftNeu({},pl.length));sdTab=pl.length-1;duftPick='';duftQ='';save(sel,{duft:Object.assign({},r.duft||{},{pflanzen:pl})});return}
   if(t.dataset.glasopen){openGlaeser();return}
   if(t.dataset.glfree){if(duftTab!=='sum')duftPatchPlant(duftTab,{glas:null});return}
   if(t.dataset.glfoto){const m=t.dataset.glfoto;
@@ -64,8 +66,8 @@ document.addEventListener('click',ev=>{
     if(other){if(!confirm('Glas '+n+' gehört schon zu '+other.rr.id+' · '+(duftPlants(other.rr)[other.ii].name||'P'+(other.ii+1))+'.\n\nAuf diese Pflanze übertragen?'))return;
       const opl=duftPlants(other.rr).map(p=>Object.assign({},p));opl[other.ii].glas=null;save(other.rr.id,{duft:Object.assign({},other.rr.duft||{},{pflanzen:opl})})}
     duftPatchPlant(duftTab,{glas:n});return}
-  if(t.dataset.dar){const r=runs.get(duftId);if(duftTab==='sum'||!r)return;const w=t.dataset.dar.slice(0,1),name=t.dataset.dar.slice(2),key=w==='F'?'aromaFrisch':'aromaCuring';const cur=(duftPlants(r)[duftTab][key]||[]).slice();const i=cur.indexOf(name);if(i>=0)cur.splice(i,1);else if(cur.length>=AROMA_MAX){flash(AROMA_MAX+' Düfte sind das Maximum. Zuerst einen entfernen.');return}else cur.push(name);duftQ='';duftHtml='';duftPatchPlant(duftTab,{[key]:cur});return}
-  if(t.dataset.dpick){duftPick=duftPick===t.dataset.dpick?'':t.dataset.dpick;duftQ='';duftHtml='';renderDuft();return}
+  if(t.dataset.dar){const o=duftOrt(),r=runs.get(o.id);if(o.i==='sum'||!r)return;const w=t.dataset.dar.slice(0,1),name=t.dataset.dar.slice(2),key=w==='F'?'aromaFrisch':'aromaCuring';const cur=((duftPlants(r)[o.i]||{})[key]||[]).slice();const i=cur.indexOf(name);if(i>=0)cur.splice(i,1);else if(cur.length>=AROMA_MAX){flash(AROMA_MAX+' Düfte sind das Maximum. Zuerst einen entfernen.');return}else cur.push(name);duftQ='';duftHtml='';duftSetzen(o,{[key]:cur});return}
+  if(t.dataset.dpick){duftPick=duftPick===t.dataset.dpick?'':t.dataset.dpick;duftQ='';duftHtml='';if(duftId)renderDuft();else renderLayer(true);return}
   if(t.dataset.dhap){const r=runs.get(duftId);if(duftTab==='sum'||!r)return;const cur=(duftPlants(r)[duftTab].haptik||[]).slice();const i=cur.indexOf(t.dataset.dhap);if(i>=0)cur.splice(i,1);else{const o=cur.indexOf(HAP_OPP[t.dataset.dhap]);if(o>=0)cur.splice(o,1);cur.push(t.dataset.dhap)}duftPatchPlant(duftTab,{haptik:cur});return}
   if(t.dataset.dent){const r=runs.get(duftId);if(duftTab==='sum'||!r)return;duftPatchPlant(duftTab,{entscheid:(duftPlants(r)[duftTab].entscheid===t.dataset.dent)?'':t.dataset.dent});return}
   if(t.dataset.ddel){if(t.dataset.ddel==='ask'){duftConf=true;duftHtml='';renderDuft()}else if(t.dataset.ddel==='no'){duftConf=false;duftHtml='';renderDuft()}else{const r=runs.get(duftId);const pl=duftPlants(r).filter((p,i)=>i!==duftTab).map(p=>Object.assign({},p));duftConf=false;duftTab='sum';duftWrite(pl)}return}
@@ -100,7 +102,7 @@ document.addEventListener('click',ev=>{
   if(t.id==='btnAdd'){openAdd();return}
   if(t.dataset.add){openAdd(t.dataset.add,+t.dataset.g);return}
   if(t.dataset.erw){erwAll=!erwAll;renderLayer(true);return}
-  if(t.dataset.dt){dtab=t.dataset.dt;renderLayer(true);const dr=document.querySelector('#layer .drawer');if(dr)dr.scrollTop=0;return}
+  if(t.dataset.dt){dtab=t.dataset.dt;duftPick='';duftQ='';renderLayer(true);const dr=document.querySelector('#layer .drawer');if(dr)dr.scrollTop=0;return}
   if(t.dataset.el){toggleEl(t.dataset.el,t.dataset.id);return}
   if(t.dataset.plan){openCard(t.dataset.plan);return}
   if(t.classList.contains('card')){openCard(t.dataset.id);return}

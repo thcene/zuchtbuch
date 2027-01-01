@@ -232,6 +232,20 @@ def t_duftkarte(b, u):
     p.click('[data-dtab=sum]'); assert '3.5' in p.inner_text('.dk-rank') and 'P2' not in p.inner_text('.dk-rank'); a.bild('duft_summe'); a.ende()
 
 
+def t_duft_bei_pflanze(b, u):
+    """Auf der Karte eingeben, in der Duftkarte sehen, und umgekehrt."""
+    a = App(b, u, True, 360); p = a.p; D = lambda i: a.daten()[i].get('duft', {}).get('pflanzen', [])
+    a.karte('TS-F2-Ph3', 'Bewertung'); assert D('TS-F2-Ph3') == []
+    p.click('#sd-pfl [data-drate=dPfl][data-v="4"]'); p.click('#sd-pfl [data-dpick=F]'); p.type('#dk-such', 'mang'); p.click('#dk-liste [data-dar="F:Mango"]')
+    d = D('TS-F2-Ph3'); assert len(d) == 1 and d[0]['name'] == 'Ph3' and d[0]['dPfl'] == 4 and d[0]['aromaFrisch'] == ['Mango'], d
+    assert not a.zu_breit(); p.locator('#sd-pfl').scroll_into_view_if_needed(); a.bild('duft_bei_pflanze')
+    p.click('#sd-pfl [data-duft]'); assert '4 von 5' in p.inner_text('.dv') and 'Mango' in p.inner_text('.dv') and p.locator('#dk-such').count() == 0
+    p.click('#duft [data-drate=dPfl][data-v="2"]'); p.click('#duft [data-dkclose].btn'); assert p.locator('#sd-pfl .dot.on').count() == 2
+    a.karte('TS-F2-B1', 'Bewertung'); assert 'frühere Note 4' in p.inner_text('#sd-pfl'); p.click('#sd-pfl [data-sdadd]'); p.click('#sd-pfl [data-drate=dPfl][data-v="5"]')
+    d = D('TS-F2-B1'); assert [x['name'] for x in d] == ['P1', 'P2'] and d[1]['dPfl'] == 5 and 'dPfl' not in d[0], d
+    p.click('#sd-pfl [data-sdtab="0"]'); p.click('#sd-pfl [data-drate=dPfl][data-v="1"]'); assert D('TS-F2-B1')[0]['dPfl'] == 1; a.ende()
+
+
 def t_umbenennen(b, u):
     d = [dict(x) for x in DATEN]; d[2].update(genetik='Testsorte F1 Ph1 x Testsorte F1 Ph2', bilder=['TS-F2-B1-abcdefghij.webp'])
     a = App(b, u, True, 360, daten=d); p = a.p

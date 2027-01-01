@@ -6,6 +6,20 @@ function cellStyle(v){const n=Math.round(v);return n>=1?`background:var(--r${n})
 function duftWrite(plants,extra){const r=runs.get(duftId);if(!r)return;const d=r.duft||{};
   save(duftId,{duft:Object.assign({run:d.run,ld7:d.ld7,ld8:d.ld8},extra||{},{pflanzen:plants})})}
 function duftPatchPlant(i,patch){const r=runs.get(duftId);if(!r)return;const pl=duftPlants(r).map(p=>Object.assign({},p));if(!pl[i])return;Object.assign(pl[i],patch);duftWrite(pl)}
+/* «An der Pflanze» lässt sich auch auf der Sortenkarte (Reiter Bewertung) eingeben. Gleiche Daten wie in der Duftkarte, darum nur ein anderer Ort:
+   duftOrt liefert Eintrag und Pflanze, je nachdem ob die Duftkarte offen ist. Die erste Eingabe legt die Pflanze an. */
+let sdTab=0;
+const duftOrt=()=>duftId?{id:duftId,i:duftTab}:{id:sel,i:sdTab};
+const duftNeu=(r,i)=>({name:r.typ==='pflanze'?(renName(r)||'P1'):'P'+(i+1),entscheid:'',kommentar:''});
+function duftSetzen(o,patch){const r=runs.get(o.id);if(!r||o.i==='sum')return;const pl=duftPlants(r).map(p=>Object.assign({},p));if(!pl[o.i]){if(duftId)return;o.i=pl.length;pl.push(duftNeu(r,o.i))}
+  Object.assign(pl[o.i],patch);save(o.id,{duft:Object.assign({},r.duft||{},{pflanzen:pl})})}
+function pflDuftSec(r){
+  const pl=duftPlants(r),dis=canWrite?'':' disabled';if(sdTab>=pl.length)sdTab=0;
+  const p=pl[sdTab]||duftNeu(r,0),s=pflStk(r,p);
+  const wahl=r.typ==='batch'||pl.length>1?`<div class="dk-tabs" role="group" aria-label="Pflanze wählen">${(pl.length?pl:[p]).map((x,i)=>`<button type="button" data-sdtab="${i}" aria-pressed="${i===sdTab}">${esc(x.name||'P'+(i+1))}</button>`).join('')}<button type="button" class="dk-add" data-sdadd="1"${dis}>+ Pflanze</button></div>`:'';
+  return `<div class="sec" id="sd-pfl"><h4>Duft an der Pflanze</h4><div class="hint" style="margin-bottom:6px">Blüte-Woche 5 bis 6, Blüte leicht reiben. Steht auch in der Duftkarte, dort siehst du den Vergleich mit getrocknet. Zählt nicht zur Note.</div>${wahl}${frage(p,DUFT_PFL,dis,s&&s.alt?`Bis du hier etwas antippst, gilt die frühere Note <b>${s.v}</b>${r.typ==='batch'?' (ganzer Batch)':''}.`:'')}${aromaWahl(p,'F',dis,!!duftId)}
+    <button class="btn" type="button" style="margin-top:12px" data-duft="${esc(r.id)}"${pl.length?` data-dp="${sdTab}"`:''}>Vergleich in der Duftkarte →</button></div>`;
+}
 function duftLabel(r,k){const d=r.duft||{};return d['l'+k]||(DUFT_MEHR.find(i=>i[0]===k)||[])[1]||''}
 const punkte=(k,v,l,dis)=>`<div class="dots" role="radiogroup" aria-label="${esc(l)}">${[1,2,3,4,5].map(n=>`<button type="button" class="dot${n<=v?' on':''}" data-drate="${k}" data-v="${n}" role="radio" aria-checked="${n===v}" aria-label="${esc(l)} ${n} von 5"${dis}></button>`).join('')}</div>`;
 function frage(p,q,dis,zusatz){const v=p[q[0]]||0;return `<div class="trait"><div class="tn">${esc(q[1])}<span class="th">1 ${esc(q[2][0])} · 5 ${esc(q[2][4])}</span></div>${punkte(q[0],v,q[1],dis)}${v?`<div class="now"><b>${v}:</b> ${esc(q[2][v-1])}</div>`:zusatz?`<div class="now">${zusatz}</div>`:''}</div>`}
@@ -17,7 +31,7 @@ function zielSetzen(r,v){if(r)linieVon(r).forEach(x=>save(x.id,{duftZiel:String(
 /* Duftliste mit Suche. Eigene Düfte sind alle, die irgendwo gewählt sind, aber nicht in AROMEN stehen. */
 function aromaZahl(){const m=new Map();runs.forEach(r=>duftPlants(r).forEach(p=>(p.aromaFrisch||[]).concat(p.aromaCuring||[]).forEach(a=>m.set(a,(m.get(a)||0)+1))));return m}
 function aromaListe(){
-  const r=runs.get(duftId),p=r&&duftPlants(r)[duftTab];if(!p||!duftPick)return '';
+  const o=duftOrt(),r=runs.get(o.id),p=r&&(duftPlants(r)[o.i]||(duftId?null:duftNeu(r,0)));if(!p||!duftPick)return '';
   const an=p[duftPick==='F'?'aromaFrisch':'aromaCuring']||[],Z=aromaZahl(),eigen=[...Z.keys()].filter(a=>!AROMEN_ALLE.includes(a)).sort((a,b)=>a.localeCompare(b,'de')),q=duftQ.trim().replace(/\s+/g,' '),lq=q.toLowerCase();
   const chips=L=>`<div class="dk-ar">${L.map(a0=>{const a=a0.replace('*','');return `<button type="button" data-dar="${duftPick}:${esc(a)}" aria-pressed="${an.includes(a)}">${esc(a)}${a0!==a?' <small>allgemein</small>':''}</button>`}).join('')}</div>`;
   if(q){const alle=AROMEN_ALLE.concat(eigen),T=alle.filter(a=>a.toLowerCase().includes(lq));
@@ -26,8 +40,8 @@ function aromaListe(){
   const G=Object.entries(AROMEN).concat(eigen.length?[['Eigene Düfte',eigen]]:[]);
   return (oft.length?`<div class="hint"><b>Häufig bei dir</b></div>${chips(oft)}`:'')+G.map(([g,L])=>`<details class="ar-g" data-key="ar-${esc(g)}"${openKeys.has('ar-'+g)?' open':''}><summary>${esc(g)} <small>${L.length}</small></summary>${chips(L)}</details>`).join('');
 }
-function aromaWahl(p,w,dis){
-  const L=p[w==='F'?'aromaFrisch':'aromaCuring']||[],auf=duftPick===w&&!dis;
+function aromaWahl(p,w,dis,zu){
+  const L=p[w==='F'?'aromaFrisch':'aromaCuring']||[],auf=duftPick===w&&!dis&&!zu;
   return `<div class="dk-wonach">Wonach riecht es? <span class="hint">höchstens ${AROMA_MAX}</span></div><div class="dk-ar">${L.map(a=>`<button type="button" data-dar="${w}:${esc(a)}" aria-pressed="true" aria-label="${esc(a)} entfernen"${dis}>${esc(a)} ×</button>`).join('')}<button type="button" class="ar-neu" data-dpick="${w}" aria-expanded="${auf}"${dis}>${auf?'Liste schliessen':'+ Duft wählen'}</button></div>
     ${auf?`<div class="ar-box"><div class="fld"><label for="dk-such">Duft suchen oder neu eintippen</label><input id="dk-such" maxlength="24" autocomplete="off" placeholder="z. B. Zitrone"></div><div id="dk-liste">${aromaListe()}</div></div>`:''}`;
 }
@@ -108,6 +122,6 @@ function renderDuft(){
   const nb=box.querySelector('.dk-body'); if(old)nb.scrollTop=sy; else{const h=document.getElementById('dkh');if(h)h.focus()}
   if(fid){const e=document.getElementById(fid);if(e&&!/INPUT|TEXTAREA/.test(e.tagName))e.focus()}
 }
-function openDuft(id){const r=runs.get(id);duftId=id;duftHtml='';duftConf=false;duftPick='';duftQ='';const n=r?duftPlants(r).length:0;duftTab=n===1?0:'sum';renderDuft()}
+function openDuft(id){const r=runs.get(id),listeAuf=!!duftPick;duftId=id;duftHtml='';duftConf=false;duftPick='';duftQ='';const n=r?duftPlants(r).length:0;duftTab=n===1?0:'sum';if(listeAuf)renderLayer(true);renderDuft()}
 function closeDuft(){const id=duftId;duftId=null;duftHtml='';duftConf=false;$('#duft').innerHTML='';if(id){const b=document.querySelector('[data-duft="'+CSS.escape(id)+'"]');if(b)b.focus()}}
 
