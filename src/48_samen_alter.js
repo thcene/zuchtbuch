@@ -14,7 +14,8 @@ function samDatum(s){
 }
 const samPlus=(d,n)=>(+d.slice(0,4)+n)+d.slice(4);
 /* ---------- Keimtest: aus jeder Aussaat abgeleitet ----------
-   Batch: gesaet, keimN (über der Erde bis Tag 7), keimT1 (Tag des ersten), keimTm (Tag, an dem die meisten da waren), keimOk (davon kräftig).
+   Batch: gesaet, keimN (über der Erde bis Tag 7), keimT1 (Tag des ersten), keimTm (Tag, an dem die meisten da waren), keimOk (davon kräftig), keimZw (Zwillinge: Samen mit zwei Keimlingen).
+   keimN zählt Samen, nicht Keimlinge: Zwillinge zählen bei der Keimrate einmal, bei «kräftig» beide. Tempo nach Bennis Erfahrung: die meisten an Tag 3, Spätzünder Tag 5 bis 6.
    Tage zählen ab Start Grow. Die Grenzen sind Faustwerte, keine Norm. Unter 10 Samen steuert das Ergebnis keine Erinnerung. */
 const KEIM_TAG=7, KEIM_GUT=80, KEIM_MITTEL=50, KEIM_MIN=10;
 const keimGes=r=>r.gesaet>0?+r.gesaet:Array.isArray(r.ablauf)&&r.ablauf[0]&&r.ablauf[0].n>0?+r.ablauf[0].n:null;
@@ -23,16 +24,18 @@ function keimVon(r){
   const p=n/g, pct=Math.round(p*100), z=1.96, m=1+z*z/g, c=(p+z*z/(2*g))/m, h=z*Math.sqrt(p*(1-p)/g+z*z/(4*g*g))/m, t=plTs(r.startGrow), d=t==null?null:plIso(t+KEIM_TAG*DAYMS);
   return {r,g,n,pct,von:Math.round((c-h)*100),bis:Math.round((c+h)*100),d,frueh:!!d&&d>isoToday(),st:pct>=KEIM_GUT?'ok':pct>=KEIM_MITTEL?'warn':'bad'};
 }
+const keimPfl=r=>(r.keimN||0)+(r.keimZw||0); // Keimlinge samt Zwillingen
 const keimRat=k=>k.st==='ok'?'Samen noch gut.':k.st==='warn'?'Bald neue machen.':'Jetzt neue machen.';
 function keimFehler(r){
   const g=keimGes(r),n=r.keimN,z=x=>typeof x==='number';
-  return z(n)&&g&&n>g?'Mehr gekommen als gesät. Eine der beiden Zahlen stimmt nicht.':z(r.keimOk)&&z(n)&&r.keimOk>n?'Mehr kräftige als gekommene. Eine der beiden Zahlen stimmt nicht.':z(r.keimT1)&&z(r.keimTm)&&r.keimTm<r.keimT1?'Die meisten können nicht vor dem ersten da sein. Bitte die Tage prüfen.':'';
+  return z(n)&&g&&n>g?'Mehr gekommen als gesät. Waren Zwillinge dabei? Dann zählst du hier den Samen nur einmal und trägst sie bei «Zwillinge» ein.':z(r.keimZw)&&z(n)&&r.keimZw>n?'Mehr Zwillinge als gekommene Samen. Eine der beiden Zahlen stimmt nicht.':z(r.keimOk)&&z(n)&&r.keimOk>keimPfl(r)?'Mehr kräftige als gekommene Keimlinge. Fehlen noch Zwillinge?':z(r.keimT1)&&z(r.keimTm)&&r.keimTm<r.keimT1?'Die meisten können nicht vor dem ersten da sein. Bitte die Tage prüfen.':'';
 }
 function keimText(k){
   const r=k.r,z=x=>typeof x==='number',o=[k.pct+' % gekeimt'];
-  if(z(r.keimTm))o.push(r.keimTm<=4?'zügig':r.keimTm<=6?'normal schnell':'langsam');
-  if(z(r.keimTm)&&z(r.keimT1)&&k.n>1){const s=r.keimTm-r.keimT1;o.push(s<=2?'gleichmässig':s===3?'etwas verzettelt':'verzettelt')}
-  if(z(r.keimOk)&&k.n)o.push(r.keimOk+' von '+k.n+' kräftig');
+  if(z(r.keimTm))o.push(r.keimTm<=3?'zügig':r.keimTm===4?'etwas später als üblich':'langsam');
+  if(z(r.keimTm)&&z(r.keimT1)&&k.n>1){const s=r.keimTm-r.keimT1;o.push(s<=1?'gleichmässig':s===2?'etwas verzettelt':'verzettelt')}
+  if(z(r.keimOk)&&k.n)o.push(r.keimOk+' von '+keimPfl(r)+' kräftig');
+  if(r.keimZw>0)o.push(r.keimZw===1?'1 Zwillingspaar':r.keimZw+' Zwillingspaare');
   return o.join(', ')+'.';
 }
 /* Lag es an den Samen oder am Drumherum? Andere Samen, die höchstens 7 Tage früher oder später gesät wurden, geben den Hinweis. */
@@ -48,14 +51,14 @@ function keimSec(r){
   let res='';
   if(F)res=`<div class="nf-box bad" role="alert">${F}</div>`;
   else if(k){
-    const schwach=k.n&&typeof r.keimOk==='number'&&r.keimOk/k.n<.75;
+    const schwach=k.n&&typeof r.keimOk==='number'&&r.keimOk/keimPfl(r)<.75;
     res=`<div class="nf-box ${k.frueh?'warn':k.st}"><b>${esc(keimText(k))}</b> ${k.frueh?'Vorläufig, gezählt wird bis '+fmtDat(k.d)+'.':k.g<KEIM_MIN?'Zu wenige Samen für ein Urteil.':keimRat(k)}</div>
       <div class="hint">Bei ${k.g} Samen liegt der wahre Wert etwa zwischen ${k.von} und ${k.bis} %.${k.g<KEIM_MIN?' Ab '+KEIM_MIN+' Samen wird es brauchbar.':''}${!k.frueh&&k.st!=='ok'?' '+esc(keimVgl(k)):''}${schwach?' Viele schwache Keimlinge: Kommt das bei diesen Samen wiederholt vor, kann Inzucht oder das Alter dahinterstecken.':''}</div>`;
   }
-  return `<div class="sec" id="keim"><h4>Keimung</h4><div class="hint" style="margin-bottom:8px">Gekommen = Keimling über der Erde. Tage zählen ab Start Grow.${t==null?' Trag ihn unter «Übersicht» ein, dann fliesst das Ergebnis in «Alter der Samen» ein.':' Tag '+KEIM_TAG+' ist der '+fmtDat(plIso(t+KEIM_TAG*DAYMS))+'.'}</div>
+  return `<div class="sec" id="keim"><h4>Keimung</h4><div class="hint" style="margin-bottom:8px">Gekommen = Samen mit Keimling über der Erde, Zwillinge zählen dort einmal. Tage zählen ab Start Grow.${t==null?' Trag ihn unter «Übersicht» ein, dann fliesst das Ergebnis in «Alter der Samen» ein.':' Tag '+KEIM_TAG+' ist der '+fmtDat(plIso(t+KEIM_TAG*DAYMS))+'.'}</div>
     <div class="two">${num('gesaet','Gesät',g,1)}${num('keimN','Gekommen bis Tag '+KEIM_TAG,r.keimN,0)}</div>
     <div class="two">${num('keimT1','Erster kam an Tag',r.keimT1,1)}${num('keimTm','Die meisten da an Tag',r.keimTm,1)}</div>
-    <div class="two">${num('keimOk','Davon kräftig',r.keimOk,0)}<div></div></div>${res}</div>`;
+    <div class="two">${num('keimZw','Zwillinge (Samen mit zwei)',r.keimZw,0)}${num('keimOk','Keimlinge kräftig',r.keimOk,0)}</div>${res}</div>`;
 }
 const samKey=r=>JSON.stringify(r.mutter||r.vater?[r.sorte,r.gen,r.mutter,r.vater]:[r.sorte,r.gen,'',r.genetik||'',r.prod||'']);
 function samGruppen(){
