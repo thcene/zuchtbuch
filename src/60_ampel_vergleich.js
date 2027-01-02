@@ -10,7 +10,7 @@ function offenePunkte(){
     if(r.typ==='batch'&&st==='laeuft'&&plTs(r.startGrow)!=null&&ratedN(r)<3){let g=null;try{g=plGrow1(r)}catch(e){}
       if(g&&g.end<jetzt)L.push({p:3,c:'warn',id:r.id,t:'be',a:r.id+': Bewertung fehlt',b:'Die Blütezeit ist laut Plan vorbei.'})}
   });
-  samGruppen().filter(g=>g.faellig).forEach(g=>{const r=g.L[0];L.push({p:4,c:'warn',id:r.id,t:'ge',a:r.sorte+' F'+r.gen+': Samen '+(g.ca?'mindestens ':'')+g.alter+' Jahre alt',b:'Keimen sie noch gut? Sonst neue machen. '+(g.L.length>1?g.L.length+' Einträge':r.id)})});
+  samGruppen().filter(g=>g.faellig).forEach(g=>{const r=g.L[0];L.push(g.schwach?{p:g.test.st==='bad'?3:4,c:g.test.st,id:g.test.r.id,t:'ge',a:r.sorte+' F'+r.gen+': Samen keimten nur zu '+g.test.pct+' %',b:keimRat(g.test)+' '+g.test.r.id+', '+g.test.n+' von '+g.test.g}:{p:4,c:'warn',id:r.id,t:'ge',a:r.sorte+' F'+r.gen+': Samen '+(g.ca?'mindestens ':'')+g.alter+' Jahre alt',b:'Keimen sie noch gut? Sonst neue machen. '+(g.L.length>1?g.L.length+' Einträge':r.id)})});
   return L.sort((a,b)=>a.p-b.p||a.a.localeCompare(b.a));
 }
 function ampelHtml(){
@@ -33,7 +33,7 @@ function vglHtml(){
   return `<div class="d-head"><div><h2 class="d-id" tabindex="-1" id="dhead" style="font-family:var(--f-head)">Vergleich</h2><div class="d-sub">Zwei Einträge nebeneinander, die höhere Note ist markiert</div></div><button class="x" type="button" data-close aria-label="Schliessen">×</button></div>
   ${L.length<2?'<div class="nb-empty">Für einen Vergleich braucht es mindestens zwei Einträge.</div>':`<div class="two"><div class="fld"><label for="vgl-a">Erster Eintrag</label>${wahl('vgl-a',vglA)}</div><div class="fld"><label for="vgl-b">Zweiter Eintrag</label>${wahl('vgl-b',vglB)}</div></div><table class="vgl"><thead><tr><th scope="col"><span class="sr">Merkmal</span></th>${[A,B].map(r=>`<th scope="col">${r?esc(r.id):'–'}</th>`).join('')}</tr></thead><tbody>
    ${zeile('Gesamt-Ø',r=>{const m=mean(r);return m==null?null:Math.round(m*10)/10},true)}${TRAITS.map(t=>zeile(esc(t[1]),note(t[0]),true)).join('')}${zeile('Duftnote',r=>{const d=duftAvg(r);return d==null?null:Math.round(d*10)/10},true)}${zeile('Stretch',note('stretch'))}
-   ${zeile('Zwitter',zw)}${zeile('Blütezeit',r=>parseFloat(r.wochen)>0?wkS(r.wochen)+' Wochen':'')}${zeile('Inzucht',r=>fmtF(inbreed(r)))}${zeile('Vater',r=>r.vaterS||'')}${zeile('Entscheid',r=>(ENT.find(e=>e[0]===r.entscheid)||['','offen'])[1])}
+   ${zeile('Zwitter',zw)}${zeile('Keimung',r=>{const k=keimFehler(r)?null:keimVon(r);return k?k.pct+' % ('+k.n+' von '+k.g+')':''})}${zeile('Blütezeit',r=>parseFloat(r.wochen)>0?wkS(r.wochen)+' Wochen':'')}${zeile('Inzucht',r=>fmtF(inbreed(r)))}${zeile('Vater',r=>r.vaterS||'')}${zeile('Entscheid',r=>(ENT.find(e=>e[0]===r.entscheid)||['','offen'])[1])}
    <tr><th scope="row"><span class="sr">Öffnen</span></th>${[A,B].map(r=>`<td>${r?`<button type="button" class="btn" data-open="${esc(r.id)}">Öffnen</button>`:''}</td>`).join('')}</tr></tbody></table>`}`;
 }
 document.addEventListener('change',ev=>{const i=ev.target.id;if(i!=='vgl-a'&&i!=='vgl-b')return;if(i==='vgl-a')vglA=ev.target.value;else vglB=ev.target.value;renderLayer(true)});

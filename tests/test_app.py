@@ -246,6 +246,28 @@ def t_duft_bei_pflanze(b, u):
     p.click('#sd-pfl [data-sdtab="0"]'); p.click('#sd-pfl [data-drate=dPfl][data-v="1"]'); assert D('TS-F2-B1')[0]['dPfl'] == 1; a.ende()
 
 
+def t_keimung(b, u):
+    """Fünf Zahlen ergeben Keimrate und Urteil, und das Ergebnis steuert die Erinnerung zum Samenalter."""
+    j = datetime.date.today().year
+    d = [eintrag('KE-F2-B1', jahr=str(j - 6), mutter='x', vater='y', startGrow=TAG(-20)), eintrag('VG-F2-B1', sorte='Vergleich', order=1, jahr=str(j - 1), startGrow=TAG(-18), gesaet=20, keimN=19),
+         eintrag('SC-F2-B1', sorte='Schwach', order=2, jahr=str(j - 1), startGrow=TAG(-200), gesaet=24, keimN=10), eintrag('FR-F2-B1', sorte='Frisch', order=3, jahr=str(j - 1), startGrow=TAG(-3), gesaet=24, keimN=2),
+         eintrag('KL-F2-B1', sorte='Klein', order=4, jahr=str(j - 1), startGrow=TAG(-60), gesaet=5, keimN=1), eintrag('AB-F2-B1', sorte='Ablauf', order=5, startGrow=TAG(-60), ablauf=[dict(ph='wuchs', lb=1, z='', n=12)])]
+    a = App(b, u, True, 360, daten=d); p = a.p; O = lambda: p.inner_text('.op'); T = lambda: p.inner_text('#keim')
+    p.click('.op [data-opall]'); assert 'Testsorte F2: Samen 6 Jahre' in O() and 'Schwach F2: Samen keimten nur zu 42 %' in O() and 'Jetzt neue machen' in O() and 'Frisch' not in O() and 'Klein' not in O(), O()
+    a.karte('KE-F2-B1', 'Bewertung')
+    for k, v in (('gesaet', 24), ('keimN', 18), ('keimT1', 3), ('keimTm', 5), ('keimOk', 16)):
+        p.click('#f-' + k); p.wait_for_timeout(40); assert p.evaluate('document.activeElement.id') == 'f-' + k, k; p.keyboard.type(str(v))
+    p.keyboard.press('Tab'); p.wait_for_timeout(120)
+    assert '75 % gekeimt, normal schnell, gleichmässig, 16 von 18 kräftig. Bald neue machen.' in T() and 'zwischen 55 und 88 %' in T() and 'VG-F2-B1 keimte zur gleichen Zeit gut (95 %)' in T(), T()
+    assert not a.zu_breit(); p.locator('#keim').scroll_into_view_if_needed(); a.bild('keimung')
+    p.click('.dtabs >> text=Genetik'); assert 'Nur 75 % gekeimt' in p.inner_text('.drawer'); p.click('[data-samchk=gut]'); assert 'Nur 75 %' not in p.inner_text('.drawer') and str(j + 1) in p.inner_text('.drawer'); p.click('[data-samchk=gut]')
+    p.click('.dtabs >> text=Bewertung'); p.fill('#f-keimN', '22'); p.keyboard.press('Tab'); p.wait_for_timeout(120); assert 'Samen noch gut' in T()
+    p.click('.dtabs >> text=Genetik'); assert 'Letzter Keimtest: 92 %' in p.inner_text('.drawer') and 'Zeit für' not in p.inner_text('.drawer')
+    p.click('.dtabs >> text=Bewertung'); p.fill('#f-keimN', '30'); p.keyboard.press('Tab'); p.wait_for_timeout(120); assert 'Mehr gekommen als gesät' in T()
+    a.karte('FR-F2-B1', 'Bewertung'); assert 'Vorläufig' in T(); a.karte('KL-F2-B1', 'Bewertung'); assert 'Zu wenige Samen' in T()
+    a.karte('AB-F2-B1', 'Bewertung'); assert p.input_value('#f-gesaet') == '12' and 'Saattiefe' not in T(); a.ende()
+
+
 def t_umbenennen(b, u):
     d = [dict(x) for x in DATEN]; d[2].update(genetik='Testsorte F1 Ph1 x Testsorte F1 Ph2', bilder=['TS-F2-B1-abcdefghij.webp'])
     a = App(b, u, True, 360, daten=d); p = a.p
