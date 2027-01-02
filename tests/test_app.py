@@ -255,15 +255,18 @@ def t_keimung(b, u):
     a = App(b, u, True, 360, daten=d); p = a.p; O = lambda: p.inner_text('.op'); T = lambda: p.inner_text('#keim')
     p.click('.op [data-opall]'); assert 'Testsorte F2: Samen 6 Jahre' in O() and 'Schwach F2: Samen keimten nur zu 42 %' in O() and 'Jetzt neue machen' in O() and 'Frisch' not in O() and 'Klein' not in O(), O()
     a.karte('KE-F2-B1', 'Bewertung')
-    for k, v in (('gesaet', 24), ('keimN', 18), ('keimT1', 3), ('keimTm', 5), ('keimOk', 16)):
+    for k, v in (('gesaet', 24), ('keimN', 18), ('keimT1', 3), ('keimTm', 4), ('keimZw', 2), ('keimOk', 19)):
         p.click('#f-' + k); p.wait_for_timeout(40); assert p.evaluate('document.activeElement.id') == 'f-' + k, k; p.keyboard.type(str(v))
     p.keyboard.press('Tab'); p.wait_for_timeout(120)
-    assert '75 % gekeimt, normal schnell, gleichmässig, 16 von 18 kräftig. Bald neue machen.' in T() and 'zwischen 55 und 88 %' in T() and 'VG-F2-B1 keimte zur gleichen Zeit gut (95 %)' in T(), T()
+    assert '75 % gekeimt, etwas später als üblich, gleichmässig, 19 von 20 kräftig, 2 Zwillingspaare. Bald neue machen.' in T() and 'zwischen 55 und 88 %' in T() and 'VG-F2-B1 keimte zur gleichen Zeit gut (95 %)' in T(), T()
     assert not a.zu_breit(); p.locator('#keim').scroll_into_view_if_needed(); a.bild('keimung')
     p.click('.dtabs >> text=Genetik'); assert 'Nur 75 % gekeimt' in p.inner_text('.drawer'); p.click('[data-samchk=gut]'); assert 'Nur 75 %' not in p.inner_text('.drawer') and str(j + 1) in p.inner_text('.drawer'); p.click('[data-samchk=gut]')
     p.click('.dtabs >> text=Bewertung'); p.fill('#f-keimN', '22'); p.keyboard.press('Tab'); p.wait_for_timeout(120); assert 'Samen noch gut' in T()
     p.click('.dtabs >> text=Genetik'); assert 'Letzter Keimtest: 92 %' in p.inner_text('.drawer') and 'Zeit für' not in p.inner_text('.drawer')
-    p.click('.dtabs >> text=Bewertung'); p.fill('#f-keimN', '30'); p.keyboard.press('Tab'); p.wait_for_timeout(120); assert 'Mehr gekommen als gesät' in T()
+    p.click('.dtabs >> text=Bewertung'); p.fill('#f-keimN', '30'); p.keyboard.press('Tab'); p.wait_for_timeout(120); assert 'Waren Zwillinge dabei' in T()
+    for t1, tm, w in ((2, 3, 'zügig, gleichmässig'), (3, 5, 'langsam, etwas verzettelt'), (3, 6, 'langsam, verzettelt')):
+        for k, v in (('keimN', 20), ('keimT1', t1), ('keimTm', tm)): p.fill('#f-' + k, str(v)); p.keyboard.press('Tab'); p.wait_for_timeout(60)
+        assert w in T(), (w, T())
     a.karte('FR-F2-B1', 'Bewertung'); assert 'Vorläufig' in T(); a.karte('KL-F2-B1', 'Bewertung'); assert 'Zu wenige Samen' in T()
     a.karte('AB-F2-B1', 'Bewertung'); assert p.input_value('#f-gesaet') == '12' and 'Saattiefe' not in T(); a.ende()
 
